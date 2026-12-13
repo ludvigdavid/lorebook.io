@@ -23,6 +23,7 @@ Spoiler rules:
 
 - **Highlight:** select text, then pick one of four colours. Tap a highlight to change its colour or remove it.
 - **Save quote / Copy / Look up:** in the same toolbar. Look up shows an English dictionary entry, with a Wikipedia summary one tap away (it can spoil fictional names, so it's never shown automatically).
+- **Story so far:** in Contents. Finished chapters show a short written summary (from a lore file made with `--ollama`), plus who and what each chapter introduced and your highlights. Unfinished chapters never show a summary.
 - **Bookmarks:** the bookmark button in the top bar. Bookmarks, highlights and quotes are listed in the Codex, and bookmarks also at the top of Contents.
 - **Turning pages:** tap blank space at the sides, use the ‹ › buttons under the page, swipe on a phone, or use the arrow keys. Tapping text never turns the page.
 

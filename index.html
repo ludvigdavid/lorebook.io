@@ -136,7 +136,7 @@ mark.uh{color:inherit!important;border-radius:2px;padding:0;cursor:pointer}
     <div class="xp" id="xpChip" title="Reader level and XP"><span class="ring" id="xpRing" style="--p:0"><i></i></span><span id="xpTxt">Lv 1</span></div>
     <button id="tocBtn" aria-label="Contents">Contents</button>
     <button id="codexBtn" class="pri" aria-label="Codex">Codex</button>
-    <button id="setBtn" aria-label="Settings">Aa</button>
+    <button id="setBtn" aria-label="Settings" title="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <button id="bmBtn" aria-label="Bookmark this page" title="Bookmark this page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
   </div>
   <div id="prog"><i></i></div>
@@ -199,7 +199,7 @@ body:not(.rarity) .tcard .rar{display:none}
 .stat{display:flex;gap:22px;flex-wrap:wrap;margin-bottom:16px;justify-content:center;text-align:center}.stat div{font-size:13px;color:var(--muted)}.stat b{display:block;font:600 26px Literata,serif;color:var(--ink)}
 .toc a{display:flex;justify-content:space-between;gap:10px;padding:12px 6px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
 .toc a.cur{color:var(--acc);font-weight:600}.toc a.unread{color:var(--muted)}
-.set{max-width:760px;margin:0 auto}.toc,.list{max-width:760px;margin-left:auto;margin-right:auto}#contBtn{display:block;margin:0 auto}
+.set{max-width:760px;margin:0 auto}.toc,.list{max-width:760px;margin-left:auto;margin-right:auto}
 .set h3{font:600 18px Literata,serif;margin:26px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
 .set label.f{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:12px;align-items:center;padding:8px 0}
 .set label.f span small{display:block;color:var(--muted);font-size:12px}
@@ -211,6 +211,10 @@ body:not(.rarity) .tcard .rar{display:none}
 #page.custom~#panel .pv .frame,.pv .frame.custom{background:var(--rbg)}
 .pv .content{margin:0 auto;padding:16px var(--rm,22px)}
 .pv .content p:last-child{margin-bottom:0}.pv .content h3{margin-top:0}
+@media(min-width:900px){.setwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:32px;align-items:start}
+ .setwrap .set{grid-column:1;grid-row:1;max-width:none;margin:0}
+ .setwrap .pv{grid-column:2;grid-row:1;position:sticky;top:0;margin:0;padding:14px;border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 40px rgba(0,0,0,.14)}
+ .setwrap .pv .frame{max-height:calc(100vh - 190px)}}
 @media(max-width:600px){.set label.f{grid-template-columns:1fr;gap:6px}}
 #modal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:14px}
 #modal .box{background:var(--bg);border-radius:16px;padding:18px;width:min(520px,100%);max-height:90vh;overflow:auto;display:grid;gap:12px}
@@ -348,12 +352,12 @@ const slug=s=>s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').r
 function detect(texts){
  const rec=new Map,tokRe=/\p{Lu}[\p{L}\p{M}'’-]*/gu;
  for(const t of texts){
-  const toks=[...t.matchAll(tokRe)].map(m=>({w:m[0].replace(/['’]s$/,'').replace(/['’-]+$/,''),i:m.index,e:m.index+m[0].length}));
+  const toks=[...t.matchAll(tokRe)].map(m=>({w:/['’](re|ll|ve|m|d|t)$/i.test(m[0])?'':m[0].replace(/['’]s$/,'').replace(/['’-]+$/,''),i:m.index,e:m.index+m[0].length}));
   for(let k=0;k<toks.length;){
    const seq=[toks[k]];let j=k+1;
    while(j<toks.length&&seq.length<4){const gap=t.slice(seq[seq.length-1].e,toks[j].i);const prev=seq[seq.length-1].w;if(gap===' '||(gap==='. '&&/^(Mr|Mrs|Ms|Dr|St)$/.test(prev))){seq.push(toks[j]);j++}else break}
    k=j;
-   let words=seq.map(s=>s.w);while(words.length&&STOP.has(words[0])&&!TITLES.has(words[0]))words.shift();
+   let words=seq.map(s=>s.w);if(words.some(w=>!w))continue;while(words.length&&STOP.has(words[0])&&!TITLES.has(words[0]))words.shift();
    if(!words.length||words.length>3)continue;if(words.length===1&&(STOP.has(words[0])||words[0].length<2))continue;if(words.every(w=>w===w.toUpperCase()&&w.length>1))continue;
    const name=words.join(' ').replace(/^(Mr|Mrs|Ms|Dr|St) /,'$1. ');
    const startIdx=seq[seq.length-words.length].i;const before=t.slice(Math.max(0,startIdx-40),startIdx);
@@ -362,9 +366,13 @@ function detect(texts){
    const r=rec.get(name)||{n:0,ni:0,pp:0,sp:0};r.n++;if(!initial)r.ni++;if(PLACEPREP.has(pw))r.pp++;if(SPEECH.has(nw)||SPEECH.has(pw))r.sp++;rec.set(name,r);
   }
  }
- let cands=[...rec].filter(([k,r])=>r.n>=3&&r.ni>=2).sort((a,b)=>b[1].n-a[1].n).slice(0,220);
+ // words that also appear in ordinary lowercase use (blade, storm, you're) are not names
+ const low=new Map;for(const t of texts)for(const m of t.matchAll(/(?<![\p{L}])\p{Ll}[\p{L}'’-]*/gu))low.set(m[0],(low.get(m[0])||0)+1);
+ let cands=[...rec].filter(([k,r])=>r.n>=3&&r.ni>=2&&(k.includes(' ')||((low.get(k.toLowerCase())||0)+(k.endsWith('s')?low.get(k.slice(0,-1).toLowerCase())||0:0))<Math.max(2,r.ni*.5))).sort((a,b)=>b[1].n-a[1].n).slice(0,220);
+ // plurals (Blades) join their singular (Blade)
+ {const ks=new Set(cands.map(c=>c[0]));cands=cands.filter(([k,r])=>{const sg=k.endsWith('s')?k.slice(0,-1):null;if(sg&&ks.has(sg)){const h=cands.find(c=>c[0]===sg);h[1].plural=k;h[1].n+=r.n;return false}return true})}
  const multi=cands.filter(([k])=>k.includes(' '));const ents=new Map;
- for(const [k,r] of cands)ents.set(k,{name:k,aliases:[k],r:{...r}});
+ for(const [k,r] of cands)ents.set(k,{name:k,aliases:r.plural?[k,r.plural]:[k],r:{...r}});
  for(const [k,r] of cands){if(k.includes(' '))continue;const hosts=multi.filter(([m])=>m.split(' ').filter(w=>!TITLES.has(w.replace('.',''))).includes(k));
   let host=null;if(hosts.length===1)host=hosts[0];else if(hosts.length>1){hosts.sort((a,b)=>b[1].n-a[1].n);if(hosts[0][1].n>=2*hosts[1][1].n)host=hosts[0]}
   if(host&&ents.has(host[0])&&ents.has(k)){const h=ents.get(host[0]);h.aliases.push(k);h.r.n+=r.n;h.r.pp+=r.pp;h.r.sp+=r.sp;ents.delete(k)}}
@@ -382,7 +390,12 @@ const SAMPLE_CH=[
 ['The Road to Hollowmoor',`They sailed before dawn. Mira left a note on Tobin's desk and did not let herself read it twice. Fenn was found on the second morning, asleep in a coil of rope, and Captain Thorn put him to work peeling potatoes rather than turning the ship around.|Mira drew as the starglass glowed. Each time Rhea held it to the horizon, a line appeared, and Mira copied it onto vellum until the lines became a coast, and the coast became a bay that no chart in Saltmere admitted to.|On the fourth day they reached the Quiet. It was a fog without weather, and inside it sound simply stopped. Fenn shouted and no one heard him. Mira saw the starglass flare white in Rhea's hand, and she drew faster than she had ever drawn, steering them by ink alone.|Hollowmoor rose out of the Quiet like a held breath: roofless houses, a harbor wall, a tower built of green glass. In the tower they found shelves of maps, and every one had been cut so that the town was missing from it. Only one map was whole. It was signed in a careful, slanted hand that Mira knew better than her own.|The signature read: T. Vale.`],
 ['What the Drawer Held',`Back in Saltmere the shop smelled of cold ink. Tobin was not there. Fenn, who could open most locks if he was given a hairpin and a reason, opened the drawer in less time than it took Mira to decide she was allowed to ask him.|Inside were forty maps of Hollowmoor, drawn year after year, each one a little more detailed than the last. Beneath them lay a letter addressed to Mira.|It said that Tobin Vale had once been an archivist of the Glass Archive, whose work was to erase places that powerful people wished forgotten. It said that he had refused to erase Hollowmoor, his own home, and had fled with his infant granddaughter. It said that he had taught her to draw so that one day she might put back what he had helped take away.|Mira read it three times. When she looked up, Tobin was standing in the doorway with rain on his shoulders, and he looked older than she had ever seen him.|"You're my grandfather," she said.|"I was a coward first," said Tobin. "Grandfather came later." He took the brass key from his neck and set it on the desk between them. "It opens nothing now. You already did that."`],
 ['The Blank Edge',`The Glass Archive came to Saltmere on a still morning, three grey ships that made no wake. Their archivists walked up Lantern Street with sealed folios, and wherever they passed, the gulls went quiet.|Captain Rhea Thorn met them at the harbor with the Patient Gull's crew behind her and Fenn perched on a mooring post, pretending he was not terrified. Tobin stood beside Mira and said, in a low voice, that the Archive could not erase what was drawn faster than they could cut.|So Mira drew. She unrolled her vellum on the harbor stones and inked Hollowmoor onto the coast of Saltmere's great chart: the wall, the roofless houses, the tower of green glass. Rhea held the starglass over her shoulder, and its light fell onto every line as she made it.|When Mira lifted her pen, the fog on the northern horizon thinned and broke. The Quiet was gone. Somewhere out on the water a bell was ringing in a town that had been silent for thirty years.|The archivists looked at the chart for a long time. Then they closed their folios and went back to their ships.|That evening Tobin hung the brass key over the shop door. Mira began a new map, and this time she left no edge blank.`]];
-const SAMPLE_LORE={format:'lorebook',version:1,book:{title:'The Cartographer of Saltmere',author:'Sample story'},entities:[
+const SAMPLE_LORE={format:'lorebook',version:1,book:{title:'The Cartographer of Saltmere',author:'Sample story'},chapterSummaries:{
+ 0:"In the harbor town of Saltmere, Mira works as apprentice to the old mapmaker Tobin, who keeps one drawer locked. A message boy, Fenn, brings a card from a black-sailed ship with a single word on it — Hollowmoor — and Tobin is visibly afraid.",
+ 1:"Mira meets Captain Rhea Thorn of the Patient Gull, who shows her a shard of starglass that reveals erased roads. Rhea wants a map to Hollowmoor, a place Mira thought was a children's story, and hints that the Glass Archive is interested in Tobin.",
+ 2:"Mira sails with Rhea, Fenn stows away, and Mira maps the coast by starglass light. They pass through the Quiet, a soundless fog, and reach the ruins of Hollowmoor, where they find a whole map signed 'T. Vale'.",
+ 3:"Back in Saltmere, Fenn picks the lock on Tobin's drawer. Inside are maps of Hollowmoor and a letter revealing that Tobin is Mira's grandfather, a former archivist who fled the Glass Archive with her as a baby. Tobin admits it and gives her his key.",
+ 4:"The Glass Archive arrives in Saltmere. With Rhea and Tobin beside her, Mira draws Hollowmoor back onto the great chart; the Quiet lifts and the archivists leave."},entities:[
 {id:'mira',name:'Mira Vale',type:'character',aliases:['Mira Vale','Mira'],rarity:'legendary',snapshots:[
  {afterChapter:0,summary:"Tobin's apprentice in Saltmere, who has mapped every street of the town twice. Observant and quietly stubborn.",facts:['Apprentice mapmaker on Lantern Street','Wants to know what the locked drawer holds'],relations:[{to:'tobin',label:'apprentice of'}],appearance:'sixteen-year-old girl, ink-stained fingers, rain coat, sharp curious eyes'},
  {afterChapter:2,summary:'Sailed with Captain Thorn to find Hollowmoor, steering through the Quiet by drawing what the starglass shows.',facts:['Can turn starglass light into maps','Found a whole map of Hollowmoor signed "T. Vale"'],relations:[{to:'tobin',label:'apprentice of'},{to:'rhea',label:'sails with'}]},
@@ -439,21 +452,28 @@ async function openBook(id){
  for(let i=0;i<ep.chapters.length;i++){if(i%8===0){busy(`Preparing chapters ${i+1}/${ep.chapters.length}…`);await sleep(0)}const c=ep.chapters[i],p=prepare(c.raw,c.path);B.chapters.push({path:c.path,title:c.title||p.head||'Section '+(i+1),head:p.head,clean:p.clean,text:p.text,len:p.text.length})}
  let acc=0;B.base=B.chapters.map(c=>{const b=acc;acc+=c.len;return b});B.total=acc;
  const saved=await DB.get('state',id);ST={...emptyState(),...(saved||{})};const relevel=ST.relevel;delete ST.relevel;
- B.autoStart=storyStart(B.chapters,ep.startPath,ep.navPath);B.start=ST.start!=null&&ST.start<B.chapters.length?ST.start:B.autoStart;
+ B.autoStart=storyStart(B.chapters,ep.startPath,ep.navPath);B.start=ST.start!=null&&ST.start<B.chapters.length?ST.start:B.autoStart;B.end=storyEnd(B.chapters,B.start);
  if(!saved){ST.cur={c:B.start,o:0};ST.F={c:B.start,o:0}}else if(ST.F.c<B.start)ST.F={c:B.start,o:0};
  L=await DB.get('lore',id);
- if(!L){busy('Finding characters and places…');await sleep(0);L={format:'lorebook',version:1,source:'auto',book:{title:B.title,author:B.author,chapters:B.chapters.length},entities:detect(B.chapters.slice(B.start).map(c=>c.text))};await saveLore()}
+ const storyTexts=()=>B.chapters.slice(B.start,B.end).map(c=>c.text);
+ if(!L){busy('Finding characters and places…');await sleep(0);L={format:'lorebook',version:1,source:'auto',detector:DETECTOR,book:{title:B.title,author:B.author,chapters:B.chapters.length},entities:detect(storyTexts())};await saveLore()}
+ else if(L.source==='auto'&&!L.edited&&(L.detector||1)<DETECTOR){busy('Improving name detection…');await sleep(0);L.entities=detect(storyTexts());L.detector=DETECTOR;await saveLore();ST.relevelSoon=true}
  PORT=new Map;const ks=(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|'));for(const k of ks)PORT.set(k,await DB.get('portraits',k));
- buildIndex();if(relevel){ST.lvl={};checkLevels(true,true)}
+ buildIndex();if(relevel||ST.relevelSoon){delete ST.relevelSoon;ST.lvl={};checkLevels(true,true);toast('Names updated','Improved detection: fewer false names')}
  $('#library').hidden=true;$('#reader').hidden=false;busy(false);
  render(ST.cur.c,ST.cur.o);updateXP();
  }catch(e){busy(false);console.error(e);toast('Could not open the book',esc(e.message||e))}
 }
 
 /* where the story starts: EPUB landmarks first, then skip cover/title/contents-like sections */
+const DETECTOR=2;
+function storyEnd(chs,start){const BACK=/^(acknowledg\w*|about the author|about the publisher|also by|other books|glossary|appendix|ars arcanum|afterword|author'?s note|a note from|copyright|newsletter|sign up|excerpt|preview|sneak peek|bibliography|index|notes|endnotes|reading group|discussion questions|back ?matter|praise)\b/i;
+ let e=chs.length;const lim=Math.max(start+1,Math.floor(chs.length*.6));
+ while(e-1>=lim){const c=chs[e-1];if(c.len<300||BACK.test(c.title)||BACK.test(c.head||'')){e--;continue}break}
+ return Math.max(start+1,e)}
 function storyStart(chs,startPath,navPath){
  if(startPath){const i=chs.findIndex(c=>c.path===startPath);if(i>=0)return i}
- const FRONT=/^(cover|title|title page|half[- ]title|contents|table of contents|toc|copyright|dedication|epigraph|acknowledg|also by|other books|praise|about the book|maps?|front ?matter|imprint|cast of characters|dramatis personae)\b/i;
+ const FRONT=/^(cover|title|title page|half[- ]title|contents|table of contents|toc|copyright|dedication|epigraph|acknowledg\w*|also by|other books|praise|about the book|maps?|front ?matter|imprint|cast of characters|dramatis personae)\b/i;
  const lim=Math.min(chs.length,Math.max(6,Math.ceil(chs.length*.4)));
  for(let i=0;i<lim;i++){const c=chs[i],links=(c.clean.match(/data-link=/g)||[]).length;if(c.path===navPath||links>=4||c.len<500||FRONT.test(c.title)||FRONT.test(c.head||''))continue;return i}
  return 0}
@@ -465,11 +485,11 @@ function buildIndex(){
  const amap=new Map(alias);const reSrc=alias.map(([a])=>a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/'/g,"['’]")).join('|');
  const re=reSrc?new RegExp(`(?<![\\p{L}\\p{N}_])(${reSrc})(?![\\p{L}\\p{N}_])`,'gu'):null;
  const byCh=[],pos=new Map,posA=new Map;for(const id of ents.keys()){pos.set(id,[]);posA.set(id,[])}
- B.chapters.forEach((c,ci)=>{const arr=[];if(re&&ci>=B.start)for(const m of c.text.matchAll(re)){const id=amap.get(m[1])||amap.get(m[1].replace(/’/g,"'"));if(!id)continue;arr.push({e:id,o:m.index,l:m[1].length,a:m[1]});pos.get(id).push(B.base[ci]+m.index);posA.get(id).push(m[1])}byCh.push(arr)});
+ B.chapters.forEach((c,ci)=>{const arr=[];if(re&&ci>=B.start&&ci<B.end)for(const m of c.text.matchAll(re)){const id=amap.get(m[1])||amap.get(m[1].replace(/’/g,"'"));if(!id)continue;arr.push({e:id,o:m.index,l:m[1].length,a:m[1]});pos.get(id).push(B.base[ci]+m.index);posA.get(id).push(m[1])}byCh.push(arr)});
  const rar=new Map;for(const t of TYPES){const list=[...ents.values()].filter(e=>e.type===t).sort((a,b)=>pos.get(b.id).length-pos.get(a.id).length);list.forEach((e,i)=>{const q=i/Math.max(1,list.length);rar.set(e.id,e.rarity||(q<.04||i===0?'legendary':q<.12?'epic':q<.28?'rare':q<.5?'uncommon':'common'))})}
  IDX={ents,byCh,pos,posA,rar};
 }
-const pctRead=()=>{const b0=B.base[B.start]||0,t=B.total-b0;return t>0?Math.max(0,Math.min(100,Math.round((Fnum()-b0)/t*100))):0};
+const pctRead=()=>{const b0=B.base[B.start]||0,t=(B.end<B.chapters.length?B.base[B.end]:B.total)-b0;return t>0?Math.max(0,Math.min(100,Math.round((Fnum()-b0)/t*100))):0};
 const Fnum=()=>B.base[ST.F.c]+Math.min(ST.F.o,B.chapters[ST.F.c].len);
 const chDone=(c,F=ST.F)=>F.c>c||(F.c===c&&F.o>=B.chapters[c].len);
 function countTo(id,P){const a=IDX.pos.get(id)||[];let lo=0,hi=a.length;while(lo<hi){const m=lo+hi>>1;if(a[m]<P)lo=m+1;else hi=m}return lo}
@@ -516,7 +536,7 @@ function pageOf(o){if(!paged()||o<=0)return 0;const b=CUR.blocks.find(b=>b.start
 function showPage(p){const ct=$('#content');CUR.page=Math.max(0,Math.min(CUR.pages-1,p));ct.scrollLeft=CUR.page*CUR.W;closePop();track()}
 let relT;function relayoutSoon(){clearTimeout(relT);relT=setTimeout(()=>{if(!CUR||$('#reader').hidden)return;const o=ST.cur.o;layout();if(paged())showPage(pageOf(o));else track()},150)}
 document.fonts?.addEventListener?.('loadingdone',relayoutSoon);
-function locked(c){return c>=B.start&&(c>ST.F.c+1||(c===ST.F.c+1&&!chDone(ST.F.c)))}
+function locked(c){return c>=B.start&&c<B.end&&(c>ST.F.c+1||(c===ST.F.c+1&&!chDone(ST.F.c)))}
 function goChapter(c,atEnd){if(c<0)return;if(c>=B.chapters.length){track();toast('You finished the book','Open the codex to see your collection');return}
  if(locked(c))return confirmSkip(c);render(c,0,atEnd)}
 function confirmSkip(c){modal(`<h3 style="font:600 22px Literata,serif">Skip ahead?</h3><p style="margin:0">Jump to <b>${esc(B.chapters[c].title)}</b>. Everything before it will count as read, so characters, places and lore from the skipped chapters will unlock.</p><p class="muted" style="margin:0;font-size:14px">Handy if you've already read the start elsewhere. It can only be undone by resetting progress.</p><div class="row"><button class="pri" id="skY">Skip ahead</button><button data-x>Cancel</button></div>`);
@@ -557,7 +577,7 @@ function advance(F,silent){
  ST.F=F;const today=new Date();const ds=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');if(!ST.days.includes(ds))ST.days.push(ds);
  if(today.getHours()<4)ST.night=true;
  checkLevels(silent);
- let done=0;for(let c=B.start;c<B.chapters.length;c++)if(chDone(c))done++;
+ let done=0;for(let c=B.start;c<B.end;c++)if(chDone(c))done++;
  if(done>ST.chDone){ST.xp+=(done-ST.chDone)*25;ST.chDone=done}
  checkAch(silent);updateXP();saveState();
 }
@@ -580,7 +600,7 @@ const ACH=[
  ['ch1','Underway','Finish a chapter',()=>ST.chDone>=1],
  ['ch10','Page turner','Finish 10 chapters',()=>ST.chDone>=10],
  ['half','Halfway there','Read half of the book',()=>pctRead()>=50],
- ['finale','The end','Finish the book',()=>chDone(B.chapters.length-1)],
+ ['finale','The end','Finish the book',()=>chDone(B.end-1)],
  ['quote1','Collector','Save a quote',()=>ST.quotes.length>=1],
  ['quote10','Anthologist','Save 10 quotes',()=>ST.quotes.length>=10],
  ['streak3','Habit','Read on 3 days in a row',()=>streak()>=3],
@@ -737,16 +757,16 @@ function editEntity(id){
   else{const old=e.name;e.name=name;e.type=$('#eT').value;e.aliases=[...new Set([name,...al,...(old&&old!==name?[old]:[])])];const m=$('#eM').value;
    if(m){const t=L.entities.find(x=>x.id===m);t.aliases=[...new Set([...(t.aliases||[]),...e.aliases])];t.snapshots=[...(t.snapshots||[]),...(e.snapshots||[])].sort((a,b)=>(a.afterChapter??-1)-(b.afterChapter??-1));L.entities=L.entities.filter(x=>x.id!==id);if(ST.notes[id])ST.notes[m]=((ST.notes[m]||'')+'\n'+ST.notes[id]).trim();if(ST.tapped[id])ST.tapped[m]=1;delete ST.lvl[id]}
    if($('#eH').checked)e.hidden=true}
-  saveLore();buildIndex();checkLevels(true);saveState();$('#modal').hidden=true;panelStack=[];cTab=$('#eT').value;openCodex()};
+  L.edited=true;saveLore();buildIndex();checkLevels(true);saveState();$('#modal').hidden=true;panelStack=[];cTab=$('#eT').value;openCodex()};
 }
 
 /* contents */
 const LOCK='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 function openToc(){panelStack=[];const F=ST.F;
- const rows=B.chapters.map((c,i)=>{const front=i<B.start,lk=locked(i);const st=front?'Front matter':lk?LOCK:chDone(i)?'✓':i===F.c?Math.round(F.o/Math.max(1,c.len)*100)+'%':'';
-  return`<a href="#" data-c="${i}" class="${i===CUR.c?'cur':''} ${lk||front?'unread':''}"><span>${esc(c.title)}</span><span>${st}</span></a>`}).join('');
- panel('Contents',`<div class="stat"><div><b>${pctRead()}%</b>read</div><div><b>${ST.chDone}/${B.chapters.length-B.start}</b>chapters finished</div></div>
- <button class="pri" id="contBtn">Continue reading · ${esc(B.chapters[F.c].title)}</button>
+ const rows=B.chapters.map((c,i)=>{const front=i<B.start,lk=locked(i);const back=i>=B.end;const st=front?'Front matter':back?'Back matter':lk?LOCK:chDone(i)?'✓':i===F.c?Math.round(F.o/Math.max(1,c.len)*100)+'%':'';
+  return`<a href="#" data-c="${i}" class="${i===CUR.c?'cur':''} ${lk||front||back?'unread':''}"><span>${esc(c.title)}</span><span>${st}</span></a>`}).join('');
+ panel('Contents',`<div class="stat"><div><b>${pctRead()}%</b>read</div><div><b>${ST.chDone}/${B.end-B.start}</b>chapters finished</div></div>
+ <div class="row" style="justify-content:center"><button class="pri" id="contBtn">Continue reading · ${esc(B.chapters[F.c].title)}</button><button id="recapBtn">Story so far</button></div>
  ${bmList().length?`<h3 style="font:600 16px var(--ui);margin:20px auto 4px;max-width:760px">Bookmarks</h3><div class="toc">${bmList().map(x=>`<a href="#" data-bmc="${x.c}" data-bmo="${x.o}"><span>${esc(B.chapters[x.c].title)} — <span class="muted">${esc(x.text.slice(0,50))}…</span></span><span></span></a>`).join('')}</div><h3 style="font:600 16px var(--ui);margin:20px auto 4px;max-width:760px">Chapters</h3>`:''}
  <div class="toc" style="margin-top:12px">${rows}</div>
  <p class="muted" style="font-size:14px;margin-top:16px">Locked chapters can be opened, but skipping marks everything before them as read.</p>
@@ -754,9 +774,24 @@ function openToc(){panelStack=[];const F=ST.F;
  <select id="startSel" style="max-width:420px">${B.chapters.map((c,i)=>`<option value="${i}" ${i===B.start?'selected':''}>${i+1}. ${esc(c.title)}</option>`).join('')}</select></label>`);
  $('#pBody').onclick=e=>{const a=e.target.closest('[data-c]');if(a){e.preventDefault();const c=+a.dataset.c;if(locked(c))return confirmSkip(c);$('#panel').hidden=true;render(c)}
   if(e.target.id==='contBtn'){$('#panel').hidden=true;render(F.c,F.o)}
+  if(e.target.id==='recapBtn')openRecap();
   const bm=e.target.closest('[data-bmc]');if(bm){e.preventDefault();$('#panel').hidden=true;render(+bm.dataset.bmc,+bm.dataset.bmo)}};
  $('#startSel').onchange=e=>{ST.start=+e.target.value;B.start=ST.start;if(ST.F.c<B.start)ST.F={c:B.start,o:0};buildIndex();ST.lvl={};checkLevels(true,true);saveState();openToc()};
 }
+
+/* story so far: written chapter summaries (from a lore file) for finished chapters, plus who and what each chapter introduced */
+function openRecap(){const F=ST.F,sums=L.chapterSummaries||{},anySum=Object.keys(sums).length>0;
+ const intro=new Map;for(const id of IDX.ents.keys()){const p=IDX.pos.get(id)[0];if(p==null||p>Fnum())continue;let c=B.start;while(c+1<B.chapters.length&&B.base[c+1]<=p)c++;if(!intro.has(c))intro.set(c,[]);intro.get(c).push(id)}
+ const items=[];for(let c=Math.min(F.c,B.end-1);c>=B.start;c--){const done=chDone(c),ch=B.chapters[c];const ids=intro.get(c)||[];
+  const grp=TYPES.map(t=>[t,ids.filter(i=>IDX.ents.get(i).type===t)]).filter(([,a])=>a.length);
+  const hls=(ST.hl||[]).filter(h=>h.c===c);
+  const sum=done&&sums[c]?`<p style="font-size:16px;margin:6px 0">${esc(sums[c])}</p>`:done?'':`<p class="muted" style="margin:6px 0">In progress — ${Math.round(F.o/Math.max(1,ch.len)*100)}% read. The summary appears when you finish the chapter.</p>`;
+  const who=grp.length?`<div style="font-size:14px;margin-top:6px">${grp.map(([t,a])=>`<span class="muted">${t==='term'?'Lore':TYPE_LABEL[t]+'s'}:</span> ${a.map(i=>`<button class="ghost" data-card="${esc(i)}" style="min-height:30px;padding:2px 6px;font-size:14px;color:var(--c-${t})">${esc(nm(i))}</button>`).join('')}`).join('<br>')}</div>`:'';
+  const hl=hls.length?`<div style="margin-top:6px">${hls.map(h=>`<div class="snip" style="border-left-color:${{yellow:'#facc15',green:'#4ade80',blue:'#60a5fa',pink:'#f472b6'}[h.color]}">${esc(h.text.length>200?h.text.slice(0,200)+'…':h.text)}</div>`).join('')}</div>`:'';
+  items.push(`<div style="padding:14px 0;border-bottom:1px solid var(--line)"><h3 style="font:600 19px Literata,serif;margin:0">${esc(ch.title)}</h3>${sum}${who?'<div class="muted" style="font-size:13px;margin-top:8px">New in this chapter</div>'+who:''}${hl}</div>`)}
+ panelStack=[()=>openToc()];panelStack.push(()=>openRecap());
+ panel('Story so far',`<div style="max-width:760px;margin:0 auto">${anySum?'':'<p class="muted" style="font-size:14px">Written chapter summaries come from a lore file: run the book through lore.py with --ollama, then import it. Until then you see who and what each chapter introduced, and your highlights.</p>'}<p class="muted" style="font-size:13px">Most recent first · only chapters you have read</p>${items.join('')||'<p class="muted">Nothing read yet.</p>'}</div>`,true);
+ $('#pBody').onclick=e=>{const c=e.target.closest('[data-card]');if(c)openDetail(c.dataset.card)}}
 
 /* settings */
 function seg(key,opts){return`<div class="seg" data-key="${key}">${opts.map(([v,l])=>`<button data-v="${esc(String(v))}" class="${String(S[key])===String(v)?'on':''}">${l}</button>`).join('')}</div>`}
@@ -765,7 +800,7 @@ const tog=(key,label,sub)=>`<label class="f" style="grid-template-columns:auto m
 const F=(label,ctrl,sub)=>`<label class="f"><span>${label}${sub?`<small>${sub}</small>`:''}</span><div>${ctrl}</div></label>`;
 function openSettings(){setTimeout(applyS,0);
  const sw=['#d6334a','#e8590c','#e8a317','#2f9e44','#0c8599','#1c7ed6','#5f3dc4','#c2255c','#495057'];
- panel('Settings',`<div class="pv"><small>Preview — updates as you change settings. The first “Kaladin” is a first appearance, the second a later mention.</small><div class="frame" id="pvFrame"><div class="content" id="pv"><h3>The storm</h3><p><span class="nm first" data-t="character">Kaladin</span> watched the highstorm roll in over the <span class="nm first" data-t="place">Shattered Plains</span>, and every sphere in camp began to glow with <span class="nm first" data-t="term">Stormlight</span>. The wind tugged at the canvas walls, and somewhere far off a horn sounded the end of the day's work.</p><p>By morning the chasms would be full of water again, and the bridge crews would gather at the lumberyard to wait for <span class="nm first" data-t="character">Sadeas</span>'s next order. <span class="nm" data-t="character">Kaladin</span> counted his spheres twice and looked back toward the <span class="nm" data-t="place">Shattered Plains</span>.</p></div></div></div>
+ panel('Settings',`<div class="setwrap"><div class="pv"><small>Preview — updates as you change settings. The first “Kaladin” is a first appearance, the second a later mention.</small><div class="frame" id="pvFrame"><div class="content" id="pv"><h3>The storm</h3><p><span class="nm first" data-t="character">Kaladin</span> watched the highstorm roll in over the <span class="nm first" data-t="place">Shattered Plains</span>, and every sphere in camp began to glow with <span class="nm first" data-t="term">Stormlight</span>. The wind tugged at the canvas walls, and somewhere far off a horn sounded the end of the day's work.</p><p>By morning the chasms would be full of water again, and the bridge crews would gather at the lumberyard to wait for <span class="nm first" data-t="character">Sadeas</span>'s next order. <span class="nm" data-t="character">Kaladin</span> counted his spheres twice and looked back toward the <span class="nm" data-t="place">Shattered Plains</span>.</p></div></div></div>
  <div class="set">
  <h3>Text</h3>
  ${F('Layout',seg('layout',[['pages','Pages'],['scroll','Scroll']]),'Pages: tap the right half for next, left half for previous')}
@@ -801,12 +836,12 @@ function openSettings(){setTimeout(applyS,0);
  <p class="muted" style="font-size:13px">The lore file holds the character list and profiles. Edit names here, export, then run it through the lore script to add AI profiles and portraits.</p>
  <div class="row"><button id="reDet">Re-detect names</button><button id="resP">Reset progress</button></div>`:''}
  <p class="muted" style="font-size:13px;margin-top:24px">${DB.dead?'Storage is unavailable in this browser view, so books and progress last only until you close the page.':'Books, progress and portraits are stored in this browser only.'}</p>
- </div>`);
+ </div></div>`);
  const body=$('#pBody');
  body.onclick=e=>{const b=e.target.closest('[data-v]');if(b){const k=b.parentElement.dataset.key;let v=b.dataset.v;if(v==='true'||v==='false')v=v==='true';S[k]=v;commit(true)}
   const s=e.target.closest('[data-c]');if(s&&s.closest('[data-acc]')){S.acc=s.dataset.c;commit(true)}
   if(e.target.id==='expL')exportJSON('lore');if(e.target.id==='expB')exportJSON('backup');if(e.target.id==='impL'){importTarget=B.id;$('#loreIn').click()}
-  if(e.target.id==='reDet')confirmBox('Re-detect names? Your edits and any AI profiles will be replaced by a fresh automatic scan.',async()=>{L.entities=detect(B.chapters.slice(B.start).map(c=>c.text));L.source='auto';await saveLore();buildIndex();checkLevels(true);saveState();toast('Names re-detected',L.entities.length+' entries')});
+  if(e.target.id==='reDet')confirmBox('Re-detect names? Your edits and any AI profiles will be replaced by a fresh automatic scan.',async()=>{L.entities=detect(B.chapters.slice(B.start,B.end).map(c=>c.text));L.source='auto';L.detector=DETECTOR;L.edited=false;await saveLore();buildIndex();checkLevels(true);saveState();toast('Names re-detected',L.entities.length+' entries')});
   if(e.target.id==='resP')confirmBox('Reset reading progress, XP, achievements and quotes for this book?',()=>{const keepNotes=ST.notes;ST={...emptyState(),notes:keepNotes};saveState();updateXP();closePanel();render(0)})};
  body.oninput=e=>{const k=e.target.dataset.key;if(k){S[k]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;if(e.target.type==='range')e.target.nextElementSibling.textContent=e.target.value+(e.target.nextElementSibling.textContent.replace(/[\d.\-]+/,''));commit(e.target.type==='checkbox')}
   const ct=e.target.dataset.ct;if(ct){S.clickTypes[ct]=e.target.checked;commit(false)}};
@@ -902,7 +937,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='1.4.0',APP_DATE='2026-12-13';
+const APP_VERSION='1.5.0',APP_DATE='2026-12-13';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';

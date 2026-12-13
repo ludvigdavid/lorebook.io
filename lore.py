@@ -75,7 +75,7 @@ def read_epub(path):
     return title, author, chapters
 
 FRONT = re.compile(r'^(cover|title|title page|half[- ]title|contents|table of contents|toc|copyright|dedication|epigraph|'
-                   r'acknowledg|also by|other books|praise|about the book|maps?|front ?matter|imprint|cast of characters|dramatis personae)\b', re.I)
+                   r'acknowledg\w*|also by|other books|praise|about the book|maps?|front ?matter|imprint|cast of characters|dramatis personae)\b', re.I)
 
 def story_start(chapters):
     """Same idea as the app: skip cover, title page, contents and other short front matter."""
@@ -88,6 +88,16 @@ def story_start(chapters):
             continue
         return i
     return 0
+
+BACK = re.compile(r"^(acknowledg\w*|about the author|about the publisher|also by|other books|glossary|appendix|ars arcanum|afterword|"
+                  r"author'?s note|a note from|copyright|newsletter|sign up|excerpt|preview|sneak peek|bibliography|index|notes|endnotes|"
+                  r"reading group|discussion questions|back ?matter|praise)\b", re.I)
+
+def story_end(chapters, start):
+    e, lim = len(chapters), max(start + 1, int(len(chapters) * .6))
+    while e - 1 >= lim and (len(chapters[e - 1]['text']) < 300 or BACK.match(chapters[e - 1]['title'])):
+        e -= 1
+    return max(start + 1, e)
 
 # ---------------------------------------------------------------- name detection
 STOP = set("""I A An The And But Or So If Then When While Where What Who Why How This That These Those There Here He She It They We You
@@ -116,7 +126,7 @@ def slugify(s):
 def detect_heuristic(texts):
     rec = {}
     for t in texts:
-        toks = [(re.sub(r"['’-]+$", '', re.sub(r"['’]s$", '', m.group())), m.start(), m.end())
+        toks = [('' if re.search(r"['’](re|ll|ve|m|d|t)$", m.group(), re.I) else re.sub(r"['’-]+$", '', re.sub(r"['’]s$", '', m.group())), m.start(), m.end())
                 for m in TOK.finditer(t) if m.group()[0].isupper()]
         k = 0
         while k < len(toks):
@@ -129,6 +139,7 @@ def detect_heuristic(texts):
                     break
             k = j
             words = [s[0] for s in seq]
+            if any(not w for w in words): continue
             while words and words[0] in STOP and words[0] not in TITLES:
                 words.pop(0)
             if not words or len(words) > 3: continue
@@ -144,9 +155,22 @@ def detect_heuristic(texts):
             r = rec.setdefault(name, {'n': 0, 'ni': 0, 'pp': 0, 'sp': 0})
             r['n'] += 1; r['ni'] += 0 if initial else 1
             r['pp'] += pw in PLACEPREP; r['sp'] += (nw in SPEECH or pw in SPEECH)
-    cands = sorted([(k, r) for k, r in rec.items() if r['n'] >= 3 and r['ni'] >= 2], key=lambda x: -x[1]['n'])[:220]
+    low = {}
+    for t in texts:
+        for m in re.finditer(r"(?<![^\W\d_])[^\W\d_][\w'’-]*", t):
+            w = m.group()
+            if w[0].islower(): low[w] = low.get(w, 0) + 1
+    # words that also appear in ordinary lowercase use (blade, storm, you're) are not names
+    cands = sorted([(k, r) for k, r in rec.items() if r['n'] >= 3 and r['ni'] >= 2 and
+                    (' ' in k or low.get(k.lower(), 0) + (low.get(k[:-1].lower(), 0) if k.endswith('s') else 0) < max(2, r['ni'] * .5))], key=lambda x: -x[1]['n'])[:220]
+    # plurals (Blades) join their singular (Blade)
+    keys = {k for k, _ in cands}
+    for k, r in cands:
+        if k.endswith('s') and k[:-1] in keys:
+            h = next(r2 for k2, r2 in cands if k2 == k[:-1]); h['plural'] = k; h['n'] += r['n']; r['drop'] = True
+    cands = [(k, r) for k, r in cands if not r.get('drop')]
     multi = [(k, r) for k, r in cands if ' ' in k]
-    ents = {k: {'name': k, 'aliases': [k], 'r': dict(r)} for k, r in cands}
+    ents = {k: {'name': k, 'aliases': [k] + ([r['plural']] if r.get('plural') else []), 'r': dict(r)} for k, r in cands}
     for k, r in cands:
         if ' ' in k: continue
         hosts = [(m, mr) for m, mr in multi if k in [w for w in m.split(' ') if w.replace('.', '') not in TITLES]]
@@ -253,6 +277,7 @@ Never mention or guess at anything that has not happened yet. Write for someone 
 
 Entries mentioned in this chapter (id, type, names used, current profile):
 {entries}
+(If there are no entries, return an empty "profiles" object but still write the chapter summary.)
 
 Chapter text:
 \"\"\"
@@ -260,7 +285,8 @@ Chapter text:
 \"\"\"
 
 Return JSON only, in this shape:
-{{"profiles": {{"<id>": {{"summary": "1-2 sentences: who/what this is as of now",
+{{"chapter_summary": "2-3 sentences: what happens in this chapter (only this chapter, nothing later)",
+  "profiles": {{"<id>": {{"summary": "1-2 sentences: who/what this is as of now",
   "facts": ["up to 6 short facts known so far, most important first"],
   "relations": [{{"to": "<another id from the list above>", "label": "short relation, e.g. sister of"}}],
   "appearance": "physical look if the text has described it so far, else empty string"}}}}}}
@@ -283,7 +309,7 @@ def ollama_profiles(args, title, chapters, entities):
     for ci in range(state['next'], last):
         ch = chapters[ci]
         ms = mentions(ch['text'], rx, amap)
-        if not ms:
+        if len(ch['text']) < 300:
             state['next'] = ci + 1; continue
         cnt = {}
         for i, _, _ in ms: cnt[i] = cnt.get(i, 0) + 1
@@ -304,6 +330,8 @@ def ollama_profiles(args, title, chapters, entities):
         except Exception as ex:
             print(f'  ! chapter {ci+1}: {ex}', file=sys.stderr); data = {}
         got = (data.get('profiles') if isinstance(data, dict) else None) or {}
+        cs = str(data.get('chapter_summary') or '').strip() if isinstance(data, dict) else ''
+        if cs: state.setdefault('sums', {})[str(ci)] = cs
         n = 0
         for i, p in got.items():
             if i not in ents or not isinstance(p, dict): continue
@@ -325,6 +353,7 @@ def ollama_profiles(args, title, chapters, entities):
         print(f'  chapter {ci+1}/{last}: {n} profiles updated ({time.time()-t0:.0f}s)')
     for i, snaps in state['snaps'].items():
         ents[i]['snapshots'] = snaps
+    return state.get('sums', {})
 
 # ---------------------------------------------------------------- AI cleanup of the name list
 TYPES = ('character', 'place', 'group', 'term')
@@ -543,7 +572,9 @@ def main():
     start = args.start if args.start is not None else story_start(all_chapters)
     print(f'{title} - {len(all_chapters)} sections, story starts at section {start+1} ("{all_chapters[start]["title"]}")')
     # front matter stays in the list (so chapter numbers match the app) but is blanked out for analysis
-    chapters = [c if i >= start else {**c, 'text': ''} for i, c in enumerate(all_chapters)]
+    end = story_end(all_chapters, start)
+    if end < len(all_chapters): print(f'Back matter from section {end+1} is skipped')
+    chapters = [c if start <= i < end else {**c, 'text': ''} for i, c in enumerate(all_chapters)]
 
     if args.entities:
         src = json.load(open(args.entities, encoding='utf-8'))
@@ -563,6 +594,7 @@ def main():
         entities = detect_spacy([c['text'] for c in chapters]) if use_spacy else detect_heuristic([c['text'] for c in chapters])
         print(f'Detected {len(entities)} names with {"spaCy" if use_spacy else "the built-in heuristic"}')
 
+    summaries = {}
     if args.cleanup:
         if not args.ollama:
             sys.exit('--cleanup needs a model: add --ollama MODEL, e.g. --ollama qwen2.5:7b')
@@ -570,14 +602,14 @@ def main():
         entities = cleanup(args, title, chapters, entities)
     if args.ollama and not args.no_profiles:
         print(f'Writing profiles with {args.ollama} …')
-        ollama_profiles(args, title, chapters, entities)
+        summaries = ollama_profiles(args, title, chapters, entities)
     if args.sd:
         print('Generating portraits …')
         sd_portraits(args, title, chapters, entities)
 
     lore = {'format': 'lorebook', 'version': 1, 'source': 'lore.py' + (f' + {args.ollama}' if args.ollama else ''),
             'book': {'title': title, 'author': author, 'chapters': len(chapters), 'chapterTitles': [c['title'] for c in chapters]},
-            'entities': entities}
+            'entities': entities, 'chapterSummaries': summaries}
     with open(args.out, 'w', encoding='utf-8') as f:
         json.dump(lore, f, ensure_ascii=False, indent=1)
     print(f'Wrote {args.out}')
