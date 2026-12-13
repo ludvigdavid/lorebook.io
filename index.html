@@ -453,7 +453,7 @@ const SAMPLE_LORE={format:'lorebook',version:1,book:{title:'The Cartographer of 
 {id:'starglass',name:'Starglass',type:'term',aliases:['starglass'],snapshots:[{afterChapter:1,summary:'A cloudy glass that shows lines of light along roads, even ones erased from maps.'}]},
 {id:'quiet',name:'The Quiet',type:'term',aliases:['Quiet'],snapshots:[{afterChapter:2,summary:'A weatherless fog around Hollowmoor in which all sound stops.'}]},
 {id:'gull',name:'Patient Gull',type:'term',aliases:['Patient Gull'],snapshots:[{afterChapter:1,summary:'Captain Thorn\'s ship, the only one in Saltmere that does not creak.'}]}]};
-function sampleBook(){return{title:SAMPLE_LORE.book.title,author:SAMPLE_LORE.book.author,chapters:SAMPLE_CH.map(([t,b],i)=>({path:'ch'+i,title:t,raw:`<h2>${t}</h2>`+b.split('|').map(p=>`<p>${esc(p)}</p>`).join('')})),zip:null}}
+function sampleBook(){return{title:SAMPLE_LORE.book.title,author:SAMPLE_LORE.book.author,chapters:SAMPLE_CH.map(([t,b],i)=>({path:'ch'+i,title:t,raw:`<h2>${t}</h2>\n`+b.split('|').map(p=>`<p>${esc(p)}</p>`).join('\n')})),zip:null}}
 
 /* ---------- runtime ---------- */
 let B=null,L=null,ST=null,IDX=null,CUR=null,PORT=new Map;
@@ -563,10 +563,12 @@ function pageOf(o){if(!paged()||o<=0)return 0;const b=CUR.blocks.find(b=>b.start
  const rs=rectsOf(b.el);if(!rs.length)return 0;const h=rs.reduce((t,r)=>t+r.height,0),f=(o-b.start)/Math.max(1,b.end-b.start)*h;let acc=0,r=rs[0];for(const x of rs){r=x;acc+=x.height;if(acc>f)break}
  const ct=$('#content');return Math.max(0,Math.min(CUR.pages-1,Math.floor((r.left-ct.getBoundingClientRect().left+ct.scrollLeft)/CUR.W)))}
 function showPage(p){const ct=$('#content');CUR.page=Math.max(0,Math.min(CUR.pages-1,p));ct.scrollLeft=CUR.page*CUR.W;closePop();track()}
+/* if anything else scrolls the page sideways (find in page, keyboard focus), snap to the nearest whole page */
+let snapT;$('#content').addEventListener('scroll',()=>{if(!paged()||!CUR||!CUR.W)return;const ct=$('#content'),p=Math.round(ct.scrollLeft/CUR.W);if(Math.abs(ct.scrollLeft-p*CUR.W)>1||p!==CUR.page){clearTimeout(snapT);snapT=setTimeout(()=>showPage(p),60)}},{passive:true});
 let relT;function relayoutSoon(){clearTimeout(relT);relT=setTimeout(()=>{if(!CUR||$('#reader').hidden)return;const o=ST.cur.o;layout();if(paged())showPage(pageOf(o));else track()},150)}
 document.fonts?.addEventListener?.('loadingdone',relayoutSoon);
 function locked(c){return c>=B.start&&c<B.end&&(c>ST.F.c+1||(c===ST.F.c+1&&!chDone(ST.F.c)))}
-function goChapter(c,atEnd){if(c<0)return;if(c>=B.chapters.length){track();toast('You finished the book','Open the codex to see your collection');return}
+function goChapter(c,atEnd){if(c<0)return;if(c>=B.chapters.length){track();if(!B.finToast){B.finToast=1;toast('You finished the book','Open the codex to see your collection')}return}
  if(locked(c))return confirmSkip(c);render(c,0,atEnd)}
 function confirmSkip(c){modal(`<h3 style="font:600 22px Literata,serif">Skip ahead?</h3><p style="margin:0">Jump to <b>${esc(B.chapters[c].title)}</b>. Everything before it will count as read, so characters, places and lore from the skipped chapters will unlock.</p><p class="muted" style="margin:0;font-size:14px">Handy if you've already read the start elsewhere. It can only be undone by resetting progress.</p><div class="row"><button class="pri" id="skY">Skip ahead</button><button data-x>Cancel</button></div>`);
  $('#skY').onclick=()=>{$('#modal').hidden=true;$('#panel').hidden=true;panelStack=[];advance({c,o:0});render(c,0)}}
@@ -988,7 +990,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='1.6.0',APP_DATE='2026-12-13';
+const APP_VERSION='1.6.1',APP_DATE='2026-12-13';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
