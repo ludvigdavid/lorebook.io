@@ -115,9 +115,7 @@ body:not(.typecol) .nm{--nc:var(--acc)}
 .hl-color .nm:not(.first),.hlf-color .nm.first{color:var(--nc)!important;font-weight:600}
 .hl-tint .nm:not(.first),.hlf-tint .nm.first{background:color-mix(in srgb,var(--nc) 16%,transparent)!important;padding:0 .1em}
 .hlf-badge .nm.first{background:color-mix(in srgb,var(--nc) 18%,transparent)!important;color:var(--nc)!important;font-weight:700;padding:.02em .35em;border-radius:.4em;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--nc) 45%,transparent)}
-.nm.new::after{content:"";display:inline-block;width:.38em;height:.38em;border-radius:50%;background:var(--nc);vertical-align:super;margin-left:.1em}
-body.nogame .nm.new::after,.nm.dotoff::after{display:none}
-.nm.plain{text-decoration:none!important;background:none!important;color:inherit!important;font-weight:inherit!important;cursor:auto}.nm.plain::after{display:none}
+.nm.plain{text-decoration:none!important;background:none!important;color:inherit!important;font-weight:inherit!important;cursor:auto}
 #quoteBtn{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:30;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 </style>
 <section id="reader" hidden>
@@ -221,12 +219,12 @@ const LEVELS=[1,5,15,40,100];
 const RARS=['common','uncommon','rare','epic','legendary'];
 
 /* ---------- settings ---------- */
-const DEF={v:3,layout:'pages',font:'Literata',size:19,lh:1.65,para:.9,width:680,margin:22,justify:true,hyph:true,skin:'auto',acc:'#d6334a',customColors:false,cbg:'#fdfaf3',cink:'#222222',
- hl:'underline',hlFirst:'tint',typeColors:true,colChar:'#d6334a',colPlace:'#1c7ed6',colTerm:'#2f9e44',colGroup:'#9c36b5',clickable:true,clickTypes:{character:true,place:true,term:true,group:true},mentions:'all',newDot:true,
+const DEF={v:4,layout:'pages',font:'Literata',size:19,lh:1.65,para:.9,width:680,margin:22,justify:true,hyph:true,skin:'auto',acc:'#d6334a',customColors:false,cbg:'#fdfaf3',cink:'#222222',
+ hl:'underline',hlFirst:'color',typeColors:true,colChar:'#d6334a',colPlace:'#1c7ed6',colTerm:'#2f9e44',colGroup:'#9c36b5',clickable:true,clickTypes:{character:true,place:true,term:true,group:true},mentions:'all',
  popStyle:'auto',hover:false,popPortrait:true,popSummary:true,popCloseScroll:true,
  game:true,toastUnlock:true,toastLevel:true,toastAch:true,rarity:true,undiscovered:'hide',knowledge:'furthest',snippets:true};
 let S={...DEF};
-try{const raw=JSON.parse(localStorage.getItem('lorebook.settings')||'{}');if((raw.v||1)<2){raw.justify=true;raw.hyph=true;raw.layout='pages'}if((raw.v||1)<3){raw.hlFirst='tint';raw.hl='underline'}S={...DEF,...raw,v:3};S.clickTypes={...DEF.clickTypes,...S.clickTypes}}catch(e){}
+try{const raw=JSON.parse(localStorage.getItem('lorebook.settings')||'{}');if((raw.v||1)<2){raw.justify=true;raw.hyph=true;raw.layout='pages'}if((raw.v||1)<4){raw.hlFirst='color';raw.hl='underline'}delete raw.newDot;S={...DEF,...raw,v:4};S.clickTypes={...DEF.clickTypes,...S.clickTypes}}catch(e){}
 const saveS=()=>{try{localStorage.setItem('lorebook.settings',JSON.stringify(S))}catch(e){}};
 const FONTS={Literata:'Literata, Georgia, serif','Source Serif':'"Source Serif 4", Georgia, serif','Atkinson Hyperlegible':'"Atkinson Hyperlegible", system-ui, sans-serif',Inter:'Inter, system-ui, sans-serif','System serif':'Georgia, "Times New Roman", serif','System sans':'system-ui, -apple-system, "Segoe UI", sans-serif',Monospace:'ui-monospace, Menlo, Consolas, monospace'};
 function skinNow(){if(S.skin!=='auto')return S.skin;const t=document.documentElement.dataset.theme;if(t==='dark')return'dark';if(t==='light')return'light';return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
@@ -237,7 +235,7 @@ function applyS(){
  r.setProperty('--rf',FONTS[S.font]||FONTS.Literata);r.setProperty('--rs',S.size+'px');r.setProperty('--rl',S.lh);r.setProperty('--rp',S.para+'em');r.setProperty('--rw',S.width+'px');r.setProperty('--rm',S.margin+'px');
  if(S.customColors){r.setProperty('--rbg',S.cbg);r.setProperty('--rink',S.cink);$('#page').classList.add('custom')}else{r.removeProperty('--rbg');r.removeProperty('--rink');$('#page').classList.remove('custom')}
  for(const c of [$('#content'),$('#pv')]){if(!c)continue;c.classList.toggle('just',S.justify);c.classList.toggle('hyph',S.hyph)}
- const pf=$('#pvFrame');if(pf){pf.classList.toggle('custom',S.customColors);pf.querySelectorAll('.nm').forEach(n=>n.style.display='');pf.querySelector('.nm.new')?.classList.toggle('dotoff',!S.newDot);
+ const pf=$('#pvFrame');if(pf){pf.classList.toggle('custom',S.customColors);pf.querySelectorAll('.nm').forEach(n=>n.style.display='');
   pf.querySelectorAll('.nm').forEach(n=>{const on=S.clickTypes[n.dataset.t]!==false&&(S.clickable||S.hl!=='none');n.classList.toggle('plain',!on)})}
  b.className=b.className.split(' ').filter(c=>!/^hlf?-/.test(c)).join(' ');b.classList.add('hl-'+S.hl,'hlf-'+(S.hlFirst==='same'?S.hl:S.hlFirst));
  b.classList.toggle('typecol',S.typeColors);b.classList.toggle('nogame',!S.game);b.classList.toggle('rarity',S.rarity&&S.game);
@@ -523,7 +521,6 @@ function wrapNames(el,c){
  for(const t of nodes){const s=off,e=off+t.data.length;off=e;const mine=[];while(k<keep.length&&keep[k].o<e){if(keep[k].o>=s&&keep[k].o+keep[k].l<=e)mine.push(keep[k]);k++}if(mine.length)jobs.push([t,s,mine])}
  const Fp=Fnum();
  for(const [t,s,mine] of jobs){for(let i=mine.length-1;i>=0;i--){const m=mine[i];let mid=t.splitText(m.o-s);mid.splitText(m.l);const sp=document.createElement('span');sp.className='nm';const e=IDX.ents.get(m.e);sp.dataset.e=m.e;sp.dataset.t=e.type;sp.dataset.o=m.o;if((IDX.pos.get(m.e)||[])[0]===B.base[c]+m.o)sp.classList.add('first');if(S.clickable){sp.tabIndex=0;sp.setAttribute('role','button')}
-  if(S.newDot&&S.game&&!unlocked(m.e)&&B.base[c]+m.o>=Fp)sp.classList.add('new');
   mid.replaceWith(sp);sp.appendChild(mid)}}
 }
 let trackT=0;function track(){
@@ -554,7 +551,6 @@ function checkLevels(silent,noXP){
  const names=a=>a.slice(0,4).map(([id])=>esc(IDX.ents.get(id).name)).join(', ')+(a.length>4?` and ${a.length-4} more`:'');
  if(S.toastUnlock&&unl.length){if(unl.length<=2)unl.forEach(([id])=>{const e=IDX.ents.get(id);toast(`New ${TYPE_LABEL[e.type].toLowerCase()} unlocked`,`<b>${esc(e.name)}</b>`,portrait(id))});else toast(`${unl.length} new cards unlocked`,names(unl),portrait(unl[0][0]))}
  if(S.toastLevel&&lvu.length){if(lvu.length===1){const[id,lv]=lvu[0];toast(`${esc(IDX.ents.get(id).name)} reached level ${lv}`,lv===5?'Max level!':'Their card has new info',portrait(id))}else toast(`${lvu.length} cards levelled up`,names(lvu))}
- document.querySelectorAll('#content .nm.new').forEach(s=>{if(unlocked(s.dataset.e))s.classList.remove('new')});
 }
 const ACH=[
  ['first','First meeting','Unlock your first character',()=>cnt('character')>=1],
@@ -611,7 +607,7 @@ let popEl=null;
 function closePop(){$('#pop').hidden=true;popEl=null}
 function openPop(span){
  const id=span.dataset.e,c=CUR.c,o=+span.dataset.o,g=B.base[c]+o;
- if(!unlocked(id)){ST.tapped[id]=1;checkLevels();checkAch();updateXP();saveState();span.classList.remove('new')}
+ if(!unlocked(id)){ST.tapped[id]=1;checkLevels();checkAch();updateXP();saveState()}
  const k=known(id,g),e=k.e,lv=level(id),pop=$('#pop');
  const mode=S.popStyle==='auto'?(innerWidth<640?'sheet':'pop'):S.popStyle;pop.className=mode==='pop'?'':mode;
  const body=k.summary&&S.popSummary?`<div class="pop-sum">${esc(k.summary)}</div>`:(S.snippets&&k.first?`<div class="snip">${k.first.html}</div><div class="muted" style="font-size:12px">First appearance · ${esc(B.chapters[k.first.c].title)}</div>`:'');
@@ -742,7 +738,7 @@ const tog=(key,label,sub)=>`<label class="f" style="grid-template-columns:auto m
 const F=(label,ctrl,sub)=>`<label class="f"><span>${label}${sub?`<small>${sub}</small>`:''}</span><div>${ctrl}</div></label>`;
 function openSettings(){setTimeout(applyS,0);
  const sw=['#d6334a','#e8590c','#e8a317','#2f9e44','#0c8599','#1c7ed6','#5f3dc4','#c2255c','#495057'];
- panel('Settings',`<div class="pv"><small>Preview — updates as you change settings. The first “Kaladin” is a first appearance, the second a later mention.</small><div class="frame" id="pvFrame"><div class="content" id="pv"><h3>The storm</h3><p><span class="nm first" data-t="character">Kaladin</span> watched the highstorm roll in over the <span class="nm first" data-t="place">Shattered Plains</span>, and every sphere in camp began to glow with <span class="nm first" data-t="term">Stormlight</span>. The wind tugged at the canvas walls, and somewhere far off a horn sounded the end of the day's work.</p><p>By morning the chasms would be full of water again, and the bridge crews would gather at the lumberyard to wait for <span class="nm first new" data-t="character">Sadeas</span>'s next order. <span class="nm" data-t="character">Kaladin</span> counted his spheres twice and looked back toward the <span class="nm" data-t="place">Shattered Plains</span>.</p></div></div></div>
+ panel('Settings',`<div class="pv"><small>Preview — updates as you change settings. The first “Kaladin” is a first appearance, the second a later mention.</small><div class="frame" id="pvFrame"><div class="content" id="pv"><h3>The storm</h3><p><span class="nm first" data-t="character">Kaladin</span> watched the highstorm roll in over the <span class="nm first" data-t="place">Shattered Plains</span>, and every sphere in camp began to glow with <span class="nm first" data-t="term">Stormlight</span>. The wind tugged at the canvas walls, and somewhere far off a horn sounded the end of the day's work.</p><p>By morning the chasms would be full of water again, and the bridge crews would gather at the lumberyard to wait for <span class="nm first" data-t="character">Sadeas</span>'s next order. <span class="nm" data-t="character">Kaladin</span> counted his spheres twice and looked back toward the <span class="nm" data-t="place">Shattered Plains</span>.</p></div></div></div>
  <div class="set">
  <h3>Text</h3>
  ${F('Layout',seg('layout',[['pages','Pages'],['scroll','Scroll']]),'Pages: tap the right half for next, left half for previous')}
@@ -757,13 +753,12 @@ function openSettings(){setTimeout(applyS,0);
  ${S.customColors?F('Page background',`<input type="color" data-key="cbg" value="${S.cbg}">`)+F('Page text',`<input type="color" data-key="cink" value="${S.cink}">`):''}
  <h3>Names in the text</h3>
  ${tog('clickable','Tap names to see what you know')}
- ${F('First appearance',seg('hlFirst',[['same','Same as later'],['badge','Badge'],['tint','Tinted'],['color','Coloured'],['underline','Underline'],['dotted','Dotted'],['none','None']]),'The first time a name shows up in the book')}
+ ${F('First appearance',seg('hlFirst',[['color','Coloured'],['same','Same as later'],['badge','Badge'],['tint','Tinted'],['underline','Underline'],['dotted','Dotted'],['none','None']]),'The first time a name shows up in the book')}
  ${F('Later mentions',seg('hl',[['underline','Underline'],['dotted','Dotted'],['color','Coloured'],['tint','Tinted'],['none','None']]))}
  ${F('Which mentions',seg('mentions',[['all','Every mention'],['first','First per chapter']]))}
  ${F('Clickable types',`<div class="row">${TYPES.map(t=>`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-ct="${t}" ${S.clickTypes[t]!==false?'checked':''}>${TYPE_LABEL[t]}</label>`).join('')}</div>`)}
  ${tog('typeColors','Colour by type')}
  ${S.typeColors?`<div class="row" style="margin:4px 0 8px">${[['colChar','Characters'],['colPlace','Places'],['colTerm','Lore'],['colGroup','Groups']].map(([k,l])=>`<label style="display:flex;gap:6px;align-items:center"><input type="color" data-key="${k}" value="${S[k]}">${l}</label>`).join('')}</div>`:''}
- ${tog('newDot','Mark names you haven\'t met yet with a dot')}
  <h3>Popups</h3>
  ${F('Style',seg('popStyle',[['auto','Auto'],['pop','Bubble'],['sheet','Bottom sheet'],['side','Side panel']]),'Auto uses a sheet on phones')}
  ${tog('hover','Open on hover (mouse only)')}${tog('popPortrait','Show portrait')}${tog('popSummary','Show summary')}${tog('popCloseScroll','Close when scrolling')}
@@ -848,7 +843,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='1.3.0',APP_DATE='2026-12-13';
+const APP_VERSION='1.3.1',APP_DATE='2026-12-13';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
