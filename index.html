@@ -113,7 +113,8 @@ body:not(.typecol) .nm{--nc:var(--acc)}
 .hl-color .nm{color:var(--nc)!important;font-weight:600}
 .hl-tint .nm{background:color-mix(in srgb,var(--nc) 16%,transparent)!important;padding:0 .1em}
 .nm.new::after{content:"";display:inline-block;width:.38em;height:.38em;border-radius:50%;background:var(--nc);vertical-align:super;margin-left:.1em}
-body.nogame .nm.new::after{display:none}
+body.nogame .nm.new::after,.nm.dotoff::after{display:none}
+.nm.plain{text-decoration:none!important;background:none!important;color:inherit!important;font-weight:inherit!important;cursor:auto}.nm.plain::after{display:none}
 #quoteBtn{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:30;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 </style>
 <section id="reader" hidden>
@@ -190,7 +191,12 @@ body:not(.rarity) .tcard .rar{display:none}
 .set label.f span small{display:block;color:var(--muted);font-size:12px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{min-height:38px;padding:5px 12px;font-size:14px}.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .sw{width:34px;height:34px;border-radius:50%;min-height:0;padding:0;border:3px solid transparent}.sw.on{border-color:var(--ink)}
-.preview{margin-top:10px;padding:16px;border:1px solid var(--line);border-radius:12px}
+.pv{position:sticky;top:-16px;z-index:2;margin:-16px calc(-1*clamp(12px,3vw,32px)) 0;padding:12px clamp(12px,3vw,32px) 14px;background:var(--bg);border-bottom:1px solid var(--line)}
+.pv small{display:block;font-size:12px;color:var(--muted);margin-bottom:6px}
+.pv .frame{max-height:34vh;overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+#page.custom~#panel .pv .frame,.pv .frame.custom{background:var(--rbg)}
+.pv .content{margin:0 auto;padding:16px var(--rm,22px)}
+.pv .content p:last-child{margin-bottom:0}.pv .content h3{margin-top:0}
 @media(max-width:600px){.set label.f{grid-template-columns:1fr;gap:6px}}
 #modal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:14px}
 #modal .box{background:var(--bg);border-radius:16px;padding:18px;width:min(520px,100%);max-height:90vh;overflow:auto;display:grid;gap:12px}
@@ -227,7 +233,9 @@ function applyS(){
  r.setProperty('--acc',S.acc);r.setProperty('--c-character',S.colChar);r.setProperty('--c-place',S.colPlace);r.setProperty('--c-term',S.colTerm);r.setProperty('--c-group',S.colGroup);
  r.setProperty('--rf',FONTS[S.font]||FONTS.Literata);r.setProperty('--rs',S.size+'px');r.setProperty('--rl',S.lh);r.setProperty('--rp',S.para+'em');r.setProperty('--rw',S.width+'px');r.setProperty('--rm',S.margin+'px');
  if(S.customColors){r.setProperty('--rbg',S.cbg);r.setProperty('--rink',S.cink);$('#page').classList.add('custom')}else{r.removeProperty('--rbg');r.removeProperty('--rink');$('#page').classList.remove('custom')}
- const c=$('#content');c.classList.toggle('just',S.justify);c.classList.toggle('hyph',S.hyph);
+ for(const c of [$('#content'),$('#pv')]){if(!c)continue;c.classList.toggle('just',S.justify);c.classList.toggle('hyph',S.hyph)}
+ const pf=$('#pvFrame');if(pf){pf.classList.toggle('custom',S.customColors);pf.querySelectorAll('.nm').forEach(n=>n.style.display='');pf.querySelector('.nm.new')?.classList.toggle('dotoff',!S.newDot);
+  pf.querySelectorAll('.nm').forEach(n=>{const on=S.clickTypes[n.dataset.t]!==false&&(S.clickable||S.hl!=='none');n.classList.toggle('plain',!on)})}
  b.classList.remove('hl-underline','hl-dotted','hl-color','hl-tint','hl-none');b.classList.add('hl-'+S.hl);
  b.classList.toggle('typecol',S.typeColors);b.classList.toggle('nogame',!S.game);b.classList.toggle('rarity',S.rarity&&S.game);
  $('#xpChip').hidden=!S.game;
@@ -729,10 +737,10 @@ function seg(key,opts){return`<div class="seg" data-key="${key}">${opts.map(([v,
 function rng(key,min,max,step,unit){return`<div class="row"><input type="range" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${S[key]}" style="flex:1"><span style="width:56px;text-align:right">${S[key]}${unit}</span></div>`}
 const tog=(key,label,sub)=>`<label class="f" style="grid-template-columns:auto minmax(0,1fr);justify-content:start"><input type="checkbox" data-key="${key}" ${S[key]?'checked':''} style="width:22px;height:22px"><span>${label}${sub?`<small>${sub}</small>`:''}</span></label>`;
 const F=(label,ctrl,sub)=>`<label class="f"><span>${label}${sub?`<small>${sub}</small>`:''}</span><div>${ctrl}</div></label>`;
-function openSettings(){
+function openSettings(){setTimeout(applyS,0);
  const sw=['#d6334a','#e8590c','#e8a317','#2f9e44','#0c8599','#1c7ed6','#5f3dc4','#c2255c','#495057'];
- panel('Settings',`<div class="set">
- <div class="preview content" style="padding:16px;margin:0;max-width:none"><span class="nm" data-t="character">Kaladin</span> watched the highstorm roll in over the <span class="nm" data-t="place">Shattered Plains</span>, and every sphere in camp began to glow with <span class="nm" data-t="term">Stormlight</span>.</div>
+ panel('Settings',`<div class="pv"><small>Preview — updates as you change settings</small><div class="frame" id="pvFrame"><div class="content" id="pv"><h3>The storm</h3><p><span class="nm" data-t="character">Kaladin</span> watched the highstorm roll in over the <span class="nm" data-t="place">Shattered Plains</span>, and every sphere in camp began to glow with <span class="nm" data-t="term">Stormlight</span>. The wind tugged at the canvas walls, and somewhere far off a horn sounded the end of the day's work.</p><p>By morning the chasms would be full of water again, and the bridge crews would gather at the lumberyard, counting their spheres and waiting, uncomfortably, for the next run toward the <span class="nm new" data-t="place">Shattered Plains</span>.</p></div></div></div>
+ <div class="set">
  <h3>Text</h3>
  ${F('Layout',seg('layout',[['pages','Pages'],['scroll','Scroll']]),'Pages: tap the right half for next, left half for previous')}
  ${F('Font',`<select data-key="font">${Object.keys(FONTS).map(f=>`<option ${S.font===f?'selected':''}>${f}</option>`).join('')}</select>`,'Atkinson Hyperlegible is designed for low vision')}
@@ -836,7 +844,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='1.2.0',APP_DATE='2026-12-13';
+const APP_VERSION='1.2.1',APP_DATE='2026-12-13';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
