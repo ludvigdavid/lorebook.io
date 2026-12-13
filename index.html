@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lorebook reader</title>
+<meta name="claude:search" content="A personal EPUB reading app that keeps track of characters, places and terms as you read, without spoilers. Tap a name in the text to see what you know about them so far; characters unlock as collectible cards that level up, with XP and achievements. Reading settings cover fonts, text size, themes including dark mode, highlighting and popup style. Similar to Kindle X-Ray combined with a trading-card collection.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--acc:#d6334a;--c-character:#d6334a;--c-place:#1c7ed6;--c-term:#2f9e44;--c-group:#9c36b5;--r-common:#8b8b96;--r-uncommon:#2f9e44;--r-rare:#1c7ed6;--r-epic:#9c36b5;--r-legendary:#e8a317;--ui:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+body{--bg:#fff;--ink:#1b1b1f;--muted:#6b6b76;--line:#e6e4ea;--card:#f5f4f7;--paper:#fff;--pink:#1b1b1f}
+body[data-skin=sepia]{--bg:#f4ecd8;--ink:#3b2f22;--muted:#7a6a55;--line:#e0d3b6;--card:#ebe0c4;--paper:#f4ecd8;--pink:#3b2f22}
+body[data-skin=dark]{--bg:#16171c;--ink:#e7e5ec;--muted:#9a98a6;--line:#2c2d35;--card:#202128;--paper:#16171c;--pink:#e7e5ec}
+body[data-skin=black]{--bg:#000;--ink:#d9d7df;--muted:#8a8894;--line:#232327;--card:#101012;--paper:#000;--pink:#d9d7df}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--ui);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 14px;min-height:44px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.ghost{background:none;border-color:transparent}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:16px}
+input[type=color]{width:46px;height:38px;padding:2px;cursor:pointer}
+h1,h2,h3{line-height:1.1;margin:0}
+[hidden]{display:none!important}
+.muted{color:var(--muted)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#library{max-width:1100px;margin:0 auto;padding:28px 18px 60px}
+.lib-head{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:center;padding:18px 0 34px;border-bottom:1px solid var(--line)}
+.lib-head h1{font:600 clamp(36px,6vw,52px)/1.05 Literata,Georgia,serif;letter-spacing:-.01em}
+.lib-head p{font-size:17px;max-width:60ch;color:var(--muted);margin:14px 0 20px}
+.fan{position:relative;height:230px}
+.fan .tcard{position:absolute;width:140px;left:50%;top:10px;transform-origin:50% 120%}
+#drop{border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;color:var(--muted);margin-top:22px}
+#drop.over{border-color:var(--acc);color:var(--acc)}
+.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;margin-top:26px}
+.book{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.book .cov{width:84px;height:120px;border-radius:6px;background:var(--line) center/cover;display:grid;place-items:center;font:600 13px Literata,serif;text-align:center;padding:6px;overflow:hidden}
+.book h3{font:600 18px/1.2 Literata,serif}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--acc)}
+.book .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.book .acts button{padding:6px 10px;min-height:38px;font-size:14px}
+@media(max-width:720px){.lib-head{grid-template-columns:1fr}.fan{height:200px}}
+</style>
+<main id="library">
+  <div class="lib-head">
+    <div>
+      <h1>Lorebook</h1>
+      <p>Read your EPUBs and tap any name to see what you know about them so far. Characters, places and lore unlock as cards that level up the more you read — without spoiling what comes next.</p>
+      <div class="row">
+        <button class="pri" id="addBtn">Add an EPUB</button>
+        <button id="sampleBtn">Try the sample book</button>
+        <button class="ghost" id="libSettings">Settings</button>
+      </div>
+      <input type="file" id="epubIn" accept=".epub,application/epub+zip" hidden>
+      <input type="file" id="loreIn" accept=".json,application/json" hidden>
+      <div id="drop">Or drop a DRM-free .epub here. Books stay in this browser only.</div>
+    </div>
+    <div class="fan" id="fan" aria-hidden="true"></div>
+  </div>
+  <div class="books" id="books"></div>
+  <p class="muted" id="libEmpty" hidden>No books yet. Add an EPUB or open the sample to see how it works.</p>
+</main>
+
+<style>
+#reader{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--paper)}
+.top{display:flex;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--bg)}
+.top button{min-height:40px;padding:6px 10px;font-size:14px}
+.top .ttl{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px;padding:0 6px}
+.top .ttl b{font-weight:600}
+.xp{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:4px 10px;border-radius:20px;background:var(--card);border:1px solid var(--line);white-space:nowrap}
+.xp .ring{width:22px;height:22px;border-radius:50%;background:conic-gradient(var(--acc) calc(var(--p)*1%),var(--line) 0);display:grid;place-items:center}
+.xp .ring i{width:14px;height:14px;border-radius:50%;background:var(--card)}
+#prog{height:3px;background:var(--line)}#prog i{display:block;height:100%;background:var(--acc);width:0}
+#page{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+#peek{background:var(--acc);color:#fff;padding:8px 14px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#peek button{background:#fff;color:#000;border:0;min-height:34px;padding:4px 10px}
+.content{max-width:var(--rw,680px);margin:0 auto;padding:28px var(--rm,22px) 40px;font-family:var(--rf,Literata),Georgia,serif;font-size:var(--rs,19px);line-height:var(--rl,1.65);color:var(--rink,var(--ink));background:var(--rbg,transparent);overflow-wrap:break-word}
+#page.custom{background:var(--rbg)}
+.content *{font-family:inherit!important;color:inherit!important;background:transparent!important;max-width:100%}
+.content p{margin:0 0 var(--rp,.9em)}
+.content.just p{text-align:justify}.content.hyph{hyphens:auto;-webkit-hyphens:auto}
+.content h1,.content h2,.content h3{line-height:1.2;margin:1em 0 .6em}
+.content img,.content svg{height:auto;display:block;margin:1em auto;max-height:80vh}
+.content a{color:var(--acc)!important}
+.chfoot{max-width:var(--rw,680px);margin:0 auto;padding:10px var(--rm,22px) 60px;display:flex;justify-content:space-between;gap:10px}
+.nm{cursor:pointer;border-radius:3px;--nc:var(--acc)}
+.nm[data-t=character]{--nc:var(--c-character)}.nm[data-t=place]{--nc:var(--c-place)}.nm[data-t=term]{--nc:var(--c-term)}.nm[data-t=group]{--nc:var(--c-group)}
+body:not(.typecol) .nm{--nc:var(--acc)}
+.hl-underline .nm{text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--nc) 70%,transparent);text-underline-offset:.18em;text-decoration-thickness:1.5px}
+.hl-dotted .nm{text-decoration:underline dotted;text-decoration-color:var(--nc);text-underline-offset:.2em;text-decoration-thickness:2px}
+.hl-color .nm{color:var(--nc)!important;font-weight:600}
+.hl-tint .nm{background:color-mix(in srgb,var(--nc) 16%,transparent)!important;padding:0 .1em}
+.nm.new::after{content:"";display:inline-block;width:.38em;height:.38em;border-radius:50%;background:var(--nc);vertical-align:super;margin-left:.1em}
+body.nogame .nm.new::after{display:none}
+#quoteBtn{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:30;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+</style>
+<section id="reader" hidden>
+  <div class="top">
+    <button class="ghost" id="backBtn" aria-label="Back to library">← Library</button>
+    <div class="ttl" id="rTitle"></div>
+    <div class="xp" id="xpChip" title="Reader level and XP"><span class="ring" id="xpRing" style="--p:0"><i></i></span><span id="xpTxt">Lv 1</span></div>
+    <button id="tocBtn" aria-label="Contents">Contents</button>
+    <button id="codexBtn" class="pri" aria-label="Codex">Codex</button>
+    <button id="setBtn" aria-label="Settings">Aa</button>
+  </div>
+  <div id="prog"><i></i></div>
+  <div id="peek" hidden><span>You're ahead of your progress — nothing here counts yet, and cards stay locked.</span><button id="markRead">Mark as read up to here</button></div>
+  <div id="page"><article class="content" id="content"></article><div class="chfoot"><button id="prevCh">← Previous</button><button id="nextCh" class="pri">Next chapter →</button></div></div>
+  <button id="quoteBtn" class="pri" hidden>Save quote</button>
+</section>
+
+<style>
+#pop{position:fixed;z-index:40;width:min(360px,94vw);background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.28);padding:14px;font-family:var(--ui)}
+#pop.sheet{left:0!important;right:0;bottom:0;top:auto!important;width:100%;max-width:640px;margin:0 auto;border-radius:16px 16px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+#pop.side{top:0!important;right:0;left:auto!important;bottom:0;width:min(380px,94vw);border-radius:0;overflow:auto}
+.ph{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center}
+.ph img{width:64px;height:64px;border-radius:12px;object-fit:cover;background:var(--card)}
+.ph h3{font:600 19px/1.15 Literata,serif}
+.pips{display:inline-flex;gap:3px;vertical-align:middle}.pips i{width:9px;height:9px;border-radius:50%;background:var(--line)}.pips i.on{background:var(--acc)}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:20px;background:var(--card);border:1px solid var(--line)}
+.chip.t-character{color:var(--c-character)}.chip.t-place{color:var(--c-place)}.chip.t-term{color:var(--c-term)}.chip.t-group{color:var(--c-group)}
+.snip{font-family:Literata,serif;font-size:15px;border-left:3px solid var(--line);padding:2px 0 2px 10px;margin:8px 0;color:var(--muted)}
+.snip b{color:var(--ink)}
+.pop-sum{font-size:15px;margin:10px 0 6px}
+#toasts{position:fixed;bottom:20px;right:20px;z-index:60;display:grid;gap:8px;width:min(360px,92vw);pointer-events:none}
+@media(max-width:600px){#toasts{right:auto;left:50%;transform:translateX(-50%);bottom:78px}.top .ttl,#xpTxt{display:none}.xp{margin-left:auto}.top button{padding:6px 8px}}
+.toast{background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.22);display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;font-size:14px;animation:tin .35s ease}
+.toast img{width:40px;height:40px;border-radius:8px;object-fit:cover}
+@keyframes tin{from{transform:translateY(12px);opacity:0}}
+</style>
+<div id="pop" hidden role="dialog" aria-label="Name details"></div>
+<div id="toasts" aria-live="polite"></div>
+
+<style>
+#panel{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column}
+.ptop{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.ptop h2{flex:1;font:600 22px Literata,serif}
+.pbody{flex:1;overflow:auto;padding:16px clamp(12px,3vw,32px) 60px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
+.tabs button{flex:none;min-height:38px;padding:6px 12px;font-size:14px}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.tcard{--rc:var(--line);border:3px solid var(--rc);border-radius:14px;background:var(--card);padding:6px;text-align:left;display:flex;flex-direction:column;gap:5px;aspect-ratio:5/7;overflow:hidden;min-height:0;position:relative}
+.tcard img{width:100%;flex:1;min-height:0;object-fit:cover;border-radius:9px;background:var(--line)}
+.tcard b{font:600 15px/1.15 Literata,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcard small{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:4px;align-items:center}
+.tcard .rar{position:absolute;top:10px;right:10px;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;background:var(--rc);color:#fff}
+body.rarity .tcard[data-r=common]{--rc:var(--r-common)}body.rarity .tcard[data-r=uncommon]{--rc:var(--r-uncommon)}body.rarity .tcard[data-r=rare]{--rc:var(--r-rare)}body.rarity .tcard[data-r=epic]{--rc:var(--r-epic)}body.rarity .tcard[data-r=legendary]{--rc:var(--r-legendary);box-shadow:0 0 18px color-mix(in srgb,var(--r-legendary) 45%,transparent)}
+body:not(.rarity) .tcard .rar{display:none}
+.tcard.locked{display:grid;place-items:center;color:var(--muted);font:600 40px Literata,serif;border-style:dashed}
+.det{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:26px;max-width:1000px}
+.det .big{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:16px;background:var(--card)}
+.det h2{font:600 34px/1.05 Literata,serif;margin:4px 0 8px}
+.det h3{font:600 15px var(--ui);margin:22px 0 8px;color:var(--muted)}
+.facts{margin:0;padding-left:18px}.facts li{margin:3px 0}
+.lvlbar{display:flex;align-items:center;gap:10px;font-size:14px}.lvlbar .bar{flex:1;margin:0}
+@media(max-width:720px){.det{grid-template-columns:1fr}.det .big{max-width:260px}}
+.ach{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.ach .ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--line);font-weight:700}
+.ach.got .ic{background:var(--acc);color:#fff}.ach:not(.got){opacity:.6}
+.list{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.stat{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:14px}.stat div{font-size:13px;color:var(--muted)}.stat b{display:block;font:600 26px Literata,serif;color:var(--ink)}
+.toc a{display:flex;justify-content:space-between;gap:10px;padding:12px 6px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.toc a.cur{color:var(--acc);font-weight:600}.toc a.unread{color:var(--muted)}
+.set{max-width:760px}
+.set h3{font:600 18px Literata,serif;margin:26px 0 10px;padding-top:14px;border-top:1px solid var(--line)}
+.set label.f{display:grid;grid-template-columns:minmax(0,200px) minmax(0,1fr);gap:12px;align-items:center;padding:8px 0}
+.set label.f span small{display:block;color:var(--muted);font-size:12px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{min-height:38px;padding:5px 12px;font-size:14px}.seg button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sw{width:34px;height:34px;border-radius:50%;min-height:0;padding:0;border:3px solid transparent}.sw.on{border-color:var(--ink)}
+.preview{margin-top:10px;padding:16px;border:1px solid var(--line);border-radius:12px}
+@media(max-width:600px){.set label.f{grid-template-columns:1fr;gap:6px}}
+#modal{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:grid;place-items:center;padding:14px}
+#modal .box{background:var(--bg);border-radius:16px;padding:18px;width:min(520px,100%);max-height:90vh;overflow:auto;display:grid;gap:12px}
+#modal label{display:grid;gap:4px;font-size:14px}
+#busy{position:fixed;inset:0;z-index:80;background:color-mix(in srgb,var(--bg) 85%,transparent);display:grid;place-items:center;font:600 18px Literata,serif;text-align:center;padding:20px}
+</style>
+<div id="panel" hidden><div class="ptop"><h2 id="pTitle"></h2><button id="pBack" class="ghost" hidden>← Back</button><button id="pClose">Close</button></div><div class="pbody" id="pBody"></div></div>
+<div id="modal" hidden><div class="box" id="mBox"></div></div>
+<div id="busy" hidden><div id="busyTxt">Working…</div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const TYPES=['character','place','term','group'];
+const TYPE_LABEL={character:'Character',place:'Place',term:'Lore',group:'Group'};
+const LEVELS=[1,5,15,40,100];
+const RARS=['common','uncommon','rare','epic','legendary'];
+
+/* ---------- settings ---------- */
+const DEF={font:'Literata',size:19,lh:1.65,para:.9,width:680,margin:22,justify:false,hyph:false,skin:'auto',acc:'#d6334a',customColors:false,cbg:'#fdfaf3',cink:'#222222',
+ hl:'underline',typeColors:true,colChar:'#d6334a',colPlace:'#1c7ed6',colTerm:'#2f9e44',colGroup:'#9c36b5',clickable:true,clickTypes:{character:true,place:true,term:true,group:true},mentions:'all',newDot:true,
+ popStyle:'auto',hover:false,popPortrait:true,popSummary:true,popCloseScroll:true,
+ game:true,toastUnlock:true,toastLevel:true,toastAch:true,rarity:true,undiscovered:'hide',knowledge:'furthest',snippets:true};
+let S={...DEF};
+try{S={...DEF,...JSON.parse(localStorage.getItem('lorebook.settings')||'{}')};S.clickTypes={...DEF.clickTypes,...S.clickTypes}}catch(e){}
+const saveS=()=>{try{localStorage.setItem('lorebook.settings',JSON.stringify(S))}catch(e){}};
+const FONTS={Literata:'Literata, Georgia, serif','Source Serif':'"Source Serif 4", Georgia, serif','Atkinson Hyperlegible':'"Atkinson Hyperlegible", system-ui, sans-serif',Inter:'Inter, system-ui, sans-serif','System serif':'Georgia, "Times New Roman", serif','System sans':'system-ui, -apple-system, "Segoe UI", sans-serif',Monospace:'ui-monospace, Menlo, Consolas, monospace'};
+function skinNow(){if(S.skin!=='auto')return S.skin;const t=document.documentElement.dataset.theme;if(t==='dark')return'dark';if(t==='light')return'light';return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
+function applyS(){
+ const r=document.documentElement.style,b=document.body;
+ b.dataset.skin=skinNow();
+ r.setProperty('--acc',S.acc);r.setProperty('--c-character',S.colChar);r.setProperty('--c-place',S.colPlace);r.setProperty('--c-term',S.colTerm);r.setProperty('--c-group',S.colGroup);
+ r.setProperty('--rf',FONTS[S.font]||FONTS.Literata);r.setProperty('--rs',S.size+'px');r.setProperty('--rl',S.lh);r.setProperty('--rp',S.para+'em');r.setProperty('--rw',S.width+'px');r.setProperty('--rm',S.margin+'px');
+ if(S.customColors){r.setProperty('--rbg',S.cbg);r.setProperty('--rink',S.cink);$('#page').classList.add('custom')}else{r.removeProperty('--rbg');r.removeProperty('--rink');$('#page').classList.remove('custom')}
+ const c=$('#content');c.classList.toggle('just',S.justify);c.classList.toggle('hyph',S.hyph);
+ b.classList.remove('hl-underline','hl-dotted','hl-color','hl-tint','hl-none');b.classList.add('hl-'+S.hl);
+ b.classList.toggle('typecol',S.typeColors);b.classList.toggle('nogame',!S.game);b.classList.toggle('rarity',S.rarity&&S.game);
+ $('#xpChip').hidden=!S.game;
+}
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyS);
+new MutationObserver(applyS).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ---------- storage (IndexedDB with in-memory fallback) ---------- */
+const DB=(()=>{
+ const mem={books:new Map,lore:new Map,state:new Map,portraits:new Map};let dbp=null,dead=false;
+ function open(){if(!dbp)dbp=new Promise((res,rej)=>{try{const q=indexedDB.open('lorebook',1);q.onupgradeneeded=()=>{for(const s of Object.keys(mem))q.result.createObjectStore(s)};q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)}catch(e){rej(e)}});return dbp}
+ async function run(store,mode,fn){if(dead)throw 0;const d=await open();return new Promise((res,rej)=>{const t=d.transaction(store,mode),q=fn(t.objectStore(store));t.oncomplete=()=>res(q&&q.result);t.onerror=t.onabort=()=>rej(t.error)})}
+ const w=async(f,g)=>{try{return await f()}catch(e){dead=true;return g()}};
+ return{
+  get:(s,k)=>w(()=>run(s,'readonly',o=>o.get(k)),()=>mem[s].get(k)),
+  put:(s,k,v)=>w(()=>run(s,'readwrite',o=>o.put(v,k)),()=>mem[s].set(k,v)),
+  del:(s,k)=>w(()=>run(s,'readwrite',o=>o.delete(k)),()=>mem[s].delete(k)),
+  all:s=>w(()=>run(s,'readonly',o=>o.getAll()),()=>[...mem[s].values()]),
+  keys:s=>w(()=>run(s,'readonly',o=>o.getAllKeys()),()=>[...mem[s].keys()]),
+  get dead(){return dead}
+ };
+})();
+
+/* ---------- zip + epub ---------- */
+async function unzip(buf){
+ const u8=new Uint8Array(buf),dv=new DataView(buf);let e=-1;
+ for(let i=u8.length-22;i>=Math.max(0,u8.length-65558);i--)if(dv.getUint32(i,true)===0x06054b50){e=i;break}
+ if(e<0)throw new Error('Not a valid EPUB (zip) file');
+ const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const files=new Map,td=new TextDecoder();
+ for(let i=0;i<n;i++){if(dv.getUint32(p,true)!==0x02014b50)break;const m=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);files.set(td.decode(u8.subarray(p+46,p+46+nl)),{m,cs,lo});p+=46+nl+xl+cl}
+ const cache=new Map;
+ async function get(name){const f=files.get(name);if(!f)return null;if(cache.has(name))return cache.get(name);const ln=dv.getUint16(f.lo+26,true),lx=dv.getUint16(f.lo+28,true),st=f.lo+30+ln+lx,raw=u8.subarray(st,st+f.cs);let out;
+  if(f.m===0)out=raw;else if(f.m===8){if(typeof DecompressionStream==='undefined')throw new Error('This browser cannot unzip EPUBs (needs DecompressionStream). Try a recent Chrome, Safari or Firefox.');out=new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}else throw new Error('Unsupported compression in EPUB');cache.set(name,out);return out}
+ return{files,get,text:async n=>{const b=await get(n);return b?new TextDecoder().decode(b):null}};
+}
+const resolve=(base,rel)=>{try{return decodeURIComponent(new URL(rel,'http://x/'+base).pathname.slice(1))}catch(e){return rel}};
+const dirOf=p=>p.includes('/')?p.slice(0,p.lastIndexOf('/')+1):'';
+function parseXML(s,type){const d=new DOMParser();let doc=d.parseFromString(s,type||'application/xhtml+xml');if(doc.getElementsByTagName('parsererror').length)doc=d.parseFromString(s,'text/html');return doc}
+const byLocal=(root,name)=>[...root.getElementsByTagName('*')].filter(e=>e.localName===name);
+const MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',svg:'image/svg+xml',webp:'image/webp'};
+
+async function parseEpub(buf){
+ const z=await unzip(buf);
+ const cont=await z.text('META-INF/container.xml');if(!cont)throw new Error('Missing META-INF/container.xml — is this an EPUB?');
+ const opfPath=byLocal(parseXML(cont,'application/xml'),'rootfile')[0]?.getAttribute('full-path');
+ const opf=parseXML(await z.text(opfPath),'application/xml'),base=dirOf(opfPath);
+ const md=byLocal(opf,'metadata')[0]||opf;
+ const title=(byLocal(md,'title')[0]?.textContent||'Untitled').trim(),author=(byLocal(md,'creator')[0]?.textContent||'').trim();
+ const man=new Map;for(const it of byLocal(opf,'item'))man.set(it.getAttribute('id'),{href:resolve(base,it.getAttribute('href')),type:it.getAttribute('media-type')||'',props:it.getAttribute('properties')||''});
+ const spineEl=byLocal(opf,'spine')[0];const spine=byLocal(opf,'itemref').map(r=>man.get(r.getAttribute('idref'))).filter(Boolean);
+ // table of contents titles
+ const tmap=new Map;
+ const nav=[...man.values()].find(m=>m.props.split(' ').includes('nav'));
+ if(nav){const nd=parseXML(await z.text(nav.href)||'');for(const a of nd.querySelectorAll('nav a[href], a[href]')){const h=resolve(dirOf(nav.href),a.getAttribute('href')).split('#')[0];if(!tmap.has(h))tmap.set(h,a.textContent.trim().replace(/\s+/g,' '))}}
+ const ncxId=spineEl?.getAttribute('toc');const ncx=ncxId&&man.get(ncxId);
+ if(ncx&&!tmap.size){const nd=parseXML(await z.text(ncx.href)||'','application/xml');for(const np of byLocal(nd,'navPoint')){const lab=byLocal(np,'text')[0]?.textContent.trim(),src=byLocal(np,'content')[0]?.getAttribute('src');if(src){const h=resolve(dirOf(ncx.href),src).split('#')[0];if(!tmap.has(h))tmap.set(h,lab)}}}
+ let coverPath=[...man.values()].find(m=>m.props.includes('cover-image'))?.href;
+ const cm=byLocal(md,'meta').find(m=>m.getAttribute('name')==='cover');if(!coverPath&&cm)coverPath=man.get(cm.getAttribute('content'))?.href;
+ const chapters=[];
+ for(const it of spine){const raw=await z.text(it.href)||'';chapters.push({path:it.href,raw,title:tmap.get(it.href)||''})}
+ return{title,author,chapters,coverPath,zip:z};
+}
+
+/* sanitize a chapter into safe HTML + plain text with stable offsets */
+const DROP='script,style,link,meta,iframe,object,embed,form,input,button,base,title,head,noscript,audio,video';
+function prepare(raw,path){
+ const doc=parseXML(raw);const body=doc.body||doc.getElementsByTagName('body')[0]||doc.documentElement;
+ const div=document.createElement('div');for(const n of [...body.childNodes])div.appendChild(document.importNode(n,true));
+ div.querySelectorAll(DROP).forEach(e=>e.remove());
+ for(const el of div.querySelectorAll('*')){
+  for(const a of [...el.attributes]){const n=a.name.toLowerCase();if(n.startsWith('on')||n==='style'||n==='srcset')el.removeAttribute(a.name)}
+  if(el.id){el.id='b-'+el.id}
+  const tag=el.localName;
+  if(tag==='img'){const s=el.getAttribute('src');if(s){el.setAttribute('data-res',resolve(dirOf(path),s));el.removeAttribute('src')}el.setAttribute('alt',el.getAttribute('alt')||'')}
+  if(tag==='image'){const s=el.getAttribute('href')||el.getAttribute('xlink:href')||el.getAttributeNS('http://www.w3.org/1999/xlink','href');if(s){el.setAttribute('data-res',resolve(dirOf(path),s));el.removeAttribute('href');el.removeAttributeNS('http://www.w3.org/1999/xlink','href')}}
+  if(tag==='a'){const h=el.getAttribute('href')||'';if(/^https?:/i.test(h)){el.setAttribute('target','_blank');el.setAttribute('rel','noopener')}else if(h){el.setAttribute('data-link',h.startsWith('#')?path+h:resolve(dirOf(path),h.split('#')[0])+(h.includes('#')?'#'+h.split('#')[1]:''));el.setAttribute('href','#')}}
+ }
+ const d2=document.createElement('div');d2.innerHTML=div.innerHTML;
+ const head=d2.querySelector('h1,h2,h3')?.textContent.trim().replace(/\s+/g,' ').slice(0,70)||'';
+ return{clean:d2.innerHTML,text:textOf(d2),head};
+}
+function textNodes(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const out=[];let n;while(n=w.nextNode())out.push(n);return out}
+const textOf=root=>textNodes(root).map(n=>n.data).join('');
+
+/* ---------- automatic name detection (no AI) ---------- */
+const STOP=new Set(('I A An The And But Or So If Then When While Where What Who Why How This That These Those There Here He She It They We You His Her Hers Its Their Our Your My Me Him Them Us Mine Yours Ours Theirs One Two Three Four Five Six Seven Eight Nine Ten First Second Third Last Next Now Yes No Not Oh Ah Well Okay OK Perhaps Maybe Still Even Just After Before Because Although Though Once Yet Nor For With Without From Into Onto Upon About Above Below Under Over Between Through During Each Every All Some Any Many Much Most More Few Both Either Neither Such Only Also Again Already Always Never Sometimes Soon Later Today Tomorrow Tonight Yesterday Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December Chapter Part Book Prologue Epilogue Contents Mr Mrs Ms Dr Sir Madam Lady Lord St Thank Thanks Please Sorry Hello Goodbye Good Bad Let Come Go Look See Wait Stop Don Did Do Does Was Were Is Are Am Be Been Had Has Have Will Would Could Should Can Cannot Must Might Shall Nothing Something Everything Anything Someone Everyone Anyone Nobody Somebody Everybody Whatever Whoever However Meanwhile Instead Besides Finally Suddenly Slowly Quickly Together Inside Outside Behind Beyond Around Across Along Toward Towards Against Among Out Up Down Off On In At To Of By As Like Than Very Too Quite Rather Really Little Big Old New Long Great Dear Hey Hmm Ha Huh Ugh Oops Wow Mother Father Mum Dad Mom'
+ ).split(' '));
+const TITLES=new Set('Mr Mrs Ms Dr St Sir Lady Lord King Queen Prince Princess Captain Uncle Aunt Master Mistress Professor Father Mother Brother Sister Saint General Commander Lieutenant Sergeant Doctor'.split(' '));
+const PLACEPREP=new Set('in at to from into toward towards near across through beyond inside outside reached of'.split(' '));
+const SPEECH=new Set('said asked replied whispered shouted nodded smiled laughed answered cried muttered sighed called told turned looked shook frowned grinned'.split(' '));
+const slug=s=>s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'x';
+function detect(texts){
+ const rec=new Map,tokRe=/\p{Lu}[\p{L}\p{M}'’-]*/gu;
+ for(const t of texts){
+  const toks=[...t.matchAll(tokRe)].map(m=>({w:m[0].replace(/['’]s$/,'').replace(/['’-]+$/,''),i:m.index,e:m.index+m[0].length}));
+  for(let k=0;k<toks.length;){
+   const seq=[toks[k]];let j=k+1;
+   while(j<toks.length&&seq.length<4){const gap=t.slice(seq[seq.length-1].e,toks[j].i);const prev=seq[seq.length-1].w;if(gap===' '||(gap==='. '&&/^(Mr|Mrs|Ms|Dr|St)$/.test(prev))){seq.push(toks[j]);j++}else break}
+   k=j;
+   let words=seq.map(s=>s.w);while(words.length&&STOP.has(words[0])&&!TITLES.has(words[0]))words.shift();
+   if(!words.length||words.length>3)continue;if(words.length===1&&(STOP.has(words[0])||words[0].length<2))continue;if(words.every(w=>w===w.toUpperCase()&&w.length>1))continue;
+   const name=words.join(' ').replace(/^(Mr|Mrs|Ms|Dr|St) /,'$1. ');
+   const startIdx=seq[seq.length-words.length].i;const before=t.slice(Math.max(0,startIdx-40),startIdx);
+   const initial=/(^|[.!?:;…]["'“”‘’()\s—–-]*)$/.test(before)||before.trim()==='';
+   const pw=(before.match(/([a-z]+)\W*$/)||[])[1]||'';const after=t.slice(seq[seq.length-1].e,seq[seq.length-1].e+20);const nw=(after.match(/^\W*([a-z]+)/)||[])[1]||'';
+   const r=rec.get(name)||{n:0,ni:0,pp:0,sp:0};r.n++;if(!initial)r.ni++;if(PLACEPREP.has(pw))r.pp++;if(SPEECH.has(nw)||SPEECH.has(pw))r.sp++;rec.set(name,r);
+  }
+ }
+ let cands=[...rec].filter(([k,r])=>r.n>=3&&r.ni>=2).sort((a,b)=>b[1].n-a[1].n).slice(0,220);
+ const multi=cands.filter(([k])=>k.includes(' '));const ents=new Map;
+ for(const [k,r] of cands)ents.set(k,{name:k,aliases:[k],r:{...r}});
+ for(const [k,r] of cands){if(k.includes(' '))continue;const hosts=multi.filter(([m])=>m.split(' ').filter(w=>!TITLES.has(w.replace('.',''))).includes(k));
+  let host=null;if(hosts.length===1)host=hosts[0];else if(hosts.length>1){hosts.sort((a,b)=>b[1].n-a[1].n);if(hosts[0][1].n>=2*hosts[1][1].n)host=hosts[0]}
+  if(host&&ents.has(host[0])&&ents.has(k)){const h=ents.get(host[0]);h.aliases.push(k);h.r.n+=r.n;h.r.pp+=r.pp;h.r.sp+=r.sp;ents.delete(k)}}
+ const used=new Set,out=[];
+ for(const e of ents.values()){let id=slug(e.name);while(used.has(id))id+='-2';used.add(id);
+  const place=e.r.pp/e.r.n>=.4&&e.r.sp/e.r.n<.1;
+  out.push({id,name:e.name,type:place?'place':'character',aliases:[...new Set(e.aliases)],snapshots:[],portraits:[]})}
+ return out;
+}
+
+/* ---------- sample book ---------- */
+const SAMPLE_CH=[
+['The Locked Drawer',`Mira Vale had drawn every street in Saltmere twice before her sixteenth winter. She knew where the fish market flooded at high tide and which alleys the gulls considered their own. What she did not know was what lay in the locked drawer behind Tobin's desk.|"Maps of nowhere," Tobin said whenever she asked. He was the oldest mapmaker on Lantern Street, with ink in the cracks of his knuckles and a brass key he wore on a string around his neck.|That morning a boy named Fenn slipped through the shop door with rain on his collar. Fenn ran messages for half the harbor of Saltmere, and he grinned as if he owned the other half.|"Ship in from the north," Fenn said. "Black sails. The captain wants a mapmaker."|Tobin did not look up from his page. "Tell her the shop is closed."|"She said you'd say that." Fenn held out a folded card. On it was a single word in silver ink: Hollowmoor.|Tobin's pen stopped. Mira had never seen him afraid, but she saw it now, in the way his free hand found the key at his throat. She said nothing. She only watched the key rise and fall with his breath, and decided, quietly, that one day soon she would learn what it opened.`],
+['Captain Thorn',`The ship was called the Patient Gull, and it was the only vessel in Saltmere that did not creak. Mira found it at the end of the north pier, where Fenn swore he had seen the captain feeding crusts to a crow.|Captain Rhea Thorn was taller than any sailor Mira had met, with a grey coat and a voice like a door closing gently. "You're Tobin's apprentice," Rhea said. "He sent you to refuse me politely."|"He doesn't know I'm here," Mira admitted.|Rhea smiled at that. From her pocket she took a shard of starglass no longer than a finger. It was cloudy until Rhea turned it toward the sea, and then a thin line of light ran through it like a vein. "Starglass remembers roads," Rhea said. "Even roads that someone has scrubbed off every map in Saltmere. I need someone who can draw what it shows me. I need a road to Hollowmoor."|"Hollowmoor isn't real," Mira said. "It's a children's story."|"So is the Glass Archive," said Rhea, "and yet they are very real, and they are very interested in your master."|Behind a stack of barrels, Fenn pretended to tie his boot. Mira pretended not to notice him. When she left the pier she had agreed to nothing, but the starglass light was still in her eyes.`],
+['The Road to Hollowmoor',`They sailed before dawn. Mira left a note on Tobin's desk and did not let herself read it twice. Fenn was found on the second morning, asleep in a coil of rope, and Captain Thorn put him to work peeling potatoes rather than turning the ship around.|Mira drew as the starglass glowed. Each time Rhea held it to the horizon, a line appeared, and Mira copied it onto vellum until the lines became a coast, and the coast became a bay that no chart in Saltmere admitted to.|On the fourth day they reached the Quiet. It was a fog without weather, and inside it sound simply stopped. Fenn shouted and no one heard him. Mira saw the starglass flare white in Rhea's hand, and she drew faster than she had ever drawn, steering them by ink alone.|Hollowmoor rose out of the Quiet like a held breath: roofless houses, a harbor wall, a tower built of green glass. In the tower they found shelves of maps, and every one had been cut so that the town was missing from it. Only one map was whole. It was signed in a careful, slanted hand that Mira knew better than her own.|The signature read: T. Vale.`],
+['What the Drawer Held',`Back in Saltmere the shop smelled of cold ink. Tobin was not there. Fenn, who could open most locks if he was given a hairpin and a reason, opened the drawer in less time than it took Mira to decide she was allowed to ask him.|Inside were forty maps of Hollowmoor, drawn year after year, each one a little more detailed than the last. Beneath them lay a letter addressed to Mira.|It said that Tobin Vale had once been an archivist of the Glass Archive, whose work was to erase places that powerful people wished forgotten. It said that he had refused to erase Hollowmoor, his own home, and had fled with his infant granddaughter. It said that he had taught her to draw so that one day she might put back what he had helped take away.|Mira read it three times. When she looked up, Tobin was standing in the doorway with rain on his shoulders, and he looked older than she had ever seen him.|"You're my grandfather," she said.|"I was a coward first," said Tobin. "Grandfather came later." He took the brass key from his neck and set it on the desk between them. "It opens nothing now. You already did that."`],
+['The Blank Edge',`The Glass Archive came to Saltmere on a still morning, three grey ships that made no wake. Their archivists walked up Lantern Street with sealed folios, and wherever they passed, the gulls went quiet.|Captain Rhea Thorn met them at the harbor with the Patient Gull's crew behind her and Fenn perched on a mooring post, pretending he was not terrified. Tobin stood beside Mira and said, in a low voice, that the Archive could not erase what was drawn faster than they could cut.|So Mira drew. She unrolled her vellum on the harbor stones and inked Hollowmoor onto the coast of Saltmere's great chart: the wall, the roofless houses, the tower of green glass. Rhea held the starglass over her shoulder, and its light fell onto every line as she made it.|When Mira lifted her pen, the fog on the northern horizon thinned and broke. The Quiet was gone. Somewhere out on the water a bell was ringing in a town that had been silent for thirty years.|The archivists looked at the chart for a long time. Then they closed their folios and went back to their ships.|That evening Tobin hung the brass key over the shop door. Mira began a new map, and this time she left no edge blank.`]];
+const SAMPLE_LORE={format:'lorebook',version:1,book:{title:'The Cartographer of Saltmere',author:'Sample story'},entities:[
+{id:'mira',name:'Mira Vale',type:'character',aliases:['Mira Vale','Mira'],rarity:'legendary',snapshots:[
+ {afterChapter:0,summary:"Tobin's apprentice in Saltmere, who has mapped every street of the town twice. Observant and quietly stubborn.",facts:['Apprentice mapmaker on Lantern Street','Wants to know what the locked drawer holds'],relations:[{to:'tobin',label:'apprentice of'}],appearance:'sixteen-year-old girl, ink-stained fingers, rain coat, sharp curious eyes'},
+ {afterChapter:2,summary:'Sailed with Captain Thorn to find Hollowmoor, steering through the Quiet by drawing what the starglass shows.',facts:['Can turn starglass light into maps','Found a whole map of Hollowmoor signed "T. Vale"'],relations:[{to:'tobin',label:'apprentice of'},{to:'rhea',label:'sails with'}]},
+ {afterChapter:3,summary:"Learned that Tobin is her grandfather, and that he fled the Glass Archive with her as a baby.",facts:['Granddaughter of Tobin Vale','Born in Hollowmoor'],relations:[{to:'tobin',label:'granddaughter of'},{to:'rhea',label:'sails with'},{to:'fenn',label:'friend of'}]},
+ {afterChapter:4,summary:'Drew Hollowmoor back onto the map of Saltmere and broke the Quiet.',facts:['Restored Hollowmoor','Started a map with no blank edge']}]},
+{id:'tobin',name:'Tobin',type:'character',aliases:['Tobin Vale','Tobin','T. Vale'],rarity:'epic',snapshots:[
+ {afterChapter:0,summary:'The oldest mapmaker on Lantern Street and Mira\'s master. Keeps a locked drawer and wears its key around his neck.',facts:['Afraid of anything to do with Hollowmoor'],relations:[{to:'mira',label:'master of'}],appearance:'old man, ink in the cracks of his knuckles, brass key on a string'},
+ {afterChapter:2,summary:'Mira\'s master. The Glass Archive is interested in him, and his handwriting appears on a map from Hollowmoor.',facts:['Signed a map in Hollowmoor as "T. Vale"']},
+ {afterChapter:3,summary:'Mira\'s grandfather. A former archivist of the Glass Archive who refused to erase his home town and fled with Mira as a baby.',facts:['Former archivist','Drew forty maps of Hollowmoor in secret'],relations:[{to:'mira',label:'grandfather of'}]}]},
+{id:'rhea',name:'Captain Rhea Thorn',type:'character',aliases:['Captain Rhea Thorn','Rhea Thorn','Captain Thorn','Rhea'],rarity:'rare',snapshots:[
+ {afterChapter:1,summary:'Captain of the Patient Gull. Carries a shard of starglass and wants a map to Hollowmoor.',facts:['Knows about the Glass Archive','Tall, grey coat, calm voice'],relations:[{to:'mira',label:'recruited'}],appearance:'very tall woman, long grey sea coat, calm stern face, holding a glowing glass shard'},
+ {afterChapter:4,summary:'Captain of the Patient Gull. Guided Mira through the Quiet and stood against the Glass Archive in Saltmere harbor.'}]},
+{id:'fenn',name:'Fenn',type:'character',aliases:['Fenn'],rarity:'uncommon',snapshots:[
+ {afterChapter:0,summary:'A grinning message boy who runs errands around the harbor of Saltmere.',appearance:'scrappy grinning boy, wet collar, quick hands'},
+ {afterChapter:2,summary:'Stowed away on the Patient Gull and was put to work peeling potatoes.'},
+ {afterChapter:3,summary:'Stowaway, messenger and lock-picker. Opened Tobin\'s drawer with a hairpin.'}]},
+{id:'saltmere',name:'Saltmere',type:'place',aliases:['Saltmere'],snapshots:[{afterChapter:0,summary:'A harbor town of flooding fish markets and gull-owned alleys. Mira has mapped all of it.'}]},
+{id:'hollowmoor',name:'Hollowmoor',type:'place',aliases:['Hollowmoor'],rarity:'epic',snapshots:[
+ {afterChapter:0,summary:'A name on a card that frightens Tobin.'},
+ {afterChapter:1,summary:'Thought to be a children\'s story; scrubbed from every map in Saltmere.'},
+ {afterChapter:2,summary:'A real, silent town of roofless houses and a tower of green glass, hidden inside the Quiet.'},
+ {afterChapter:3,summary:'Tobin\'s home town, which the Glass Archive erased.'}]},
+{id:'archive',name:'The Glass Archive',type:'group',aliases:['Glass Archive'],rarity:'rare',snapshots:[
+ {afterChapter:1,summary:'Something Mira thought was a story. Rhea says it is real and interested in Tobin.'},
+ {afterChapter:3,summary:'An order of archivists who erase places that powerful people want forgotten.'}]},
+{id:'starglass',name:'Starglass',type:'term',aliases:['starglass'],snapshots:[{afterChapter:1,summary:'A cloudy glass that shows lines of light along roads, even ones erased from maps.'}]},
+{id:'quiet',name:'The Quiet',type:'term',aliases:['Quiet'],snapshots:[{afterChapter:2,summary:'A weatherless fog around Hollowmoor in which all sound stops.'}]},
+{id:'gull',name:'Patient Gull',type:'term',aliases:['Patient Gull'],snapshots:[{afterChapter:1,summary:'Captain Thorn\'s ship, the only one in Saltmere that does not creak.'}]}]};
+function sampleBook(){return{title:SAMPLE_LORE.book.title,author:SAMPLE_LORE.book.author,chapters:SAMPLE_CH.map(([t,b],i)=>({path:'ch'+i,title:t,raw:`<h2>${t}</h2>`+b.split('|').map(p=>`<p>${esc(p)}</p>`).join('')})),zip:null}}
+
+/* ---------- runtime ---------- */
+let B=null,L=null,ST=null,IDX=null,CUR=null,PORT=new Map;
+const emptyState=()=>({cur:{c:0,o:0},F:{c:0,o:0},xp:0,lvl:{},tapped:{},ach:{},quotes:[],notes:{},days:[],chDone:0,ports:0});
+let saveT=null;const saveState=()=>{clearTimeout(saveT);saveT=setTimeout(()=>B&&DB.put('state',B.id,ST),400)};
+const saveLore=()=>B&&DB.put('lore',B.id,L);
+function busy(t){$('#busy').hidden=!t;if(t)$('#busyTxt').textContent=t}
+
+async function hashBuf(buf){try{const h=await crypto.subtle.digest('SHA-256',buf);return[...new Uint8Array(h).slice(0,8)].map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){let h=2166136261;const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=7)h=Math.imul(h^u[i],16777619);return(h>>>0).toString(16)+u.length}}
+
+async function addEpub(file){
+ try{busy('Reading '+file.name+'…');const buf=await file.arrayBuffer();const id='b'+await hashBuf(buf);
+  if(!(await DB.get('books',id))){const ep=await parseEpub(buf);let cover='';
+   if(ep.coverPath){const d=await ep.zip.get(ep.coverPath);if(d)cover=await shrink(new Blob([d],{type:MIME[ep.coverPath.split('.').pop().toLowerCase()]||'image/jpeg'}),240)}
+   await DB.put('books',id,{id,title:ep.title,author:ep.author,kind:'epub',data:buf,cover,added:Date.now()})}
+  busy(false);openBook(id)}catch(e){busy(false);toast('Could not open that file',esc(e.message||e))}
+}
+async function openSample(){const id='sample-saltmere';if(!(await DB.get('books',id)))await DB.put('books',id,{id,title:SAMPLE_LORE.book.title,author:SAMPLE_LORE.book.author,kind:'sample',cover:'',added:Date.now()});if(!(await DB.get('lore',id)))await DB.put('lore',id,JSON.parse(JSON.stringify(SAMPLE_LORE)));openBook(id)}
+
+async function openBook(id){
+ try{
+ busy('Opening book…');const rec=await DB.get('books',id);if(!rec)throw new Error('Book not found');
+ const ep=rec.kind==='sample'?sampleBook():await parseEpub(rec.data);
+ B={id,title:rec.title||ep.title,author:rec.author,zip:ep.zip,chapters:[],res:new Map};
+ for(let i=0;i<ep.chapters.length;i++){if(i%8===0){busy(`Preparing chapters ${i+1}/${ep.chapters.length}…`);await sleep(0)}const c=ep.chapters[i],p=prepare(c.raw,c.path);B.chapters.push({path:c.path,title:c.title||p.head||'Section '+(i+1),clean:p.clean,text:p.text,len:p.text.length})}
+ let acc=0;B.base=B.chapters.map(c=>{const b=acc;acc+=c.len;return b});B.total=acc;
+ L=await DB.get('lore',id);
+ if(!L){busy('Finding characters and places…');await sleep(0);L={format:'lorebook',version:1,source:'auto',book:{title:B.title,author:B.author,chapters:B.chapters.length},entities:detect(B.chapters.map(c=>c.text))};await saveLore()}
+ ST={...emptyState(),...(await DB.get('state',id)||{})};const relevel=ST.relevel;delete ST.relevel;
+ PORT=new Map;const ks=(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|'));for(const k of ks)PORT.set(k,await DB.get('portraits',k));
+ buildIndex();if(relevel){ST.lvl={};checkLevels(true,true)}
+ $('#library').hidden=true;$('#reader').hidden=false;busy(false);
+ render(ST.cur.c,ST.cur.o);updateXP();
+ }catch(e){busy(false);console.error(e);toast('Could not open the book',esc(e.message||e))}
+}
+
+/* mention index: where every known name appears */
+function buildIndex(){
+ const ents=new Map;for(const e of L.entities)if(!e.hidden)ents.set(e.id,e);
+ const alias=[];for(const e of ents.values())for(const a of new Set([e.name,...(e.aliases||[])]))if(a&&a.trim().length>1)alias.push([a.trim(),e.id]);
+ alias.sort((a,b)=>b[0].length-a[0].length);
+ const amap=new Map(alias);const reSrc=alias.map(([a])=>a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/'/g,"['’]")).join('|');
+ const re=reSrc?new RegExp(`(?<![\\p{L}\\p{N}_])(${reSrc})(?![\\p{L}\\p{N}_])`,'gu'):null;
+ const byCh=[],pos=new Map;for(const id of ents.keys())pos.set(id,[]);
+ B.chapters.forEach((c,ci)=>{const arr=[];if(re)for(const m of c.text.matchAll(re)){const id=amap.get(m[1])||amap.get(m[1].replace(/’/g,"'"));if(!id)continue;arr.push({e:id,o:m.index,l:m[1].length,a:m[1]});pos.get(id).push(B.base[ci]+m.index)}byCh.push(arr)});
+ const rar=new Map;for(const t of TYPES){const list=[...ents.values()].filter(e=>e.type===t).sort((a,b)=>pos.get(b.id).length-pos.get(a.id).length);list.forEach((e,i)=>{const q=i/Math.max(1,list.length);rar.set(e.id,e.rarity||(q<.04||i===0?'legendary':q<.12?'epic':q<.28?'rare':q<.5?'uncommon':'common'))})}
+ IDX={ents,byCh,pos,rar};
+}
+const Fnum=()=>B.base[ST.F.c]+Math.min(ST.F.o,B.chapters[ST.F.c].len);
+const chDone=(c,F=ST.F)=>F.c>c||(F.c===c&&F.o>=B.chapters[c].len);
+function countTo(id,P){const a=IDX.pos.get(id)||[];let lo=0,hi=a.length;while(lo<hi){const m=lo+hi>>1;if(a[m]<P)lo=m+1;else hi=m}return lo}
+const lvlOf=n=>LEVELS.filter(x=>n>=x).length;
+function knowP(){if(S.knowledge==='current'&&CUR)return B.base[CUR.c]+CUR.read;return Fnum()}
+function knowF(){if(S.knowledge==='current'&&CUR)return{c:CUR.c,o:CUR.read};return ST.F}
+function seenCount(id){return Math.max(countTo(id,Fnum()+1),ST.tapped[id]?1:0)}
+const unlocked=id=>seenCount(id)>0;
+function level(id){return lvlOf(seenCount(id))}
+
+/* ---------- reading view ---------- */
+const BLOCK='p,h1,h2,h3,h4,h5,h6,li,blockquote,pre,dt,dd,figcaption,td,th,img,svg,hr,tr';
+async function resURL(path){if(B.res.has(path))return B.res.get(path);if(!B.zip)return'';const d=await B.zip.get(path);const u=d?URL.createObjectURL(new Blob([d],{type:MIME[path.split('.').pop().toLowerCase()]||'application/octet-stream'})):'';B.res.set(path,u);return u}
+function render(c,o=0){
+ c=Math.max(0,Math.min(B.chapters.length-1,c));const ch=B.chapters[c],el=$('#content');
+ el.innerHTML=ch.clean;closePop();
+ el.querySelectorAll('[data-res]').forEach(async n=>{const u=await resURL(n.dataset.res);if(n.localName==='image')n.setAttribute('href',u);else n.src=u});
+ wrapNames(el,c);
+ // blocks with text offsets, for progress tracking
+ const blocks=[];let off=0;const w=document.createTreeWalker(el,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);let n;
+ while(n=w.nextNode()){if(n.nodeType===3)off+=n.data.length;else if(n.matches(BLOCK)){blocks.push({el:n,end:off+n.textContent.length,start:off})}}
+ CUR={c,blocks,read:0};
+ $('#rTitle').innerHTML=`<b>${esc(B.title)}</b> · ${esc(ch.title)}`;
+ $('#prevCh').disabled=c===0;$('#nextCh').textContent=c===B.chapters.length-1?'Finish book':'Next chapter →';
+ const pg=$('#page');pg.scrollTop=0;
+ if(o>0){const b=blocks.find(b=>b.end>=o);if(b)requestAnimationFrame(()=>{pg.scrollTop=b.el.getBoundingClientRect().top-pg.getBoundingClientRect().top+pg.scrollTop-20;track()})}
+ ST.cur={c,o};saveState();
+ requestAnimationFrame(track);
+}
+function wrapNames(el,c){
+ if(!S.clickable&&S.hl==='none')return;
+ const ms=IDX.byCh[c].filter(m=>{const e=IDX.ents.get(m.e);return e&&S.clickTypes[e.type]!==false});
+ if(!ms.length)return;const firstOnly=S.mentions==='first',seen=new Set;
+ const keep=ms.filter(m=>{if(!firstOnly)return true;if(seen.has(m.e))return false;seen.add(m.e);return true});
+ let off=0,k=0;const nodes=textNodes(el),jobs=[];
+ for(const t of nodes){const s=off,e=off+t.data.length;off=e;const mine=[];while(k<keep.length&&keep[k].o<e){if(keep[k].o>=s&&keep[k].o+keep[k].l<=e)mine.push(keep[k]);k++}if(mine.length)jobs.push([t,s,mine])}
+ const Fp=Fnum();
+ for(const [t,s,mine] of jobs){for(let i=mine.length-1;i>=0;i--){const m=mine[i];let mid=t.splitText(m.o-s);mid.splitText(m.l);const sp=document.createElement('span');sp.className='nm';const e=IDX.ents.get(m.e);sp.dataset.e=m.e;sp.dataset.t=e.type;sp.dataset.o=m.o;if(S.clickable){sp.tabIndex=0;sp.setAttribute('role','button')}
+  if(S.newDot&&S.game&&!unlocked(m.e)&&B.base[c]+m.o>=Fp)sp.classList.add('new');
+  mid.replaceWith(sp);sp.appendChild(mid)}}
+}
+let trackT=0;function track(){
+ if(!CUR)return;const pg=$('#page'),bottom=pg.getBoundingClientRect().bottom;let read=0;
+ for(const b of CUR.blocks){const r=b.el.getBoundingClientRect();if(r.bottom<=bottom+2)read=Math.max(read,b.end);else if(r.top>bottom)break}
+ const ch=B.chapters[CUR.c];if(pg.scrollTop+pg.clientHeight>=pg.scrollHeight-4)read=ch.len;
+ CUR.read=read;ST.cur={c:CUR.c,o:read>0?Math.max(0,(CUR.blocks.find(b=>b.el.getBoundingClientRect().bottom>pg.getBoundingClientRect().top)||{start:0}).start):0};
+ const ahead=CUR.c>ST.F.c+1||(CUR.c===ST.F.c+1&&!chDone(ST.F.c));
+ $('#peek').hidden=!ahead;
+ if(!ahead){const F={c:CUR.c,o:read};if(CUR.c>ST.F.c||(CUR.c===ST.F.c&&read>ST.F.o))advance(F)}
+ $('#prog i').style.width=(B.total?Fnum()/B.total*100:0)+'%';saveState();
+}
+$('#page').addEventListener('scroll',()=>{if(S.popCloseScroll&&!$('#pop').hidden&&!$('#pop').classList.contains('side'))closePop();clearTimeout(trackT);trackT=setTimeout(track,120)},{passive:true});
+addEventListener('resize',()=>{clearTimeout(trackT);trackT=setTimeout(track,200)});
+
+/* progress events: unlocks, level-ups, chapters, achievements */
+function advance(F,silent){
+ ST.F=F;const today=new Date();const ds=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');if(!ST.days.includes(ds))ST.days.push(ds);
+ if(today.getHours()<4)ST.night=true;
+ checkLevels(silent);
+ let done=0;for(let c=0;c<B.chapters.length;c++)if(chDone(c))done++;
+ if(done>ST.chDone){ST.xp+=(done-ST.chDone)*25;ST.chDone=done}
+ checkAch(silent);updateXP();saveState();
+}
+function checkLevels(silent,noXP){
+ const ups=[];for(const id of IDX.ents.keys()){const lv=level(id),was=ST.lvl[id]||0;if(lv>was){ST.lvl[id]=lv;if(!noXP)ST.xp+=was===0?10:5*lv;ups.push([id,lv,was])}}
+ if(silent||!S.game)return;
+ const unl=ups.filter(u=>u[2]===0),lvu=ups.filter(u=>u[2]>0);
+ const names=a=>a.slice(0,4).map(([id])=>esc(IDX.ents.get(id).name)).join(', ')+(a.length>4?` and ${a.length-4} more`:'');
+ if(S.toastUnlock&&unl.length){if(unl.length<=2)unl.forEach(([id])=>{const e=IDX.ents.get(id);toast(`New ${TYPE_LABEL[e.type].toLowerCase()} unlocked`,`<b>${esc(e.name)}</b>`,portrait(id))});else toast(`${unl.length} new cards unlocked`,names(unl),portrait(unl[0][0]))}
+ if(S.toastLevel&&lvu.length){if(lvu.length===1){const[id,lv]=lvu[0];toast(`${esc(IDX.ents.get(id).name)} reached level ${lv}`,lv===5?'Max level!':'Their card has new info',portrait(id))}else toast(`${lvu.length} cards levelled up`,names(lvu))}
+ document.querySelectorAll('#content .nm.new').forEach(s=>{if(unlocked(s.dataset.e))s.classList.remove('new')});
+}
+const ACH=[
+ ['first','First meeting','Unlock your first character',()=>cnt('character')>=1],
+ ['cast10','Full cast','Meet 10 characters',()=>cnt('character')>=10],
+ ['cast25','Crowd scene','Meet 25 characters',()=>cnt('character')>=25],
+ ['places5','Cartographer','Discover 5 places',()=>cnt('place')>=5],
+ ['lore5','Loremaster','Unlock 5 lore entries',()=>cnt('term')+cnt('group')>=5],
+ ['bond','Close bond','Get a character to level 3',()=>maxLv()>=3],
+ ['legend','Legend','Get any card to level 5',()=>maxLv()>=5],
+ ['ch1','Underway','Finish a chapter',()=>ST.chDone>=1],
+ ['ch10','Page turner','Finish 10 chapters',()=>ST.chDone>=10],
+ ['half','Halfway there','Read half of the book',()=>Fnum()>=B.total/2],
+ ['finale','The end','Finish the book',()=>chDone(B.chapters.length-1)],
+ ['quote1','Collector','Save a quote',()=>ST.quotes.length>=1],
+ ['quote10','Anthologist','Save 10 quotes',()=>ST.quotes.length>=10],
+ ['streak3','Habit','Read on 3 days in a row',()=>streak()>=3],
+ ['streak7','Devoted','Read on 7 days in a row',()=>streak()>=7],
+ ['night','Night owl','Read between midnight and 4 a.m.',()=>!!ST.night],
+ ['artist','Portraitist','Add a portrait to a card',()=>ST.ports>=1]];
+const cnt=t=>[...IDX.ents.values()].filter(e=>e.type===t&&unlocked(e.id)).length;
+const maxLv=()=>Math.max(0,...[...IDX.ents.keys()].map(level));
+function streak(){const d=[...ST.days].sort();let best=0,run=0,prev=null;for(const s of d){const t=new Date(s+'T12:00');run=prev&&(t-prev)/864e5<1.5?run+1:1;best=Math.max(best,run);prev=t}return best}
+function checkAch(silent){for(const [id,name] of ACH.map(a=>[a[0],a[1]])){const a=ACH.find(x=>x[0]===id);if(!ST.ach[id]&&a[3]()){ST.ach[id]=Date.now();ST.xp+=50;if(!silent&&S.game&&S.toastAch)toast('Achievement unlocked',`<b>${esc(name)}</b> · +50 XP`)}}}
+function playerLvl(){const lv=Math.floor(Math.sqrt(ST.xp/60))+1,a=60*(lv-1)**2,b=60*lv**2;return{lv,p:Math.round((ST.xp-a)/(b-a)*100)}}
+function updateXP(){if(!ST)return;const p=playerLvl();$('#xpRing').style.setProperty('--p',p.p);$('#xpTxt').textContent=`Lv ${p.lv} · ${ST.xp} XP`}
+
+/* ---------- portraits ---------- */
+function placeholder(id){const e=IDX?.ents.get(id)||{name:'?',type:'character'};let h=0;for(const ch of e.name)h=(h*31+ch.charCodeAt(0))%360;
+ const ini=esc(e.name.replace(/^(The|Captain|Mr\.|Mrs\.|Dr\.|Lady|Lord|Sir|King|Queen)\s+/,'').split(/\s+/).map(w=>w[0]).slice(0,2).join(''));
+ const shape={character:`<circle cx="100" cy="92" r="40" fill="hsl(${h} 45% 78%)"/><path d="M30 250c0-60 32-92 70-92s70 32 70 92z" fill="hsl(${h} 45% 78%)"/>`,place:`<path d="M0 250 70 120l40 60 30-40 60 110z" fill="hsl(${h} 45% 78%)"/><circle cx="150" cy="60" r="18" fill="hsl(${h} 60% 85%)"/>`,term:`<path d="M100 40 160 140 100 230 40 140z" fill="hsl(${h} 45% 78%)"/>`,group:`<circle cx="70" cy="110" r="30" fill="hsl(${h} 45% 78%)"/><circle cx="130" cy="110" r="30" fill="hsl(${h} 45% 70%)"/><path d="M20 250c0-50 30-90 80-90s80 40 80 90z" fill="hsl(${h} 45% 74%)"/>`}[e.type]||'';
+ return'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 250"><rect width="200" height="250" fill="hsl(${h} 40% 32%)"/>${shape}<text x="100" y="${e.type==='character'?104:150}" font-family="Georgia,serif" font-size="34" font-weight="700" text-anchor="middle" fill="hsl(${h} 40% 25%)">${ini}</text></svg>`)}
+function portrait(id,lv){lv=lv??level(id);for(let l=lv;l>=0;l--){const p=PORT.get(`${B.id}|${id}|${l}`);if(p)return p}
+ const e=IDX.ents.get(id);if(e?.portraits?.length){const F=knowF();let best='';for(const p of e.portraits){if((p.level!=null&&lv>=p.level)||(p.afterChapter!=null&&chDone(p.afterChapter,F))||(p.level==null&&p.afterChapter==null&&lv>0))best=p.src}if(best)return best}
+ return placeholder(id)}
+function shrink(blob,max){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob),im=new Image;im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.86))};im.onerror=()=>rej(new Error('Could not read image'));im.src=u})}
+
+/* ---------- what is known about an entity right now (spoiler-safe) ---------- */
+function known(id,extraP){
+ const e=IDX.ents.get(id),F=knowF(),Pk=knowP();const ok=g=>g<=Pk||(extraP!=null&&CUR&&g>=B.base[CUR.c]&&g<=extraP);
+ const snaps=(e.snapshots||[]).filter(s=>s.afterChapter==null||chDone(s.afterChapter,F));
+ let summary='',facts=[],rels=new Map,appearance='',pp='';
+ for(const s of snaps){if(s.summary)summary=s.summary;if(s.full){if(s.facts)facts=[];if(s.relations)rels=new Map}if(s.facts)for(const f of s.facts)if(!facts.includes(f))facts.push(f);if(s.relations)for(const r of s.relations)rels.set(r.to,r.label);if(s.appearance)appearance=s.appearance;if(s.portraitPrompt)pp=s.portraitPrompt}
+ const pos=(IDX.pos.get(id)||[]).filter(ok);
+ const snip=g=>{let c=0;while(c+1<B.chapters.length&&B.base[c+1]<=g)c++;const o=g-B.base[c],t=B.chapters[c].text;const m=IDX.byCh[c].find(x=>x.o===o);const l=m?m.l:0;
+  let a=Math.max(0,t.lastIndexOf(' ',Math.max(0,o-90))),b=t.indexOf(' ',Math.min(t.length,o+l+110));if(b<0)b=t.length;
+  return{c,o,html:(a>0?'…':'')+esc(t.slice(a,o)).trimStart()+'<b>'+esc(t.slice(o,o+l))+'</b>'+esc(t.slice(o+l,b))+(b<t.length?'…':'')}};
+ const aliasesKnown=[...new Set(IDX.byCh.flatMap((arr,c)=>arr.filter(m=>m.e===id&&ok(B.base[c]+m.o)).map(m=>m.a)))];
+ return{e,summary,facts,rels:[...rels].filter(([to])=>IDX.ents.has(to)&&unlocked(to)),appearance,pp,count:Math.max(pos.length,ST.tapped[id]?1:0),first:pos.length?snip(pos[0]):null,recent:pos.slice(-4).reverse().map(snip),aliases:aliasesKnown};
+}
+const pips=lv=>`<span class="pips" aria-label="Level ${lv} of 5">${[1,2,3,4,5].map(i=>`<i class="${i<=lv?'on':''}"></i>`).join('')}</span>`;
+
+/* ---------- popup ---------- */
+let popEl=null;
+function closePop(){$('#pop').hidden=true;popEl=null}
+function openPop(span){
+ const id=span.dataset.e,c=CUR.c,o=+span.dataset.o,g=B.base[c]+o;
+ if(!unlocked(id)){ST.tapped[id]=1;checkLevels();checkAch();updateXP();saveState();span.classList.remove('new')}
+ const k=known(id,g),e=k.e,lv=level(id),pop=$('#pop');
+ const mode=S.popStyle==='auto'?(innerWidth<640?'sheet':'pop'):S.popStyle;pop.className=mode==='pop'?'':mode;
+ const body=k.summary&&S.popSummary?`<div class="pop-sum">${esc(k.summary)}</div>`:(S.snippets&&k.first?`<div class="snip">${k.first.html}</div><div class="muted" style="font-size:12px">First appearance · ${esc(B.chapters[k.first.c].title)}</div>`:'');
+ pop.innerHTML=`<div class="ph">${S.popPortrait?`<img src="${portrait(id)}" alt="">`:'<span></span>'}<div><h3>${esc(e.name)}</h3><div class="row" style="gap:6px;margin-top:4px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}<span class="muted" style="font-size:12px">${k.count} mention${k.count===1?'':'s'} so far</span></div></div></div>${body}<div class="row" style="margin-top:10px"><button class="pri" data-open="${esc(id)}">Open card</button><button class="ghost" id="popX">Close</button></div>`;
+ pop.hidden=false;popEl=span;
+ if(mode==='pop'){const r=span.getBoundingClientRect(),h=pop.offsetHeight,w=pop.offsetWidth;let top=r.bottom+8;if(top+h>innerHeight-8)top=Math.max(8,r.top-h-8);pop.style.top=top+'px';pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px'}else{pop.style.top='';pop.style.left=''}
+ pop.querySelector('[data-open]').focus({preventScroll:true});
+}
+$('#content').addEventListener('click',e=>{const s=e.target.closest('.nm');if(s&&S.clickable){e.preventDefault();openPop(s);return}
+ const a=e.target.closest('a[data-link]');if(a){e.preventDefault();const[p,h]=a.dataset.link.split('#');const c=B.chapters.findIndex(x=>x.path===p);if(c>=0){render(c);if(h)requestAnimationFrame(()=>document.getElementById('b-'+h)?.scrollIntoView())}}});
+$('#content').addEventListener('keydown',e=>{const s=e.target.closest('.nm');if(s&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPop(s)}});
+let hovT;$('#content').addEventListener('mouseover',e=>{if(!S.hover||!S.clickable||matchMedia('(hover: none)').matches)return;const s=e.target.closest('.nm');clearTimeout(hovT);if(s&&s!==popEl)hovT=setTimeout(()=>openPop(s),350)});
+$('#pop').addEventListener('click',e=>{if(e.target.id==='popX')closePop();const o=e.target.closest('[data-open]');if(o){closePop();openCodex(o.dataset.open)}});
+document.addEventListener('click',e=>{if(!$('#pop').hidden&&!e.target.closest('#pop,.nm'))closePop()});
+
+/* ---------- toasts ---------- */
+function toast(t,sub,img){const d=document.createElement('div');d.className='toast';d.innerHTML=(img?`<img src="${img}" alt="">`:'<span></span>')+`<div><div style="font-weight:600">${t}</div><div class="muted">${sub||''}</div></div>`;if(!img)d.style.gridTemplateColumns='0 1fr';const box=$('#toasts');box.appendChild(d);while(box.children.length>3)box.firstElementChild.remove();setTimeout(()=>d.remove(),4000)}
+
+/* ---------- panels ---------- */
+let panelStack=[];
+function panel(title,html,back){$('#pTitle').textContent=title;$('#pBody').innerHTML=html;$('#panel').hidden=false;$('#pBack').hidden=!back;$('#pBody').scrollTop=0}
+function closePanel(){$('#panel').hidden=true;panelStack=[];if(CUR)render(CUR.c,ST.cur.o)}
+$('#pClose').onclick=()=>{if($('#reader').hidden){$('#panel').hidden=true;renderLib()}else closePanel()};
+$('#pBack').onclick=()=>{panelStack.pop();const f=panelStack.pop();f?f():closePanel()};
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden)$('#modal').hidden=true;else if(!$('#pop').hidden)closePop();else if(!$('#panel').hidden)$('#pClose').click()}
+ if($('#reader').hidden||!$('#panel').hidden||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;
+ if(e.key==='n')$('#nextCh').click();if(e.key==='p')$('#prevCh').click();if(e.key==='c')openCodex()});
+
+/* codex */
+let cTab='character',cSort='seen',cQ='';
+function openCodex(id){if(id)return openDetail(id);panelStack.push(()=>openCodex());
+ const tabs=[['character','Characters'],['place','Places'],['term','Lore'],['group','Groups'],['ach','Achievements'],['quotes','Quotes']];
+ const has=t=>[...IDX.ents.values()].some(e=>e.type===t);
+ let h=`<div class="stat"><div><b>${cnt('character')}</b>characters met</div><div><b>${cnt('place')}</b>places found</div><div><b>${cnt('term')+cnt('group')}</b>lore entries</div>${S.game?`<div><b>${Object.keys(ST.ach).length}/${ACH.length}</b>achievements</div><div><b>Lv ${playerLvl().lv}</b>${ST.xp} XP</div>`:''}</div>`;
+ h+=`<div class="tabs">${tabs.filter(([t])=>t==='ach'?S.game:t==='quotes'?true:has(t)||t==='character').map(([t,l])=>`<button data-tab="${t}" class="${cTab===t?'on':''}">${l}</button>`).join('')}</div>`;
+ if(cTab==='ach'){h+=`<div class="list">${ACH.map(([id,n,d])=>`<div class="ach ${ST.ach[id]?'got':''}"><div class="ic">${ST.ach[id]?'★':'?'}</div><div><b>${esc(n)}</b><div class="muted" style="font-size:14px">${esc(d)}${ST.ach[id]?' · '+new Date(ST.ach[id]).toLocaleDateString():''}</div></div></div>`).join('')}</div>`}
+ else if(cTab==='quotes'){h+=ST.quotes.length?`<div class="list">${ST.quotes.map((q,i)=>`<div class="ach got" style="grid-template-columns:1fr auto"><div><div class="snip" style="color:var(--ink)">“${esc(q.text)}”</div><div class="muted" style="font-size:13px">${esc(B.chapters[q.c]?.title||'')}</div></div><div style="display:grid;gap:6px"><button data-goq="${i}">Go</button><button class="ghost" data-delq="${i}">Remove</button></div></div>`).join('')}</div>`:`<p class="muted">Select text while reading and tap “Save quote” to collect lines you like.</p>`}
+ else{
+  let list=[...IDX.ents.values()].filter(e=>e.type===cTab);const total=list.length;list=list.filter(e=>unlocked(e.id));
+  if(cQ)list=list.filter(e=>e.name.toLowerCase().includes(cQ.toLowerCase()));
+  const sorters={seen:(a,b)=>seenCount(b.id)-seenCount(a.id),name:(a,b)=>a.name.localeCompare(b.name),first:(a,b)=>(IDX.pos.get(a.id)[0]??1e12)-(IDX.pos.get(b.id)[0]??1e12)};list.sort(sorters[cSort]);
+  h+=`<div class="row" style="margin-bottom:14px"><input id="cq" placeholder="Search" value="${esc(cQ)}" style="flex:1;max-width:280px" aria-label="Search cards"><select id="cs" aria-label="Sort">${[['seen','Most seen'],['first','Order met'],['name','Name']].map(([v,l])=>`<option value="${v}" ${cSort===v?'selected':''}>${l}</option>`).join('')}</select><button id="addEnt">Add entry</button></div>`;
+  h+=list.length?`<div class="cards">${list.map(e=>cardHTML(e.id)).join('')}${S.undiscovered==='count'&&total>list.length&&!cQ?`<div class="tcard locked" title="Undiscovered">+${total-list.length}</div>`:''}</div>`:`<p class="muted">Nothing unlocked here yet. Keep reading — or tap a highlighted name.</p>`;
+ }
+ panel('Codex',h,panelStack.length>1);
+ $('#pBody').onclick=e=>{const t=e.target.closest('[data-tab]');if(t){cTab=t.dataset.tab;panelStack.pop();openCodex()}const c=e.target.closest('[data-card]');if(c)openDetail(c.dataset.card);
+  const g=e.target.closest('[data-goq]');if(g){const q=ST.quotes[+g.dataset.goq];$('#panel').hidden=true;panelStack=[];render(q.c,q.o)}
+  const d=e.target.closest('[data-delq]');if(d){ST.quotes.splice(+d.dataset.delq,1);saveState();panelStack.pop();openCodex()}
+  if(e.target.id==='addEnt')editEntity(null)};
+ const q=$('#cq');if(q){q.oninput=()=>{cQ=q.value;const pos=q.selectionStart;panelStack.pop();openCodex();const n=$('#cq');n.focus();n.setSelectionRange(pos,pos)};$('#cs').onchange=e=>{cSort=e.target.value;panelStack.pop();openCodex()}}
+}
+function cardHTML(id){const e=IDX.ents.get(id),lv=level(id),r=IDX.rar.get(id);return`<button class="tcard" data-card="${esc(id)}" data-r="${r}"><img src="${portrait(id)}" alt="" loading="lazy"><b>${esc(e.name)}</b><small><span>${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}</small><span class="rar">${r}</span></button>`}
+function openDetail(id){
+ panelStack.push(()=>openDetail(id));const k=known(id),e=k.e,lv=level(id),n=k.count,next=LEVELS[lv]||null,prev=LEVELS[lv-1]||0,r=IDX.rar.get(id);
+ const relHTML=k.rels.length?`<h3>Connections</h3><div class="row">${k.rels.map(([to,l])=>`<button data-card="${esc(to)}" style="font-size:14px">${esc(l)} <b>${esc(IDX.ents.get(to).name)}</b></button>`).join('')}</div>`:'';
+ const qs=ST.quotes.filter(q=>(IDX.ents.get(id).aliases||[]).concat(e.name).some(a=>q.text.includes(a)));
+ const h=`<div class="det"><div><img class="big" src="${portrait(id)}" alt="Portrait of ${esc(e.name)}">
+ <div class="row" style="margin-top:10px;gap:6px"><button id="upP">Upload portrait</button><button id="cpP">Copy image prompt</button>${PORT.has(`${B.id}|${id}|${lv}`)||PORT.has(`${B.id}|${id}|0`)?'<button class="ghost" id="rmP">Remove</button>':''}</div>
+ <input type="file" id="pIn" accept="image/*" hidden><p class="muted" style="font-size:13px">Uploads apply from level <select id="pLv" aria-label="Portrait level">${[0,1,2,3,4,5].map(i=>`<option value="${i}" ${i===lv?'selected':''}>${i===0?'any':i}</option>`).join('')}</select> upward, so a card can change look as it levels.</p></div>
+ <div><div class="row" style="gap:6px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game&&S.rarity?`<span class="chip" style="color:var(--r-${r})">${r}</span>`:''}</div><h2>${esc(e.name)}</h2>
+ ${k.aliases.filter(a=>a!==e.name).length?`<div class="muted">Also called ${k.aliases.filter(a=>a!==e.name).map(esc).join(', ')}</div>`:''}
+ ${S.game?`<div class="lvlbar" style="margin-top:14px"><b>Level ${lv}</b><div class="bar"><i style="width:${next?Math.round((n-prev)/(next-prev)*100):100}%"></i></div><span class="muted">${next?`${n}/${next} mentions`:'Max level'}</span></div>`:`<div class="muted" style="margin-top:10px">${n} mentions so far</div>`}
+ <h3>What you know so far</h3>${k.summary?`<p style="font-size:17px;margin:0">${esc(k.summary)}</p>`:'<p class="muted" style="margin:0">No written profile yet. Add one by running the book through the lore script, or keep notes below.</p>'}
+ ${k.facts.length?`<ul class="facts">${k.facts.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:''}${relHTML}
+ ${k.first&&S.snippets?`<h3>First appearance · ${esc(B.chapters[k.first.c].title)}</h3><div class="snip">${k.first.html}</div>`:''}
+ ${k.recent.length>1&&S.snippets?`<h3>Latest mentions</h3>${k.recent.map(s=>`<div class="snip" data-go="${s.c}|${s.o}" style="cursor:pointer" title="Go to this place">${s.html}</div>`).join('')}`:''}
+ ${qs.length?`<h3>Quotes</h3>${qs.map(q=>`<div class="snip">“${esc(q.text)}”</div>`).join('')}`:''}
+ <h3>Your notes</h3><textarea id="note" rows="4" style="width:100%" placeholder="Theories, reminders…">${esc(ST.notes[id]||'')}</textarea>
+ <div class="row" style="margin-top:14px"><button id="edE">Edit entry</button></div></div></div>`;
+ panel(e.name,h,true);
+ $('#pBody').onclick=ev=>{const c=ev.target.closest('[data-card]');if(c)openDetail(c.dataset.card);const g=ev.target.closest('[data-go]');if(g){const[c2,o]=g.dataset.go.split('|').map(Number);$('#panel').hidden=true;panelStack=[];render(c2,o)}};
+ $('#note').oninput=ev=>{ST.notes[id]=ev.target.value;saveState()};
+ $('#upP').onclick=()=>$('#pIn').click();
+ $('#pIn').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{const d=await shrink(f,640),key=`${B.id}|${id}|${$('#pLv').value}`;PORT.set(key,d);await DB.put('portraits',key,d);ST.ports++;checkAch();saveState();panelStack.pop();openDetail(id)}catch(err){toast('Could not use that image',esc(err.message))}};
+ $('#rmP')&&($('#rmP').onclick=async()=>{for(const l of[lv,0]){const key=`${B.id}|${id}|${l}`;if(PORT.has(key)){PORT.delete(key);await DB.del('portraits',key);break}}panelStack.pop();openDetail(id)});
+ $('#cpP').onclick=async()=>{const p=k.pp||`Portrait of ${e.name}${k.appearance?', '+k.appearance:''}, ${k.summary?k.summary.split('.')[0].toLowerCase()+', ':''}character from the novel "${B.title}". Painterly illustrated ${e.type==='place'?'landscape':'head-and-shoulders portrait'}, soft dramatic light, trading card art, no text.`;try{await navigator.clipboard.writeText(p);toast('Prompt copied','Paste it into any image generator, then upload the result.')}catch(err){modal(`<h3>Image prompt</h3><textarea rows="6" style="width:100%">${esc(p)}</textarea><button class="pri" data-x>Done</button>`)}};
+ $('#edE').onclick=()=>editEntity(id);
+}
+function modal(html){$('#mBox').innerHTML=html;$('#modal').hidden=false;$('#mBox').querySelector('[data-x]')?.addEventListener('click',()=>$('#modal').hidden=true)}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').hidden=true});
+function editEntity(id){
+ const e=id?L.entities.find(x=>x.id===id):{id:'',name:'',type:cTab in TYPE_LABEL?cTab:'character',aliases:[],snapshots:[],portraits:[]};
+ const others=L.entities.filter(x=>x.id!==id&&!x.hidden).sort((a,b)=>a.name.localeCompare(b.name));
+ modal(`<h3 style="font:600 22px Literata,serif">${id?'Edit entry':'Add entry'}</h3>
+ <label>Name<input id="eN" value="${esc(e.name)}"></label>
+ <label>Type<select id="eT">${TYPES.map(t=>`<option value="${t}" ${e.type===t?'selected':''}>${TYPE_LABEL[t]}</option>`).join('')}</select></label>
+ <label>Other names in the text (comma separated)<input id="eA" value="${esc((e.aliases||[]).filter(a=>a!==e.name).join(', '))}"></label>
+ ${id?`<label>Merge into another entry<select id="eM"><option value="">— don't merge —</option>${others.map(o=>`<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('')}</select></label>
+ <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="eH"> Not a real name — hide it</label>`:''}
+ <p class="muted" style="font-size:13px;margin:0">Names are matched case-sensitively, as whole words.</p>
+ <div class="row"><button class="pri" id="eS">Save</button><button data-x>Cancel</button></div>`);
+ $('#eS').onclick=()=>{const name=$('#eN').value.trim();if(!name)return;const al=$('#eA').value.split(',').map(s=>s.trim()).filter(Boolean);
+  if(!id){let nid=slug(name);while(L.entities.some(x=>x.id===nid))nid+='-2';L.entities.push({...e,id:nid,name,type:$('#eT').value,aliases:[name,...al]})}
+  else{e.name=name;e.type=$('#eT').value;e.aliases=[...new Set([name,...al])];const m=$('#eM').value;
+   if(m){const t=L.entities.find(x=>x.id===m);t.aliases=[...new Set([...(t.aliases||[]),...e.aliases])];t.snapshots=[...(t.snapshots||[]),...(e.snapshots||[])].sort((a,b)=>(a.afterChapter??-1)-(b.afterChapter??-1));L.entities=L.entities.filter(x=>x.id!==id);if(ST.notes[id])ST.notes[m]=((ST.notes[m]||'')+'\n'+ST.notes[id]).trim();if(ST.tapped[id])ST.tapped[m]=1;delete ST.lvl[id]}
+   if($('#eH').checked)e.hidden=true}
+  saveLore();buildIndex();checkLevels(true);saveState();$('#modal').hidden=true;panelStack=[];cTab=$('#eT').value;openCodex()};
+}
+
+/* contents */
+function openToc(){panelStack=[];const F=ST.F;
+ panel('Contents',`<div class="stat"><div><b>${Math.round(Fnum()/Math.max(1,B.total)*100)}%</b>read</div><div><b>${ST.chDone}/${B.chapters.length}</b>sections finished</div></div><div class="toc">${B.chapters.map((c,i)=>`<a href="#" data-c="${i}" class="${i===CUR.c?'cur':''} ${!chDone(i)&&i>F.c?'unread':''}"><span>${esc(c.title)}</span><span class="muted">${chDone(i)?'✓':i===F.c?Math.round(F.o/Math.max(1,c.len)*100)+'%':''}</span></a>`).join('')}</div>`);
+ $('#pBody').onclick=e=>{const a=e.target.closest('[data-c]');if(a){e.preventDefault();$('#panel').hidden=true;render(+a.dataset.c)}}}
+
+/* settings */
+function seg(key,opts){return`<div class="seg" data-key="${key}">${opts.map(([v,l])=>`<button data-v="${esc(String(v))}" class="${String(S[key])===String(v)?'on':''}">${l}</button>`).join('')}</div>`}
+function rng(key,min,max,step,unit){return`<div class="row"><input type="range" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${S[key]}" style="flex:1"><span style="width:56px;text-align:right">${S[key]}${unit}</span></div>`}
+const tog=(key,label,sub)=>`<label class="f" style="grid-template-columns:auto minmax(0,1fr);justify-content:start"><input type="checkbox" data-key="${key}" ${S[key]?'checked':''} style="width:22px;height:22px"><span>${label}${sub?`<small>${sub}</small>`:''}</span></label>`;
+const F=(label,ctrl,sub)=>`<label class="f"><span>${label}${sub?`<small>${sub}</small>`:''}</span><div>${ctrl}</div></label>`;
+function openSettings(){
+ const sw=['#d6334a','#e8590c','#e8a317','#2f9e44','#0c8599','#1c7ed6','#5f3dc4','#c2255c','#495057'];
+ panel('Settings',`<div class="set">
+ <div class="preview content" style="padding:16px;margin:0;max-width:none">The lighthouse keeper looked at <span class="nm" data-t="character">Mira</span> and pointed toward <span class="nm" data-t="place">Hollowmoor</span>, where the <span class="nm" data-t="term">starglass</span> still burned.</div>
+ <h3>Text</h3>
+ ${F('Font',`<select data-key="font">${Object.keys(FONTS).map(f=>`<option ${S.font===f?'selected':''}>${f}</option>`).join('')}</select>`,'Atkinson Hyperlegible is designed for low vision')}
+ ${F('Text size',rng('size',13,32,1,'px'))}${F('Line spacing',rng('lh',1.2,2.2,.05,''))}${F('Paragraph spacing',rng('para',0,2,.1,'em'))}
+ ${F('Text width',rng('width',420,1000,20,'px'))}${F('Side margins',rng('margin',8,60,2,'px'))}
+ ${tog('justify','Justify text')}${tog('hyph','Hyphenate long words')}
+ <h3>Colours</h3>
+ ${F('Theme',seg('skin',[['auto','Auto'],['light','Light'],['sepia','Sepia'],['dark','Dark'],['black','Black']]),'Auto follows your device')}
+ ${F('Accent colour',`<div class="row" data-acc>${sw.map(c=>`<button class="sw ${S.acc===c?'on':''}" data-c="${c}" style="background:${c}" aria-label="Accent ${c}"></button>`).join('')}<input type="color" data-key="acc" value="${S.acc}" aria-label="Custom accent"></div>`)}
+ ${tog('customColors','Custom page colours','Override the theme just for the book page')}
+ ${S.customColors?F('Page background',`<input type="color" data-key="cbg" value="${S.cbg}">`)+F('Page text',`<input type="color" data-key="cink" value="${S.cink}">`):''}
+ <h3>Names in the text</h3>
+ ${tog('clickable','Tap names to see what you know')}
+ ${F('Highlight style',seg('hl',[['underline','Underline'],['dotted','Dotted'],['color','Coloured'],['tint','Tinted'],['none','None']]))}
+ ${F('Which mentions',seg('mentions',[['all','Every mention'],['first','First per chapter']]))}
+ ${F('Clickable types',`<div class="row">${TYPES.map(t=>`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-ct="${t}" ${S.clickTypes[t]!==false?'checked':''}>${TYPE_LABEL[t]}</label>`).join('')}</div>`)}
+ ${tog('typeColors','Colour by type')}
+ ${S.typeColors?`<div class="row" style="margin:4px 0 8px">${[['colChar','Characters'],['colPlace','Places'],['colTerm','Lore'],['colGroup','Groups']].map(([k,l])=>`<label style="display:flex;gap:6px;align-items:center"><input type="color" data-key="${k}" value="${S[k]}">${l}</label>`).join('')}</div>`:''}
+ ${tog('newDot','Mark names you haven\'t met yet with a dot')}
+ <h3>Popups</h3>
+ ${F('Style',seg('popStyle',[['auto','Auto'],['pop','Bubble'],['sheet','Bottom sheet'],['side','Side panel']]),'Auto uses a sheet on phones')}
+ ${tog('hover','Open on hover (mouse only)')}${tog('popPortrait','Show portrait')}${tog('popSummary','Show summary')}${tog('popCloseScroll','Close when scrolling')}
+ <h3>Game</h3>
+ ${tog('game','Cards, levels, XP and achievements','Turn off for a plain reference mode')}
+ ${tog('toastUnlock','Notify when something unlocks')}${tog('toastLevel','Notify on level-ups')}${tog('toastAch','Notify on achievements')}
+ ${tog('rarity','Show card rarity','Rarity comes from how often a name appears in the whole book, so it can hint at who matters')}
+ ${F('Undiscovered cards',seg('undiscovered',[['hide','Hide completely'],['count','Show a count']]),'A count reveals how many remain')}
+ <h3>Spoilers</h3>
+ ${F('Knowledge based on',seg('knowledge',[['furthest','Furthest point read'],['current','Current page']]),'“Current page” hides things when you re-read earlier chapters')}
+ ${tog('snippets','Show text snippets of earlier mentions')}
+ ${B?`<h3>This book</h3><div class="row"><button id="expL">Export lore file</button><button id="expB">Export backup</button><button id="impL">Import lore or backup</button></div>
+ <p class="muted" style="font-size:13px">The lore file holds the character list and profiles. Edit names here, export, then run it through the lore script to add AI profiles and portraits.</p>
+ <div class="row"><button id="reDet">Re-detect names</button><button id="resP">Reset progress</button></div>`:''}
+ <p class="muted" style="font-size:13px;margin-top:24px">${DB.dead?'Storage is unavailable in this browser view, so books and progress last only until you close the page.':'Books, progress and portraits are stored in this browser only.'}</p>
+ </div>`);
+ const body=$('#pBody');
+ body.onclick=e=>{const b=e.target.closest('[data-v]');if(b){const k=b.parentElement.dataset.key;let v=b.dataset.v;if(v==='true'||v==='false')v=v==='true';S[k]=v;commit(true)}
+  const s=e.target.closest('[data-c]');if(s&&s.closest('[data-acc]')){S.acc=s.dataset.c;commit(true)}
+  if(e.target.id==='expL')exportJSON('lore');if(e.target.id==='expB')exportJSON('backup');if(e.target.id==='impL'){importTarget=B.id;$('#loreIn').click()}
+  if(e.target.id==='reDet')confirmBox('Re-detect names? Your edits and any AI profiles will be replaced by a fresh automatic scan.',async()=>{L.entities=detect(B.chapters.map(c=>c.text));L.source='auto';await saveLore();buildIndex();checkLevels(true);saveState();toast('Names re-detected',L.entities.length+' entries')});
+  if(e.target.id==='resP')confirmBox('Reset reading progress, XP, achievements and quotes for this book?',()=>{const keepNotes=ST.notes;ST={...emptyState(),notes:keepNotes};saveState();updateXP();closePanel();render(0)})};
+ body.oninput=e=>{const k=e.target.dataset.key;if(k){S[k]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;if(e.target.type==='range')e.target.nextElementSibling.textContent=e.target.value+(e.target.nextElementSibling.textContent.replace(/[\d.\-]+/,''));commit(e.target.type==='checkbox')}
+  const ct=e.target.dataset.ct;if(ct){S.clickTypes[ct]=e.target.checked;commit(false)}};
+}
+function commit(rerender){saveS();applyS();if(rerender){const y=$('#pBody').scrollTop;openSettings();$('#pBody').scrollTop=y}}
+function confirmBox(msg,yes){modal(`<p style="margin:0;font-size:17px">${esc(msg)}</p><div class="row"><button class="pri" id="cY">Yes</button><button data-x>Cancel</button></div>`);$('#cY').onclick=()=>{$('#modal').hidden=true;yes()}}
+
+/* export / import */
+function exportJSON(kind){
+ const lore={...L,book:{...(L.book||{}),title:B.title,author:B.author,chapters:B.chapters.length,chapterTitles:B.chapters.map(c=>c.title)}};
+ const data=kind==='lore'?lore:{format:'lorebook-backup',version:1,lore,state:ST,portraits:Object.fromEntries([...PORT].filter(([k])=>k.startsWith(B.id+'|')).map(([k,v])=>[k.slice(B.id.length+1),v]))};
+ const txt=JSON.stringify(data,null,kind==='lore'?1:0),name=slug(B.title)+(kind==='lore'?'.lore.json':'.backup.json');
+ (async()=>{let dl=null;try{dl=window.claude?.use?await window.claude.use('downloads'):null}catch(e){}
+  if(dl){try{await dl.save({filename:name,data:txt});toast('Saved',esc(name));return}catch(e){}}
+  else if(!window.claude){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}}
+  showExport()})();
+ function showExport(){modal(`<h3 style="font:600 22px Literata,serif">${kind==='lore'?'Lore file':'Backup'}</h3><p class="muted" style="margin:0">If no download started, copy this and save it as <b>${esc(name)}</b>.</p><textarea rows="8" style="width:100%;font:12px ui-monospace,monospace" readonly>${esc(txt.length>400000?txt.slice(0,400000)+'\n… (too large to show; use Copy)':txt)}</textarea><div class="row"><button class="pri" id="cpJ">Copy</button><button data-x>Close</button></div>`);
+ $('#cpJ').onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Copied',name)}catch(e){toast('Copy was blocked','Select the text and copy it manually')}};}
+}
+let importTarget=null;
+$('#loreIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!importTarget)return;
+ try{const d=JSON.parse(await f.text());const id=importTarget;
+  if(d.format==='lorebook-backup'){await DB.put('lore',id,d.lore);await DB.put('state',id,d.state);for(const[k,v] of Object.entries(d.portraits||{}))await DB.put('portraits',id+'|'+k,v)}
+  else if(d.format==='lorebook'&&Array.isArray(d.entities)){const cur=await DB.get('state',id);await DB.put('lore',id,d);if(cur){cur.relevel=true;await DB.put('state',id,cur)}}
+  else throw new Error('This is not a Lorebook lore or backup file');
+  const nch=(d.lore||d).book?.chapters;toast('Imported',`${(d.lore||d).entities.length} entries${nch&&B&&B.id===id&&nch!==B.chapters.length?' · chapter count differs from this EPUB, check it is the same edition':''}`);
+  if(B&&B.id===id){$('#panel').hidden=true;await DB.put('state',id,{...ST,relevel:true});await openBook(id)}else renderLib()}catch(err){toast('Import failed',esc(err.message))}};
+
+/* quotes from selection */
+document.addEventListener('selectionchange',()=>{if($('#reader').hidden)return;const s=getSelection();const ok=s&&!s.isCollapsed&&s.toString().trim().length>3&&$('#content').contains(s.anchorNode);$('#quoteBtn').hidden=!ok});
+$('#quoteBtn').addEventListener('pointerdown',e=>e.preventDefault());
+$('#quoteBtn').onclick=()=>{const s=getSelection();const t=s.toString().trim().replace(/\s+/g,' ');if(!t)return;ST.quotes.push({text:t.slice(0,1200),c:CUR.c,o:ST.cur.o,at:Date.now()});ST.xp+=5;checkAch();updateXP();saveState();s.removeAllRanges();$('#quoteBtn').hidden=true;toast('Quote saved','+5 XP')};
+
+/* reader buttons */
+$('#nextCh').onclick=()=>{if(CUR.c<B.chapters.length-1){track();render(CUR.c+1)}else{track();toast('You finished the book','Open the codex to see your collection');openCodex()}};
+$('#prevCh').onclick=()=>render(CUR.c-1);
+$('#markRead').onclick=()=>{advance({c:CUR.c,o:CUR.read});$('#peek').hidden=true;render(CUR.c,ST.cur.o)};
+$('#codexBtn').onclick=()=>{panelStack=[];openCodex()};$('#tocBtn').onclick=openToc;$('#setBtn').onclick=()=>{panelStack=[];openSettings()};
+$('#backBtn').onclick=()=>{track();saveState();DB.put('state',B.id,ST);for(const u of B.res.values())u&&URL.revokeObjectURL(u);$('#reader').hidden=true;$('#library').hidden=false;closePop();B=null;CUR=null;renderLib()};
+
+/* ---------- library ---------- */
+async function renderLib(){
+ const books=(await DB.all('books')).sort((a,b)=>b.added-a.added);
+ const rows=await Promise.all(books.map(async b=>{const st=await DB.get('state',b.id),lo=await DB.get('lore',b.id);return{b,st,lo}}));
+ $('#libEmpty').hidden=books.length>0;
+ $('#books').innerHTML=rows.map(({b,st,lo})=>{const met=st?Object.keys(st.lvl||{}).length:0,pct=st&&lo?.book?.chapters?Math.round((st.chDone||0)/lo.book.chapters*100):0;
+  return`<div class="book"><div class="cov" style="${b.cover?`background-image:url('${b.cover}')`:''}">${b.cover?'':esc(b.title)}</div><div><h3>${esc(b.title)}</h3><div class="muted" style="font-size:14px">${esc(b.author||'')}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="muted" style="font-size:13px">${pct}% of sections · ${met} cards unlocked${lo?.source==='auto'?' · auto-detected names':lo?' · lore file loaded':''}</div>
+  <div class="acts"><button class="pri" data-open-b="${esc(b.id)}">${st?'Continue':'Start reading'}</button><button data-lore-b="${esc(b.id)}">Import lore</button><button class="ghost" data-del-b="${esc(b.id)}">Remove</button></div></div></div>`}).join('');
+}
+$('#books').onclick=e=>{const o=e.target.closest('[data-open-b]');if(o)openBook(o.dataset.openB);const l=e.target.closest('[data-lore-b]');if(l){importTarget=l.dataset.loreB;$('#loreIn').click()}
+ const d=e.target.closest('[data-del-b]');if(d)confirmBox('Remove this book and its progress from this browser?',async()=>{const id=d.dataset.delB;for(const s of['books','lore','state'])await DB.del(s,id);for(const k of(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|')))await DB.del('portraits',k);renderLib()})};
+$('#addBtn').onclick=()=>$('#epubIn').click();
+$('#epubIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)addEpub(f)};
+$('#sampleBtn').onclick=openSample;
+$('#libSettings').onclick=()=>{panelStack=[];openSettings()};
+const dz=$('#drop');['dragenter','dragover'].forEach(t=>addEventListener(t,e=>{if($('#library').hidden)return;e.preventDefault();dz.classList.add('over')}));
+['dragleave','drop'].forEach(t=>addEventListener(t,e=>{dz.classList.remove('over')}));
+addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();const f=[...e.dataTransfer.files].find(f=>/\.epub$/i.test(f.name));if(f)addEpub(f)});
+
+/* decorative card fan on the library header */
+(()=>{const demo=[['Mira Vale','character','legendary',5],['Hollowmoor','place','epic',3],['Starglass','term','rare',2]];IDX={ents:new Map(demo.map(([n,t])=>[n,{name:n,type:t}]))};
+ $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
+
+applyS();renderLib();
+}
+</script>
+</body>
+</html>
