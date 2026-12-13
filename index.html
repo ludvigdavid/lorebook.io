@@ -40,9 +40,9 @@ h1,h2,h3{line-height:1.1;margin:0}
 .lib-head p{font-size:17px;max-width:52ch;color:var(--muted);margin:12px auto 20px}
 .lib-head p.tag{font:600 clamp(24px,4vw,34px)/1.15 Literata,Georgia,serif;color:var(--ink);max-width:28ch;margin:10px auto 0;text-wrap:balance}
 .lib-head h1 .tld{color:var(--muted);font-weight:400}
-.legend{background:linear-gradient(100deg,#b7791f 0%,#f6c744 30%,#fff1b8 45%,#f6c744 60%,#d99a1b 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 10px rgba(246,183,40,.55)) drop-shadow(0 0 2px rgba(246,183,40,.6));animation:legend 3.2s ease-in-out infinite}
-body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:linear-gradient(100deg,#8a4b00 0%,#c98a0c 30%,#e9b23a 45%,#c98a0c 60%,#8a4b00 100%);filter:drop-shadow(0 0 8px rgba(232,163,23,.45))}
-@keyframes legend{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+.legend{color:#f2c14e;text-shadow:0 0 10px rgba(242,193,78,.55),0 0 26px rgba(242,193,78,.28);animation:legend 3.6s ease-in-out infinite}
+body[data-skin=light] .legend,body[data-skin=sepia] .legend{color:#b97a0a;text-shadow:0 0 12px rgba(232,163,23,.35);animation:none}
+@keyframes legend{50%{text-shadow:0 0 14px rgba(242,193,78,.75),0 0 36px rgba(242,193,78,.38)}}
 .chips{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0;margin:0 auto 22px;max-width:640px}
 .chips li{font-size:14px;font-weight:500;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
 .chips li.more{border-style:dashed;color:var(--muted);background:none}
@@ -54,7 +54,8 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
 .book h3{font:600 18px/1.2 Literata,serif}
 .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:8px 0}
 .bar i{display:block;height:100%;background:var(--acc)}
-.book .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.book .acts{display:flex;gap:6px;flex-wrap:nowrap;margin-top:8px}
+.book .acts .bin{width:38px;padding:0;display:grid;place-items:center;flex:none;color:var(--muted)}.book .acts .bin:hover{color:var(--acc)}
 .book .acts button{padding:6px 10px;min-height:38px;font-size:14px}
 @media(max-width:720px){.fan{height:200px}.fan .tcard{width:112px;top:16px}}
 #tour{margin-top:56px;text-align:left}
@@ -956,7 +957,7 @@ async function renderLib(){
  $('#libEmpty').hidden=books.length>0;
  $('#books').innerHTML=rows.map(({b,st,lo})=>{const met=st?Object.keys(st.lvl||{}).length:0,pct=st&&lo?.book?.chapters?Math.round((st.chDone||0)/lo.book.chapters*100):0;
   return`<div class="book"><div class="cov" style="${b.cover?`background-image:url('${b.cover}')`:''}">${b.cover?'':esc(b.title)}</div><div><h3>${esc(b.title)}</h3><div class="muted" style="font-size:14px">${esc(b.author||'')}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="muted" style="font-size:13px">${pct}% of sections · ${met} cards unlocked${lo?.source==='auto'?' · auto-detected names':lo?' · lore file loaded':''}</div>
-  <div class="acts"><button class="pri" data-open-b="${esc(b.id)}">${st?'Continue':'Start reading'}</button><button data-lore-b="${esc(b.id)}">Import lore</button><button class="ghost" data-del-b="${esc(b.id)}">Remove</button></div></div></div>`}).join('');
+  <div class="acts"><button class="pri" data-open-b="${esc(b.id)}">${st?'Continue':'Start reading'}</button><button data-lore-b="${esc(b.id)}">Import lore</button><button class="bin" data-del-b="${esc(b.id)}" aria-label="Remove book" title="Remove book"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div></div></div>`}).join('');
 }
 $('#books').onclick=e=>{const o=e.target.closest('[data-open-b]');if(o)openBook(o.dataset.openB);const l=e.target.closest('[data-lore-b]');if(l){importTarget=l.dataset.loreB;$('#loreIn').click()}
  const d=e.target.closest('[data-del-b]');if(d)confirmBox('Remove this book and its progress from this browser?',async()=>{const id=d.dataset.delB;for(const s of['books','lore','state'])await DB.del(s,id);for(const k of(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|')))await DB.del('portraits',k);renderLib()})};
@@ -995,7 +996,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='1.6.4',APP_DATE='2026-12-13';
+const APP_VERSION='1.6.5',APP_DATE='2026-12-13';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
