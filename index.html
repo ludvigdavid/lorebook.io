@@ -38,7 +38,10 @@ h1,h2,h3{line-height:1.1;margin:0}
 .lib-head .row{justify-content:center}
 .lib-head h1{font:600 clamp(36px,6vw,52px)/1.05 Literata,Georgia,serif;letter-spacing:-.01em}
 .lib-head p{font-size:17px;max-width:52ch;color:var(--muted);margin:12px auto 20px}
-.lib-head p.tag{font:600 clamp(20px,3vw,26px)/1.25 Literata,Georgia,serif;color:var(--ink);max-width:30ch;margin:10px auto 0}
+.lib-head p.tag{font:600 clamp(24px,4vw,34px)/1.15 Literata,Georgia,serif;color:var(--ink);max-width:28ch;margin:10px auto 0;text-wrap:balance}
+.chips{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0;margin:0 auto 22px;max-width:640px}
+.chips li{font-size:14px;font-weight:500;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.chips li.more{border-style:dashed;color:var(--muted);background:none}
 .fan{position:relative;height:250px;width:min(100%,420px);margin-bottom:8px}
 .fan .tcard{position:absolute;width:140px;left:50%;top:10px;transform-origin:50% 120%}
 #drop{border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;color:var(--muted);margin:22px auto 0;max-width:520px}
@@ -87,8 +90,9 @@ h1,h2,h3{line-height:1.1;margin:0}
     <div class="fan" id="fan" aria-hidden="true"></div>
     <div>
       <h1>Lorebook</h1>
-      <p class="tag">The e-reader that remembers who everyone is — and never tells you what happens next.</p>
-      <p>Tap any name in your book to see who they are, using only what you've read so far. Characters, places and lore become cards you collect as you read.</p>
+      <p class="tag">Fantasy reading, levelled up.</p>
+      <p>Every character gets a profile that grows as you read and learn more about them. Earn XP, level up your cards and unlock achievements — all without a single spoiler.</p>
+      <ul class="chips" aria-label="Features"><li>Growing character profiles</li><li>XP &amp; levels</li><li>Collectible cards</li><li>Achievements</li><li>Story recaps</li><li>Spoiler-free</li><li class="more">…and much more</li></ul>
       <div class="row">
         <button class="pri" id="addBtn">Add an EPUB</button>
         <button id="sampleBtn">Try the sample book</button>
@@ -990,7 +994,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='1.6.2',APP_DATE='2026-12-13';
+const APP_VERSION='1.6.3',APP_DATE='2026-12-13';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
