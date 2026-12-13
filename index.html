@@ -131,6 +131,11 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{color:#b97a0a;text-s
 #page.custom~#pfoot{background:var(--rbg)}
 #pfL{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#pfC{font-weight:600;color:var(--ink);font-size:14px}#pfR{text-align:right}
 #pfoot button{min-height:32px;padding:2px 10px;font-size:13px}
+.tick{display:inline-flex;align-items:center;gap:8px;max-width:100%;padding:2px 12px 2px 3px!important;border-radius:999px;border:1px solid color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 10%,var(--bg));color:var(--ink);white-space:nowrap;overflow:hidden;animation:tickin .35s ease}
+.tick span{overflow:hidden;text-overflow:ellipsis}.tick b{font-weight:600}
+.tick img{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none}.tick .dot{width:10px;height:10px;border-radius:50%;background:var(--acc);margin-left:6px;flex:none}
+@keyframes tickin{from{opacity:0;transform:translateY(6px)}}
+#pfoot.ticking{grid-template-columns:minmax(0,1fr) auto}#pfoot.ticking #pfR{display:none}
 .toc svg{vertical-align:-2px}
 .content{max-width:var(--rw,680px);margin:0 auto;padding:28px var(--rm,22px) 40px;font-family:var(--rf,Literata),Georgia,serif;font-size:var(--rs,19px);line-height:var(--rl,1.65);color:var(--rink,var(--ink));background:var(--rbg,transparent);overflow-wrap:break-word}
 #page.custom{background:var(--rbg)}
@@ -582,7 +587,7 @@ function nextPage(){if(paged()&&CUR.page<CUR.pages-1)showPage(CUR.page+1);else{t
 function prevPage(){if(paged()&&CUR.page>0)showPage(CUR.page-1);else if(CUR.c>0)goChapter(CUR.c-1,true)}
 function updateFoot(){const pct=pctRead();$('#prog i').style.width=pct+'%';
  const behind=CUR.c<ST.F.c&&ST.F.c>=B.start;
- $('#pfL').innerHTML=behind?'<button id="retBtn">Back to your place →</button>':esc(B.chapters[CUR.c].title);
+ if(!tickT)$('#pfL').innerHTML=behind?'<button id="retBtn">Back to your place →</button>':esc(B.chapters[CUR.c].title);
  $('#pfC').innerHTML=paged()?`<button id="pPrev" aria-label="Previous page">‹</button><span>${CUR.page+1} / ${CUR.pages}</span><button id="pNext" aria-label="Next page">›</button>`:'';bmState();$('#pfR').textContent=pct+'% read'}
 function markRange(el,s,e,make){let off=0;for(const t of textNodes(el)){const a=off,b=off+t.data.length;off=b;if(b<=s||!t.data.length)continue;if(a>=e)break;const from=Math.max(s,a)-a,to=Math.min(e,b)-a;if(to<=from||!t.data.slice(from,to).trim())continue;let n=t;if(from>0)n=n.splitText(from);if(to-from<n.data.length)n.splitText(to-from);const m=make();n.replaceWith(m);m.appendChild(n)}}
 function paintHL(el,c){for(const h of (ST.hl||[]).filter(h=>h.c===c))markRange(el,h.s,h.e,()=>{const m=document.createElement('mark');m.className='uh c-'+h.color;m.dataset.h=h.id;return m})}
@@ -700,14 +705,20 @@ $('#page').addEventListener('click',e=>{const s=e.target.closest('.nm');if(s&&S.
  const r=$('#page').getBoundingClientRect();if(e.clientX<r.left+r.width/2)prevPage();else nextPage()});
 let tx=null;$('#page').addEventListener('touchstart',e=>{const t=e.touches[0];tx={x:t.clientX,y:t.clientY}},{passive:true});
 $('#page').addEventListener('touchend',e=>{if(!tx||!paged())return;const t=e.changedTouches[0],dx=t.clientX-tx.x,dy=t.clientY-tx.y;tx=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){e.preventDefault();dx<0?nextPage():prevPage()}});
-$('#pfoot').addEventListener('click',e=>{if(e.target.id==='retBtn')render(ST.F.c,ST.F.o);if(e.target.id==='pPrev')prevPage();if(e.target.id==='pNext')nextPage()});
+$('#pfoot').addEventListener('click',e=>{if(e.target.closest('#tickBtn')){clearTimeout(tickT);tick=[];tickT=null;$('#pfoot').classList.remove('ticking');updateFoot();panelStack=[];openCodex();return}if(e.target.id==='retBtn')render(ST.F.c,ST.F.o);if(e.target.id==='pPrev')prevPage();if(e.target.id==='pNext')nextPage()});
 $('#content').addEventListener('keydown',e=>{const s=e.target.closest('.nm');if(s&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPop(s)}});
 let hovT;$('#content').addEventListener('mouseover',e=>{if(!S.hover||!S.clickable||matchMedia('(hover: none)').matches)return;const s=e.target.closest('.nm');clearTimeout(hovT);if(s&&s!==popEl)hovT=setTimeout(()=>openPop(s),350)});
 $('#pop').addEventListener('click',e=>{if(e.target.id==='popX')closePop();const o=e.target.closest('[data-open]');if(o){closePop();openCodex(o.dataset.open)}});
 document.addEventListener('click',e=>{if(!$('#pop').hidden&&!e.target.closest('#pop,.nm,#selbar,mark.uh'))closePop()});
 
 /* ---------- toasts ---------- */
-function toast(t,sub,img){const d=document.createElement('div');d.className='toast';d.innerHTML=(img?`<img src="${img}" alt="">`:'<span></span>')+`<div><div style="font-weight:600">${t}</div><div class="muted">${sub||''}</div></div>`;if(!img)d.style.gridTemplateColumns='0 1fr';const box=$('#toasts');box.appendChild(d);while(box.children.length>3)box.firstElementChild.remove();setTimeout(()=>d.remove(),4000)}
+/* while reading, notices go into the footer line below the text instead of covering the page */
+let tick=[],tickT=null;
+function reading(){return !$('#reader').hidden&&$('#panel').hidden}
+function nextTick(){const n=tick.shift();const f=$('#pfoot');if(!n){tickT=null;f.classList.remove('ticking');if(CUR)updateFoot();return}
+ f.classList.add('ticking');$('#pfL').innerHTML=`<button class="tick" id="tickBtn" title="Open the codex">${n.img?`<img src="${n.img}" alt="">`:'<span class="dot"></span>'}<span><b>${n.t}</b>${n.sub?' · '+n.sub:''}</span></button>`;tickT=setTimeout(nextTick,2800)}
+function toast(t,sub,img){if(reading()){tick.push({t,sub,img});if(tick.length>3)tick.splice(2,tick.length-2,{t:'More unlocked',sub:'open the codex'});if(!tickT)nextTick();return}
+ const d=document.createElement('div');d.className='toast';d.innerHTML=(img?`<img src="${img}" alt="">`:'<span></span>')+`<div><div style="font-weight:600">${t}</div><div class="muted">${sub||''}</div></div>`;if(!img)d.style.gridTemplateColumns='0 1fr';const box=$('#toasts');box.appendChild(d);while(box.children.length>3)box.firstElementChild.remove();setTimeout(()=>d.remove(),4000)}
 
 /* ---------- panels ---------- */
 let panelStack=[];
@@ -996,7 +1007,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='1.6.5',APP_DATE='2026-12-13';
+const APP_VERSION='1.6.6',APP_DATE='2026-12-13';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
