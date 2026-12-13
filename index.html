@@ -38,6 +38,7 @@ h1,h2,h3{line-height:1.1;margin:0}
 .lib-head .row{justify-content:center}
 .lib-head h1{font:600 clamp(36px,6vw,52px)/1.05 Literata,Georgia,serif;letter-spacing:-.01em}
 .lib-head p{font-size:17px;max-width:52ch;color:var(--muted);margin:12px auto 20px}
+.lib-head p.tag{font:600 clamp(20px,3vw,26px)/1.25 Literata,Georgia,serif;color:var(--ink);max-width:30ch;margin:10px auto 0}
 .fan{position:relative;height:250px;width:min(100%,420px);margin-bottom:8px}
 .fan .tcard{position:absolute;width:140px;left:50%;top:10px;transform-origin:50% 120%}
 #drop{border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;color:var(--muted);margin:22px auto 0;max-width:520px}
@@ -51,6 +52,32 @@ h1,h2,h3{line-height:1.1;margin:0}
 .book .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .book .acts button{padding:6px 10px;min-height:38px;font-size:14px}
 @media(max-width:720px){.fan{height:200px}.fan .tcard{width:112px;top:16px}}
+#tour{margin-top:56px;text-align:left}
+.feat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(20px,5vw,64px);align-items:center;padding:48px 0;border-top:1px solid var(--line)}
+.feat:nth-child(even) .fx{order:-1}
+.feat h2{font:600 clamp(26px,3.4vw,36px)/1.1 Literata,Georgia,serif;margin-bottom:12px}
+.feat p{font-size:17px;color:var(--muted);margin:0 0 10px;max-width:46ch}
+.feat ul{margin:8px 0 0;padding-left:18px;color:var(--muted)}.feat li{margin:4px 0}
+.mk{position:relative;border:1px solid var(--line);border-radius:18px;background:var(--paper);box-shadow:0 18px 50px rgba(0,0,0,.12);overflow:hidden}
+.mk .bar2{display:flex;gap:6px;align-items:center;padding:9px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.mk .bar2 i{width:9px;height:9px;border-radius:50%;background:var(--line)}
+.mk .pg{padding:22px 26px 26px;font:17px/1.7 Literata,Georgia,serif;text-align:justify;hyphens:auto}
+.mk .pg p{margin:0 0 .8em}
+.mpop{position:absolute;width:min(300px,78%);right:18px;bottom:18px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.25);padding:12px;font-family:var(--ui);text-align:left}
+.mpop .ph{grid-template-columns:52px minmax(0,1fr)}.mpop .ph img{width:52px;height:52px}
+.mk .cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:18px}
+.mtoast{margin:0 18px 18px;display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;background:var(--bg);font-size:14px}
+.mtoast img{width:40px;height:40px;border-radius:8px}
+.mk .toc a{padding:11px 18px;font-size:15px}
+.themes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:18px}
+.themes div{border-radius:12px;padding:14px 10px;font:600 22px Literata,serif;text-align:center;border:1px solid rgba(128,128,128,.25)}
+.themes small{display:block;font:12px var(--ui);margin-top:4px;opacity:.7}
+.hlrow{display:flex;gap:8px;flex-wrap:wrap;padding:0 18px 18px;font:16px/1.9 Literata,serif}
+.hlrow span{padding:0 4px;border-radius:3px}
+.cta{text-align:center;padding:56px 18px;margin-top:8px;border-radius:24px;background:color-mix(in srgb,var(--acc) 9%,var(--card))}
+.cta h2{font:600 clamp(26px,3.4vw,36px)/1.1 Literata,serif;margin-bottom:10px}
+.cta .row{justify-content:center;margin-top:18px}
+@media(max-width:820px){.feat{grid-template-columns:1fr;padding:36px 0}.feat:nth-child(even) .fx{order:0}.mk .cards{grid-template-columns:repeat(2,minmax(0,1fr))}.themes{grid-template-columns:repeat(2,minmax(0,1fr))}.mpop{position:relative;right:auto;bottom:auto;margin:0 14px 14px;width:auto}}
 .ver{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:40px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
 .ver button{min-height:34px;padding:4px 12px;font-size:13px}
 .ver .new{color:var(--acc);font-weight:600}
@@ -60,7 +87,8 @@ h1,h2,h3{line-height:1.1;margin:0}
     <div class="fan" id="fan" aria-hidden="true"></div>
     <div>
       <h1>Lorebook</h1>
-      <p>Read your EPUBs and tap any name to see what you know about them so far. Characters, places and lore unlock as cards that level up the more you read — without spoiling what comes next.</p>
+      <p class="tag">The e-reader that remembers who everyone is — and never tells you what happens next.</p>
+      <p>Tap any name in your book to see who they are, using only what you've read so far. Characters, places and lore become cards you collect as you read.</p>
       <div class="row">
         <button class="pri" id="addBtn">Add an EPUB</button>
         <button id="sampleBtn">Try the sample book</button>
@@ -73,6 +101,7 @@ h1,h2,h3{line-height:1.1;margin:0}
   </div>
   <div class="books" id="books"></div>
   <p class="muted" id="libEmpty" hidden>No books yet. Add an EPUB or open the sample to see how it works.</p>
+  <section id="tour" aria-label="How Lorebook works"></section>
   <div class="ver" id="ver"><span id="verTxt"></span><button id="verBtn">Check for updates</button><span id="verMsg" aria-live="polite"></span></div>
 </main>
 
@@ -932,12 +961,34 @@ const dz=$('#drop');['dragenter','dragover'].forEach(t=>addEventListener(t,e=>{i
 ['dragleave','drop'].forEach(t=>addEventListener(t,e=>{dz.classList.remove('over')}));
 addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();const f=[...e.dataTransfer.files].find(f=>/\.epub$/i.test(f.name));if(f)addEpub(f)});
 
+/* product tour on the front page: static mockups built from the same parts as the real app (sample-story names) */
+(()=>{const ents=[['Mira Vale','character'],['Tobin','character'],['Hollowmoor','place'],['Starglass','term'],['Captain Rhea Thorn','character'],['Fenn','character'],['Saltmere','place']];
+ IDX={ents:new Map(ents.map(([n,t])=>[n,{name:n,type:t}]))};const P=n=>placeholder(n);
+ const card=(n,t,r,lv)=>`<div class="tcard" data-r="${r}"><img src="${P(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`;
+ const N=(t,txt,f)=>`<span class="nm${f?' first':''}" data-t="${t}">${txt}</span>`;
+ const LK='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+ const feats=[
+ ['Tap a name, get a reminder','Forgot who someone is? Tap their name. You see what the book has told you so far — and nothing it hasn\'t.',['Works with any DRM-free EPUB','Names are found automatically','Profiles can grow chapter by chapter'],
+  `<div class="mk"><div class="bar2"><i></i><i></i><i></i><span style="margin-left:6px">The Locked Drawer · 3 / 12</span></div><div class="pg"><p>That morning a boy named ${N('character','Fenn',1)} slipped through the shop door with rain on his collar. ${N('character','Fenn')} ran messages for half the harbor of ${N('place','Saltmere')}, and he grinned as if he owned the other half.</p><p>${N('character','Tobin')} did not look up from his page. “Tell her the shop is closed.”</p><p>“She said you'd say that.” Fenn held out a folded card. On it was a single word in silver ink: ${N('place','Hollowmoor',1)}.</p></div>
+  <div class="mpop"><div class="ph"><img src="${P('Tobin')}" alt=""><div><h3>Tobin</h3><div class="row" style="gap:6px;margin-top:3px"><span class="chip t-character">Character</span>${pips(2)}</div></div></div><div class="pop-sum" style="font-size:14px">The oldest mapmaker on Lantern Street and Mira's master. Keeps one drawer locked and wears its key around his neck.</div><div class="muted" style="font-size:12px">7 mentions so far</div></div></div>`],
+ ['Every character becomes a card','Cards unlock the first time someone appears and level up the more you read about them. The people who matter most get the rarest cards.',['Characters, places, lore and groups','Levels, XP and achievements','Add your own portraits'],
+  `<div class="mk"><div class="cards">${card('Mira Vale','character','legendary',4)}${card('Tobin','character','epic',3)}${card('Hollowmoor','place','epic',2)}${card('Starglass','term','rare',1)}</div><div class="mtoast"><img src="${P('Captain Rhea Thorn')}" alt=""><div><b>New character unlocked</b><div class="muted">Captain Rhea Thorn</div></div></div></div>`],
+ ['Spoiler-safe by design','Everything you see is limited to what you have actually read. Chapters ahead stay locked, and skipping forward always asks first.',['Profiles appear only after the chapter they come from','Names show as you first met them','Cover, contents and copyright pages never count'],
+  `<div class="mk"><div class="toc">${[['The Locked Drawer','✓'],['Captain Thorn','✓'],['The Road to Hollowmoor','64%'],['What the Drawer Held',LK],['The Blank Edge',LK]].map(([t,v],i)=>`<a class="${i===2?'cur':i>2?'unread':''}"><span>${t}</span><span>${v}</span></a>`).join('')}</div></div>`],
+ ['Pick up where you left off','Been away for a week? Story so far recaps every chapter you have finished, with who you met and the lines you highlighted.',['Short summaries per chapter','New characters and places per chapter','Your highlights in context'],
+  `<div class="mk" style="padding:20px 22px;text-align:left"><div class="muted" style="font-size:13px">Story so far · most recent first</div><h3 style="font:600 19px Literata,serif;margin:12px 0 4px">Captain Thorn</h3><p style="margin:0;font-size:15px">Mira meets Captain Rhea Thorn of the Patient Gull, who shows her a shard of starglass that reveals erased roads — and wants a map to Hollowmoor.</p><div class="muted" style="font-size:13px;margin-top:10px">New in this chapter</div><div style="font-size:14px;margin-top:4px"><span class="muted">Characters:</span> <span style="color:var(--c-character)">Captain Rhea Thorn</span> · <span class="muted">Lore:</span> <span style="color:var(--c-term)">Starglass</span></div><div class="snip" style="border-left-color:#facc15;margin-top:12px">“Starglass remembers roads,” Rhea said.</div></div>`],
+ ['Read your way','Pages or scrolling, four themes, fonts and spacing you choose. Highlight in four colours, bookmark pages and look up any word.',['Light, sepia, dark and black','Highlights, bookmarks and quotes','Built-in dictionary'],
+  `<div class="mk"><div class="themes"><div style="background:#fff;color:#1b1b1f">Aa<small>Light</small></div><div style="background:#f4ecd8;color:#3b2f22">Aa<small>Sepia</small></div><div style="background:#16171c;color:#e7e5ec">Aa<small>Dark</small></div><div style="background:#000;color:#d9d7df">Aa<small>Black</small></div></div><div class="hlrow"><span style="background:var(--h-yellow)">a brass key</span><span style="background:var(--h-green)">maps of nowhere</span><span style="background:var(--h-blue)">silver ink</span><span style="background:var(--h-pink)">the Quiet</span></div></div>`]];
+ $('#tour').innerHTML=feats.map(([h,p,li,mk])=>`<div class="feat"><div><h2>${h}</h2><p>${p}</p><ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="fx">${mk}</div></div>`).join('')+
+  `<div class="cta"><h2>See it in ten seconds</h2><p class="muted" style="font-size:17px;margin:0">Open the sample book and tap a name. Free, runs in your browser, and your books never leave your device.</p><div class="row"><button class="pri" data-go="sample">Try the sample book</button><button data-go="add">Add your own EPUB</button></div></div>`;
+ $('#tour').onclick=e=>{const g=e.target.closest('[data-go]');if(!g)return;if(g.dataset.go==='sample')openSample();else $('#epubIn').click()};
+ IDX=null})();
 /* decorative card fan on the library header */
 (()=>{const demo=[['Kaladin','character','legendary',5],['Shattered Plains','place','epic',3],['Stormlight','term','rare',2]];IDX={ents:new Map(demo.map(([n,t])=>[n,{name:n,type:t}]))};
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='1.5.0',APP_DATE='2026-12-13';
+const APP_VERSION='1.6.0',APP_DATE='2026-12-13';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
