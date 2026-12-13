@@ -82,8 +82,16 @@ h1,h2,h3{line-height:1.1;margin:0}
 .xp .ring i{width:14px;height:14px;border-radius:50%;background:var(--card)}
 #prog{height:3px;background:var(--line)}#prog i{display:block;height:100%;background:var(--acc);width:0}
 #page{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
-#peek{background:var(--acc);color:#fff;padding:8px 14px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-#peek button{background:#fff;color:#000;border:0;min-height:34px;padding:4px 10px}
+#page.paged{overflow:hidden;cursor:default;user-select:text}
+#page.paged .content{max-width:calc(var(--rw,680px) + 2*var(--rm,22px));overflow:hidden;column-fill:auto;padding-bottom:0}
+#page.paged .chfoot{display:none}
+#page.paged .content img,#page.paged .content svg{max-height:calc(var(--ph,600px) - 30px)}
+.content h1,.content h2,.content h3{break-after:avoid}.content p{orphans:2;widows:2}
+#pfoot{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;padding:6px 14px calc(8px + env(safe-area-inset-bottom));font:13px var(--ui);color:var(--muted);background:var(--paper)}
+#page.custom~#pfoot{background:var(--rbg)}
+#pfL{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}#pfC{font-weight:600;color:var(--ink);font-size:14px}#pfR{text-align:right}
+#pfoot button{min-height:32px;padding:2px 10px;font-size:13px}
+.toc svg{vertical-align:-2px}
 .content{max-width:var(--rw,680px);margin:0 auto;padding:28px var(--rm,22px) 40px;font-family:var(--rf,Literata),Georgia,serif;font-size:var(--rs,19px);line-height:var(--rl,1.65);color:var(--rink,var(--ink));background:var(--rbg,transparent);overflow-wrap:break-word}
 #page.custom{background:var(--rbg)}
 .content *{font-family:inherit!important;color:inherit!important;background:transparent!important;max-width:100%}
@@ -114,8 +122,8 @@ body.nogame .nm.new::after{display:none}
     <button id="setBtn" aria-label="Settings">Aa</button>
   </div>
   <div id="prog"><i></i></div>
-  <div id="peek" hidden><span>You're ahead of your progress — nothing here counts yet, and cards stay locked.</span><button id="markRead">Mark as read up to here</button></div>
   <div id="page"><article class="content" id="content"></article><div class="chfoot"><button id="prevCh">← Previous</button><button id="nextCh" class="pri">Next chapter →</button></div></div>
+  <div id="pfoot"><span id="pfL"></span><span id="pfC"></span><span id="pfR"></span></div>
   <button id="quoteBtn" class="pri" hidden>Save quote</button>
 </section>
 
@@ -200,12 +208,12 @@ const LEVELS=[1,5,15,40,100];
 const RARS=['common','uncommon','rare','epic','legendary'];
 
 /* ---------- settings ---------- */
-const DEF={font:'Literata',size:19,lh:1.65,para:.9,width:680,margin:22,justify:false,hyph:false,skin:'auto',acc:'#d6334a',customColors:false,cbg:'#fdfaf3',cink:'#222222',
+const DEF={v:2,layout:'pages',font:'Literata',size:19,lh:1.65,para:.9,width:680,margin:22,justify:true,hyph:true,skin:'auto',acc:'#d6334a',customColors:false,cbg:'#fdfaf3',cink:'#222222',
  hl:'underline',typeColors:true,colChar:'#d6334a',colPlace:'#1c7ed6',colTerm:'#2f9e44',colGroup:'#9c36b5',clickable:true,clickTypes:{character:true,place:true,term:true,group:true},mentions:'all',newDot:true,
  popStyle:'auto',hover:false,popPortrait:true,popSummary:true,popCloseScroll:true,
  game:true,toastUnlock:true,toastLevel:true,toastAch:true,rarity:true,undiscovered:'hide',knowledge:'furthest',snippets:true};
 let S={...DEF};
-try{S={...DEF,...JSON.parse(localStorage.getItem('lorebook.settings')||'{}')};S.clickTypes={...DEF.clickTypes,...S.clickTypes}}catch(e){}
+try{const raw=JSON.parse(localStorage.getItem('lorebook.settings')||'{}');if((raw.v||1)<2){raw.justify=true;raw.hyph=true;raw.layout='pages'}S={...DEF,...raw,v:2};S.clickTypes={...DEF.clickTypes,...S.clickTypes}}catch(e){}
 const saveS=()=>{try{localStorage.setItem('lorebook.settings',JSON.stringify(S))}catch(e){}};
 const FONTS={Literata:'Literata, Georgia, serif','Source Serif':'"Source Serif 4", Georgia, serif','Atkinson Hyperlegible':'"Atkinson Hyperlegible", system-ui, sans-serif',Inter:'Inter, system-ui, sans-serif','System serif':'Georgia, "Times New Roman", serif','System sans':'system-ui, -apple-system, "Segoe UI", sans-serif',Monospace:'ui-monospace, Menlo, Consolas, monospace'};
 function skinNow(){if(S.skin!=='auto')return S.skin;const t=document.documentElement.dataset.theme;if(t==='dark')return'dark';if(t==='light')return'light';return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
@@ -269,14 +277,18 @@ async function parseEpub(buf){
  // table of contents titles
  const tmap=new Map;
  const nav=[...man.values()].find(m=>m.props.split(' ').includes('nav'));
- if(nav){const nd=parseXML(await z.text(nav.href)||'');for(const a of nd.querySelectorAll('nav a[href], a[href]')){const h=resolve(dirOf(nav.href),a.getAttribute('href')).split('#')[0];if(!tmap.has(h))tmap.set(h,a.textContent.trim().replace(/\s+/g,' '))}}
+ let startPath=null;const OPS='http://www.idpf.org/2007/ops',etype=el=>el.getAttribute('epub:type')||el.getAttributeNS(OPS,'type')||'';
+ if(nav){const nd=parseXML(await z.text(nav.href)||'');const navs=[...nd.getElementsByTagName('nav')];const toc=navs.find(n=>etype(n).includes('toc'));
+  for(const a of (toc||nd).getElementsByTagName('a')){if(!a.getAttribute('href'))continue;const h=resolve(dirOf(nav.href),a.getAttribute('href')).split('#')[0];if(!tmap.has(h))tmap.set(h,a.textContent.trim().replace(/\s+/g,' '))}
+  const lm=navs.find(n=>etype(n).includes('landmarks'));if(lm)for(const a of lm.getElementsByTagName('a'))if(/bodymatter|\btext\b/.test(etype(a))&&a.getAttribute('href'))startPath=resolve(dirOf(nav.href),a.getAttribute('href')).split('#')[0]}
+ const gref=byLocal(opf,'reference').find(r=>/^(text|start|bodymatter)$/i.test(r.getAttribute('type')||''));if(!startPath&&gref)startPath=resolve(base,gref.getAttribute('href')||'').split('#')[0];
  const ncxId=spineEl?.getAttribute('toc');const ncx=ncxId&&man.get(ncxId);
  if(ncx&&!tmap.size){const nd=parseXML(await z.text(ncx.href)||'','application/xml');for(const np of byLocal(nd,'navPoint')){const lab=byLocal(np,'text')[0]?.textContent.trim(),src=byLocal(np,'content')[0]?.getAttribute('src');if(src){const h=resolve(dirOf(ncx.href),src).split('#')[0];if(!tmap.has(h))tmap.set(h,lab)}}}
  let coverPath=[...man.values()].find(m=>m.props.includes('cover-image'))?.href;
  const cm=byLocal(md,'meta').find(m=>m.getAttribute('name')==='cover');if(!coverPath&&cm)coverPath=man.get(cm.getAttribute('content'))?.href;
  const chapters=[];
  for(const it of spine){const raw=await z.text(it.href)||'';chapters.push({path:it.href,raw,title:tmap.get(it.href)||''})}
- return{title,author,chapters,coverPath,zip:z};
+ return{title,author,chapters,coverPath,zip:z,startPath,navPath:nav?.href};
 }
 
 /* sanitize a chapter into safe HTML + plain text with stable offsets */
@@ -398,11 +410,13 @@ async function openBook(id){
  busy('Opening book…');const rec=await DB.get('books',id);if(!rec)throw new Error('Book not found');
  const ep=rec.kind==='sample'?sampleBook():await parseEpub(rec.data);
  B={id,title:rec.title||ep.title,author:rec.author,zip:ep.zip,chapters:[],res:new Map};
- for(let i=0;i<ep.chapters.length;i++){if(i%8===0){busy(`Preparing chapters ${i+1}/${ep.chapters.length}…`);await sleep(0)}const c=ep.chapters[i],p=prepare(c.raw,c.path);B.chapters.push({path:c.path,title:c.title||p.head||'Section '+(i+1),clean:p.clean,text:p.text,len:p.text.length})}
+ for(let i=0;i<ep.chapters.length;i++){if(i%8===0){busy(`Preparing chapters ${i+1}/${ep.chapters.length}…`);await sleep(0)}const c=ep.chapters[i],p=prepare(c.raw,c.path);B.chapters.push({path:c.path,title:c.title||p.head||'Section '+(i+1),head:p.head,clean:p.clean,text:p.text,len:p.text.length})}
  let acc=0;B.base=B.chapters.map(c=>{const b=acc;acc+=c.len;return b});B.total=acc;
+ const saved=await DB.get('state',id);ST={...emptyState(),...(saved||{})};const relevel=ST.relevel;delete ST.relevel;
+ B.autoStart=storyStart(B.chapters,ep.startPath,ep.navPath);B.start=ST.start!=null&&ST.start<B.chapters.length?ST.start:B.autoStart;
+ if(!saved){ST.cur={c:B.start,o:0};ST.F={c:B.start,o:0}}else if(ST.F.c<B.start)ST.F={c:B.start,o:0};
  L=await DB.get('lore',id);
- if(!L){busy('Finding characters and places…');await sleep(0);L={format:'lorebook',version:1,source:'auto',book:{title:B.title,author:B.author,chapters:B.chapters.length},entities:detect(B.chapters.map(c=>c.text))};await saveLore()}
- ST={...emptyState(),...(await DB.get('state',id)||{})};const relevel=ST.relevel;delete ST.relevel;
+ if(!L){busy('Finding characters and places…');await sleep(0);L={format:'lorebook',version:1,source:'auto',book:{title:B.title,author:B.author,chapters:B.chapters.length},entities:detect(B.chapters.slice(B.start).map(c=>c.text))};await saveLore()}
  PORT=new Map;const ks=(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|'));for(const k of ks)PORT.set(k,await DB.get('portraits',k));
  buildIndex();if(relevel){ST.lvl={};checkLevels(true,true)}
  $('#library').hidden=true;$('#reader').hidden=false;busy(false);
@@ -410,6 +424,13 @@ async function openBook(id){
  }catch(e){busy(false);console.error(e);toast('Could not open the book',esc(e.message||e))}
 }
 
+/* where the story starts: EPUB landmarks first, then skip cover/title/contents-like sections */
+function storyStart(chs,startPath,navPath){
+ if(startPath){const i=chs.findIndex(c=>c.path===startPath);if(i>=0)return i}
+ const FRONT=/^(cover|title|title page|half[- ]title|contents|table of contents|toc|copyright|dedication|epigraph|acknowledg|also by|other books|praise|about the book|maps?|front ?matter|imprint|cast of characters|dramatis personae)\b/i;
+ const lim=Math.min(chs.length,Math.max(6,Math.ceil(chs.length*.4)));
+ for(let i=0;i<lim;i++){const c=chs[i],links=(c.clean.match(/data-link=/g)||[]).length;if(c.path===navPath||links>=4||c.len<500||FRONT.test(c.title)||FRONT.test(c.head||''))continue;return i}
+ return 0}
 /* mention index: where every known name appears */
 function buildIndex(){
  const ents=new Map;for(const e of L.entities)if(!e.hidden)ents.set(e.id,e);
@@ -418,10 +439,11 @@ function buildIndex(){
  const amap=new Map(alias);const reSrc=alias.map(([a])=>a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/'/g,"['’]")).join('|');
  const re=reSrc?new RegExp(`(?<![\\p{L}\\p{N}_])(${reSrc})(?![\\p{L}\\p{N}_])`,'gu'):null;
  const byCh=[],pos=new Map;for(const id of ents.keys())pos.set(id,[]);
- B.chapters.forEach((c,ci)=>{const arr=[];if(re)for(const m of c.text.matchAll(re)){const id=amap.get(m[1])||amap.get(m[1].replace(/’/g,"'"));if(!id)continue;arr.push({e:id,o:m.index,l:m[1].length,a:m[1]});pos.get(id).push(B.base[ci]+m.index)}byCh.push(arr)});
+ B.chapters.forEach((c,ci)=>{const arr=[];if(re&&ci>=B.start)for(const m of c.text.matchAll(re)){const id=amap.get(m[1])||amap.get(m[1].replace(/’/g,"'"));if(!id)continue;arr.push({e:id,o:m.index,l:m[1].length,a:m[1]});pos.get(id).push(B.base[ci]+m.index)}byCh.push(arr)});
  const rar=new Map;for(const t of TYPES){const list=[...ents.values()].filter(e=>e.type===t).sort((a,b)=>pos.get(b.id).length-pos.get(a.id).length);list.forEach((e,i)=>{const q=i/Math.max(1,list.length);rar.set(e.id,e.rarity||(q<.04||i===0?'legendary':q<.12?'epic':q<.28?'rare':q<.5?'uncommon':'common'))})}
  IDX={ents,byCh,pos,rar};
 }
+const pctRead=()=>{const b0=B.base[B.start]||0,t=B.total-b0;return t>0?Math.max(0,Math.min(100,Math.round((Fnum()-b0)/t*100))):0};
 const Fnum=()=>B.base[ST.F.c]+Math.min(ST.F.o,B.chapters[ST.F.c].len);
 const chDone=(c,F=ST.F)=>F.c>c||(F.c===c&&F.o>=B.chapters[c].len);
 function countTo(id,P){const a=IDX.pos.get(id)||[];let lo=0,hi=a.length;while(lo<hi){const m=lo+hi>>1;if(a[m]<P)lo=m+1;else hi=m}return lo}
@@ -435,22 +457,48 @@ function level(id){return lvlOf(seenCount(id))}
 /* ---------- reading view ---------- */
 const BLOCK='p,h1,h2,h3,h4,h5,h6,li,blockquote,pre,dt,dd,figcaption,td,th,img,svg,hr,tr';
 async function resURL(path){if(B.res.has(path))return B.res.get(path);if(!B.zip)return'';const d=await B.zip.get(path);const u=d?URL.createObjectURL(new Blob([d],{type:MIME[path.split('.').pop().toLowerCase()]||'application/octet-stream'})):'';B.res.set(path,u);return u}
-function render(c,o=0){
+const paged=()=>S.layout!=='scroll';
+function render(c,o=0,atEnd){
  c=Math.max(0,Math.min(B.chapters.length-1,c));const ch=B.chapters[c],el=$('#content');
- el.innerHTML=ch.clean;closePop();
- el.querySelectorAll('[data-res]').forEach(async n=>{const u=await resURL(n.dataset.res);if(n.localName==='image')n.setAttribute('href',u);else n.src=u});
+ el.innerHTML=ch.clean;closePop();el.scrollLeft=0;
+ el.querySelectorAll('[data-res]').forEach(async n=>{const u=await resURL(n.dataset.res);n.addEventListener('load',relayoutSoon);if(n.localName==='image')n.setAttribute('href',u);else n.src=u});
  wrapNames(el,c);
  // blocks with text offsets, for progress tracking
  const blocks=[];let off=0;const w=document.createTreeWalker(el,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);let n;
  while(n=w.nextNode()){if(n.nodeType===3)off+=n.data.length;else if(n.matches(BLOCK)){blocks.push({el:n,end:off+n.textContent.length,start:off})}}
- CUR={c,blocks,read:0};
+ CUR={c,blocks,read:0,page:0,pages:1,W:1};
  $('#rTitle').innerHTML=`<b>${esc(B.title)}</b> · ${esc(ch.title)}`;
  $('#prevCh').disabled=c===0;$('#nextCh').textContent=c===B.chapters.length-1?'Finish book':'Next chapter →';
- const pg=$('#page');pg.scrollTop=0;
- if(o>0){const b=blocks.find(b=>b.end>=o);if(b)requestAnimationFrame(()=>{pg.scrollTop=b.el.getBoundingClientRect().top-pg.getBoundingClientRect().top+pg.scrollTop-20;track()})}
- ST.cur={c,o};saveState();
- requestAnimationFrame(track);
+ ST.cur={c,o};
+ layout();
+ if(paged())showPage(atEnd?CUR.pages-1:pageOf(o));
+ else{const pg=$('#page');pg.scrollTop=0;const b=o>0&&blocks.find(b=>b.end>=o);if(b)pg.scrollTop=b.el.getBoundingClientRect().top-pg.getBoundingClientRect().top-20;requestAnimationFrame(track)}
+ saveState();
 }
+function layout(){const pg=$('#page'),ct=$('#content');pg.classList.toggle('paged',paged());
+ if(!paged()){ct.style.height=ct.style.columnWidth=ct.style.columnGap='';return}
+ ct.style.height=pg.clientHeight+'px';const rm=S.margin;ct.style.columnGap=2*rm+'px';ct.style.columnWidth=Math.max(80,ct.clientWidth-2*rm)+'px';ct.style.setProperty('--ph',pg.clientHeight+'px');
+ CUR.W=ct.clientWidth;CUR.pages=Math.max(1,Math.ceil((ct.scrollWidth-4)/CUR.W))}
+function rectsOf(el){return[...el.getClientRects()].filter(r=>r.width||r.height)}
+function readUpTo(x){let read=0;for(const b of CUR.blocks){const rs=rectsOf(b.el);if(!rs.length)continue;const vis=rs.filter(r=>r.left<x);if(!vis.length)break;
+ if(vis.length===rs.length)read=Math.max(read,b.end);else{const h=rs.reduce((t,r)=>t+r.height,0)||1;read=Math.max(read,b.start+Math.floor((b.end-b.start)*vis.reduce((t,r)=>t+r.height,0)/h))}}return read}
+function pageOf(o){if(!paged()||o<=0)return 0;const b=CUR.blocks.find(b=>b.start<=o&&b.end>o)||[...CUR.blocks].reverse().find(b=>b.start<=o);if(!b)return 0;
+ const rs=rectsOf(b.el);if(!rs.length)return 0;const h=rs.reduce((t,r)=>t+r.height,0),f=(o-b.start)/Math.max(1,b.end-b.start)*h;let acc=0,r=rs[0];for(const x of rs){r=x;acc+=x.height;if(acc>f)break}
+ const ct=$('#content');return Math.max(0,Math.min(CUR.pages-1,Math.floor((r.left-ct.getBoundingClientRect().left+ct.scrollLeft)/CUR.W)))}
+function showPage(p){const ct=$('#content');CUR.page=Math.max(0,Math.min(CUR.pages-1,p));ct.scrollLeft=CUR.page*CUR.W;closePop();track()}
+let relT;function relayoutSoon(){clearTimeout(relT);relT=setTimeout(()=>{if(!CUR||$('#reader').hidden)return;const o=ST.cur.o;layout();if(paged())showPage(pageOf(o));else track()},150)}
+document.fonts?.addEventListener?.('loadingdone',relayoutSoon);
+function locked(c){return c>=B.start&&(c>ST.F.c+1||(c===ST.F.c+1&&!chDone(ST.F.c)))}
+function goChapter(c,atEnd){if(c<0)return;if(c>=B.chapters.length){track();toast('You finished the book','Open the codex to see your collection');return}
+ if(locked(c))return confirmSkip(c);render(c,0,atEnd)}
+function confirmSkip(c){modal(`<h3 style="font:600 22px Literata,serif">Skip ahead?</h3><p style="margin:0">Jump to <b>${esc(B.chapters[c].title)}</b>. Everything before it will count as read, so characters, places and lore from the skipped chapters will unlock.</p><p class="muted" style="margin:0;font-size:14px">Handy if you've already read the start elsewhere. It can only be undone by resetting progress.</p><div class="row"><button class="pri" id="skY">Skip ahead</button><button data-x>Cancel</button></div>`);
+ $('#skY').onclick=()=>{$('#modal').hidden=true;$('#panel').hidden=true;panelStack=[];advance({c,o:0});render(c,0)}}
+function nextPage(){if(paged()&&CUR.page<CUR.pages-1)showPage(CUR.page+1);else{track();goChapter(CUR.c+1)}}
+function prevPage(){if(paged()&&CUR.page>0)showPage(CUR.page-1);else if(CUR.c>0)goChapter(CUR.c-1,true)}
+function updateFoot(){const pct=pctRead();$('#prog i').style.width=pct+'%';
+ const behind=CUR.c<ST.F.c&&ST.F.c>=B.start;
+ $('#pfL').innerHTML=behind?'<button id="retBtn">Back to your place →</button>':esc(B.chapters[CUR.c].title);
+ $('#pfC').textContent=paged()?`${CUR.page+1} / ${CUR.pages}`:'';$('#pfR').textContent=pct+'% read'}
 function wrapNames(el,c){
  if(!S.clickable&&S.hl==='none')return;
  const ms=IDX.byCh[c].filter(m=>{const e=IDX.ents.get(m.e);return e&&S.clickTypes[e.type]!==false});
@@ -464,24 +512,23 @@ function wrapNames(el,c){
   mid.replaceWith(sp);sp.appendChild(mid)}}
 }
 let trackT=0;function track(){
- if(!CUR)return;const pg=$('#page'),bottom=pg.getBoundingClientRect().bottom;let read=0;
- for(const b of CUR.blocks){const r=b.el.getBoundingClientRect();if(r.bottom<=bottom+2)read=Math.max(read,b.end);else if(r.top>bottom)break}
- const ch=B.chapters[CUR.c];if(pg.scrollTop+pg.clientHeight>=pg.scrollHeight-4)read=ch.len;
- CUR.read=read;ST.cur={c:CUR.c,o:read>0?Math.max(0,(CUR.blocks.find(b=>b.el.getBoundingClientRect().bottom>pg.getBoundingClientRect().top)||{start:0}).start):0};
- const ahead=CUR.c>ST.F.c+1||(CUR.c===ST.F.c+1&&!chDone(ST.F.c));
- $('#peek').hidden=!ahead;
- if(!ahead){const F={c:CUR.c,o:read};if(CUR.c>ST.F.c||(CUR.c===ST.F.c&&read>ST.F.o))advance(F)}
- $('#prog i').style.width=(B.total?Fnum()/B.total*100:0)+'%';saveState();
+ if(!CUR)return;const ch=B.chapters[CUR.c];let read=0,startO=0;
+ if(paged()){const cr=$('#content').getBoundingClientRect();read=CUR.page>=CUR.pages-1?ch.len:readUpTo(cr.left+CUR.W-1);startO=CUR.page?readUpTo(cr.left):0}
+ else{const pg=$('#page'),pr=pg.getBoundingClientRect();for(const b of CUR.blocks){const r=b.el.getBoundingClientRect();if(r.bottom<=pr.bottom+2)read=Math.max(read,b.end);else if(r.top>pr.bottom)break}
+  if(pg.scrollTop+pg.clientHeight>=pg.scrollHeight-4)read=ch.len;startO=(CUR.blocks.find(b=>b.el.getBoundingClientRect().bottom>pr.top)||{start:0}).start}
+ CUR.read=read;ST.cur={c:CUR.c,o:startO};
+ if(CUR.c>=B.start){const F=ST.F;if((CUR.c===F.c&&read>F.o)||(CUR.c===F.c+1&&chDone(F.c)))advance({c:CUR.c,o:read})}
+ updateFoot();saveState();
 }
-$('#page').addEventListener('scroll',()=>{if(S.popCloseScroll&&!$('#pop').hidden&&!$('#pop').classList.contains('side'))closePop();clearTimeout(trackT);trackT=setTimeout(track,120)},{passive:true});
-addEventListener('resize',()=>{clearTimeout(trackT);trackT=setTimeout(track,200)});
+$('#page').addEventListener('scroll',()=>{if(paged())return;if(S.popCloseScroll&&!$('#pop').hidden&&!$('#pop').classList.contains('side'))closePop();clearTimeout(trackT);trackT=setTimeout(track,120)},{passive:true});
+addEventListener('resize',relayoutSoon);
 
 /* progress events: unlocks, level-ups, chapters, achievements */
 function advance(F,silent){
  ST.F=F;const today=new Date();const ds=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');if(!ST.days.includes(ds))ST.days.push(ds);
  if(today.getHours()<4)ST.night=true;
  checkLevels(silent);
- let done=0;for(let c=0;c<B.chapters.length;c++)if(chDone(c))done++;
+ let done=0;for(let c=B.start;c<B.chapters.length;c++)if(chDone(c))done++;
  if(done>ST.chDone){ST.xp+=(done-ST.chDone)*25;ST.chDone=done}
  checkAch(silent);updateXP();saveState();
 }
@@ -504,7 +551,7 @@ const ACH=[
  ['legend','Legend','Get any card to level 5',()=>maxLv()>=5],
  ['ch1','Underway','Finish a chapter',()=>ST.chDone>=1],
  ['ch10','Page turner','Finish 10 chapters',()=>ST.chDone>=10],
- ['half','Halfway there','Read half of the book',()=>Fnum()>=B.total/2],
+ ['half','Halfway there','Read half of the book',()=>pctRead()>=50],
  ['finale','The end','Finish the book',()=>chDone(B.chapters.length-1)],
  ['quote1','Collector','Save a quote',()=>ST.quotes.length>=1],
  ['quote10','Anthologist','Save 10 quotes',()=>ST.quotes.length>=10],
@@ -558,8 +605,15 @@ function openPop(span){
  if(mode==='pop'){const r=span.getBoundingClientRect(),h=pop.offsetHeight,w=pop.offsetWidth;let top=r.bottom+8;if(top+h>innerHeight-8)top=Math.max(8,r.top-h-8);pop.style.top=top+'px';pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px'}else{pop.style.top='';pop.style.left=''}
  pop.querySelector('[data-open]').focus({preventScroll:true});
 }
-$('#content').addEventListener('click',e=>{const s=e.target.closest('.nm');if(s&&S.clickable){e.preventDefault();openPop(s);return}
- const a=e.target.closest('a[data-link]');if(a){e.preventDefault();const[p,h]=a.dataset.link.split('#');const c=B.chapters.findIndex(x=>x.path===p);if(c>=0){render(c);if(h)requestAnimationFrame(()=>document.getElementById('b-'+h)?.scrollIntoView())}}});
+$('#page').addEventListener('click',e=>{const s=e.target.closest('.nm');if(s&&S.clickable){e.preventDefault();openPop(s);return}
+ const a=e.target.closest('a');if(a&&a.dataset.link){e.preventDefault();const[p,h]=a.dataset.link.split('#');const c=B.chapters.findIndex(x=>x.path===p);if(c>=0){if(locked(c))return confirmSkip(c);render(c);if(h)requestAnimationFrame(()=>{const t=document.getElementById('b-'+h);if(!t)return;if(paged()){showPage(Math.floor((t.getBoundingClientRect().left-$('#content').getBoundingClientRect().left+$('#content').scrollLeft)/CUR.W))}else t.scrollIntoView()})}return}
+ if(a||e.target.closest('button')||!paged())return;
+ if(!$('#pop').hidden){closePop();return}
+ const sel=getSelection();if(sel&&!sel.isCollapsed&&sel.toString().trim())return;
+ const r=$('#page').getBoundingClientRect();if(e.clientX<r.left+r.width/2)prevPage();else nextPage()});
+let tx=null;$('#page').addEventListener('touchstart',e=>{const t=e.touches[0];tx={x:t.clientX,y:t.clientY}},{passive:true});
+$('#page').addEventListener('touchend',e=>{if(!tx||!paged())return;const t=e.changedTouches[0],dx=t.clientX-tx.x,dy=t.clientY-tx.y;tx=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){e.preventDefault();dx<0?nextPage():prevPage()}});
+$('#pfoot').addEventListener('click',e=>{if(e.target.id==='retBtn')render(ST.F.c,ST.F.o)});
 $('#content').addEventListener('keydown',e=>{const s=e.target.closest('.nm');if(s&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPop(s)}});
 let hovT;$('#content').addEventListener('mouseover',e=>{if(!S.hover||!S.clickable||matchMedia('(hover: none)').matches)return;const s=e.target.closest('.nm');clearTimeout(hovT);if(s&&s!==popEl)hovT=setTimeout(()=>openPop(s),350)});
 $('#pop').addEventListener('click',e=>{if(e.target.id==='popX')closePop();const o=e.target.closest('[data-open]');if(o){closePop();openCodex(o.dataset.open)}});
@@ -576,7 +630,8 @@ $('#pClose').onclick=()=>{if($('#reader').hidden){$('#panel').hidden=true;render
 $('#pBack').onclick=()=>{panelStack.pop();const f=panelStack.pop();f?f():closePanel()};
 addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden)$('#modal').hidden=true;else if(!$('#pop').hidden)closePop();else if(!$('#panel').hidden)$('#pClose').click()}
  if($('#reader').hidden||!$('#panel').hidden||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName))return;
- if(e.key==='n')$('#nextCh').click();if(e.key==='p')$('#prevCh').click();if(e.key==='c')openCodex()});
+ if(e.key==='n')goChapter(CUR.c+1);if(e.key==='p')goChapter(CUR.c-1);if(e.key==='c')openCodex();
+ if(paged()){if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();nextPage()}if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();prevPage()}}});
 
 /* codex */
 let cTab='character',cSort='seen',cQ='';
@@ -650,9 +705,20 @@ function editEntity(id){
 }
 
 /* contents */
+const LOCK='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-label="Locked"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
 function openToc(){panelStack=[];const F=ST.F;
- panel('Contents',`<div class="stat"><div><b>${Math.round(Fnum()/Math.max(1,B.total)*100)}%</b>read</div><div><b>${ST.chDone}/${B.chapters.length}</b>sections finished</div></div><div class="toc">${B.chapters.map((c,i)=>`<a href="#" data-c="${i}" class="${i===CUR.c?'cur':''} ${!chDone(i)&&i>F.c?'unread':''}"><span>${esc(c.title)}</span><span class="muted">${chDone(i)?'✓':i===F.c?Math.round(F.o/Math.max(1,c.len)*100)+'%':''}</span></a>`).join('')}</div>`);
- $('#pBody').onclick=e=>{const a=e.target.closest('[data-c]');if(a){e.preventDefault();$('#panel').hidden=true;render(+a.dataset.c)}}}
+ const rows=B.chapters.map((c,i)=>{const front=i<B.start,lk=locked(i);const st=front?'Front matter':lk?LOCK:chDone(i)?'✓':i===F.c?Math.round(F.o/Math.max(1,c.len)*100)+'%':'';
+  return`<a href="#" data-c="${i}" class="${i===CUR.c?'cur':''} ${lk||front?'unread':''}"><span>${esc(c.title)}</span><span>${st}</span></a>`}).join('');
+ panel('Contents',`<div class="stat"><div><b>${pctRead()}%</b>read</div><div><b>${ST.chDone}/${B.chapters.length-B.start}</b>chapters finished</div></div>
+ <button class="pri" id="contBtn">Continue reading · ${esc(B.chapters[F.c].title)}</button>
+ <div class="toc" style="margin-top:12px">${rows}</div>
+ <p class="muted" style="font-size:14px;margin-top:16px">Locked chapters can be opened, but skipping marks everything before them as read.</p>
+ <label class="f" style="display:grid;gap:6px;margin-top:18px;font-size:14px"><span><b>Story starts at</b><br><span class="muted">Sections before this (cover, contents, copyright…) never unlock anything.${B.autoStart===B.start?' Detected automatically.':''}</span></span>
+ <select id="startSel" style="max-width:420px">${B.chapters.map((c,i)=>`<option value="${i}" ${i===B.start?'selected':''}>${i+1}. ${esc(c.title)}</option>`).join('')}</select></label>`);
+ $('#pBody').onclick=e=>{const a=e.target.closest('[data-c]');if(a){e.preventDefault();const c=+a.dataset.c;if(locked(c))return confirmSkip(c);$('#panel').hidden=true;render(c)}
+  if(e.target.id==='contBtn'){$('#panel').hidden=true;render(F.c,F.o)}};
+ $('#startSel').onchange=e=>{ST.start=+e.target.value;B.start=ST.start;if(ST.F.c<B.start)ST.F={c:B.start,o:0};buildIndex();ST.lvl={};checkLevels(true,true);saveState();openToc()};
+}
 
 /* settings */
 function seg(key,opts){return`<div class="seg" data-key="${key}">${opts.map(([v,l])=>`<button data-v="${esc(String(v))}" class="${String(S[key])===String(v)?'on':''}">${l}</button>`).join('')}</div>`}
@@ -664,6 +730,7 @@ function openSettings(){
  panel('Settings',`<div class="set">
  <div class="preview content" style="padding:16px;margin:0;max-width:none">The lighthouse keeper looked at <span class="nm" data-t="character">Mira</span> and pointed toward <span class="nm" data-t="place">Hollowmoor</span>, where the <span class="nm" data-t="term">starglass</span> still burned.</div>
  <h3>Text</h3>
+ ${F('Layout',seg('layout',[['pages','Pages'],['scroll','Scroll']]),'Pages: tap the right half for next, left half for previous')}
  ${F('Font',`<select data-key="font">${Object.keys(FONTS).map(f=>`<option ${S.font===f?'selected':''}>${f}</option>`).join('')}</select>`,'Atkinson Hyperlegible is designed for low vision')}
  ${F('Text size',rng('size',13,32,1,'px'))}${F('Line spacing',rng('lh',1.2,2.2,.05,''))}${F('Paragraph spacing',rng('para',0,2,.1,'em'))}
  ${F('Text width',rng('width',420,1000,20,'px'))}${F('Side margins',rng('margin',8,60,2,'px'))}
@@ -701,7 +768,7 @@ function openSettings(){
  body.onclick=e=>{const b=e.target.closest('[data-v]');if(b){const k=b.parentElement.dataset.key;let v=b.dataset.v;if(v==='true'||v==='false')v=v==='true';S[k]=v;commit(true)}
   const s=e.target.closest('[data-c]');if(s&&s.closest('[data-acc]')){S.acc=s.dataset.c;commit(true)}
   if(e.target.id==='expL')exportJSON('lore');if(e.target.id==='expB')exportJSON('backup');if(e.target.id==='impL'){importTarget=B.id;$('#loreIn').click()}
-  if(e.target.id==='reDet')confirmBox('Re-detect names? Your edits and any AI profiles will be replaced by a fresh automatic scan.',async()=>{L.entities=detect(B.chapters.map(c=>c.text));L.source='auto';await saveLore();buildIndex();checkLevels(true);saveState();toast('Names re-detected',L.entities.length+' entries')});
+  if(e.target.id==='reDet')confirmBox('Re-detect names? Your edits and any AI profiles will be replaced by a fresh automatic scan.',async()=>{L.entities=detect(B.chapters.slice(B.start).map(c=>c.text));L.source='auto';await saveLore();buildIndex();checkLevels(true);saveState();toast('Names re-detected',L.entities.length+' entries')});
   if(e.target.id==='resP')confirmBox('Reset reading progress, XP, achievements and quotes for this book?',()=>{const keepNotes=ST.notes;ST={...emptyState(),notes:keepNotes};saveState();updateXP();closePanel();render(0)})};
  body.oninput=e=>{const k=e.target.dataset.key;if(k){S[k]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;if(e.target.type==='range')e.target.nextElementSibling.textContent=e.target.value+(e.target.nextElementSibling.textContent.replace(/[\d.\-]+/,''));commit(e.target.type==='checkbox')}
   const ct=e.target.dataset.ct;if(ct){S.clickTypes[ct]=e.target.checked;commit(false)}};
@@ -736,9 +803,8 @@ $('#quoteBtn').addEventListener('pointerdown',e=>e.preventDefault());
 $('#quoteBtn').onclick=()=>{const s=getSelection();const t=s.toString().trim().replace(/\s+/g,' ');if(!t)return;ST.quotes.push({text:t.slice(0,1200),c:CUR.c,o:ST.cur.o,at:Date.now()});ST.xp+=5;checkAch();updateXP();saveState();s.removeAllRanges();$('#quoteBtn').hidden=true;toast('Quote saved','+5 XP')};
 
 /* reader buttons */
-$('#nextCh').onclick=()=>{if(CUR.c<B.chapters.length-1){track();render(CUR.c+1)}else{track();toast('You finished the book','Open the codex to see your collection');openCodex()}};
-$('#prevCh').onclick=()=>render(CUR.c-1);
-$('#markRead').onclick=()=>{advance({c:CUR.c,o:CUR.read});$('#peek').hidden=true;render(CUR.c,ST.cur.o)};
+$('#nextCh').onclick=()=>{track();goChapter(CUR.c+1)};
+$('#prevCh').onclick=()=>goChapter(CUR.c-1);
 $('#codexBtn').onclick=()=>{panelStack=[];openCodex()};$('#tocBtn').onclick=openToc;$('#setBtn').onclick=()=>{panelStack=[];openSettings()};
 $('#backBtn').onclick=()=>{track();saveState();DB.put('state',B.id,ST);for(const u of B.res.values())u&&URL.revokeObjectURL(u);$('#reader').hidden=true;$('#library').hidden=false;closePop();B=null;CUR=null;renderLib()};
 
