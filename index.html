@@ -50,6 +50,9 @@ h1,h2,h3{line-height:1.1;margin:0}
 .book .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .book .acts button{padding:6px 10px;min-height:38px;font-size:14px}
 @media(max-width:720px){.lib-head{grid-template-columns:1fr}.fan{height:200px}}
+.ver{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:40px;padding-top:14px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.ver button{min-height:34px;padding:4px 12px;font-size:13px}
+.ver .new{color:var(--acc);font-weight:600}
 </style>
 <main id="library">
   <div class="lib-head">
@@ -69,6 +72,7 @@ h1,h2,h3{line-height:1.1;margin:0}
   </div>
   <div class="books" id="books"></div>
   <p class="muted" id="libEmpty" hidden>No books yet. Add an EPUB or open the sample to see how it works.</p>
+  <div class="ver" id="ver"><span id="verTxt"></span><button id="verBtn">Check for updates</button><span id="verMsg" aria-live="polite"></span></div>
 </main>
 
 <style>
@@ -728,7 +732,7 @@ const F=(label,ctrl,sub)=>`<label class="f"><span>${label}${sub?`<small>${sub}</
 function openSettings(){
  const sw=['#d6334a','#e8590c','#e8a317','#2f9e44','#0c8599','#1c7ed6','#5f3dc4','#c2255c','#495057'];
  panel('Settings',`<div class="set">
- <div class="preview content" style="padding:16px;margin:0;max-width:none">The lighthouse keeper looked at <span class="nm" data-t="character">Mira</span> and pointed toward <span class="nm" data-t="place">Hollowmoor</span>, where the <span class="nm" data-t="term">starglass</span> still burned.</div>
+ <div class="preview content" style="padding:16px;margin:0;max-width:none"><span class="nm" data-t="character">Kaladin</span> watched the highstorm roll in over the <span class="nm" data-t="place">Shattered Plains</span>, and every sphere in camp began to glow with <span class="nm" data-t="term">Stormlight</span>.</div>
  <h3>Text</h3>
  ${F('Layout',seg('layout',[['pages','Pages'],['scroll','Scroll']]),'Pages: tap the right half for next, left half for previous')}
  ${F('Font',`<select data-key="font">${Object.keys(FONTS).map(f=>`<option ${S.font===f?'selected':''}>${f}</option>`).join('')}</select>`,'Atkinson Hyperlegible is designed for low vision')}
@@ -828,8 +832,19 @@ const dz=$('#drop');['dragenter','dragover'].forEach(t=>addEventListener(t,e=>{i
 addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();const f=[...e.dataTransfer.files].find(f=>/\.epub$/i.test(f.name));if(f)addEpub(f)});
 
 /* decorative card fan on the library header */
-(()=>{const demo=[['Mira Vale','character','legendary',5],['Hollowmoor','place','epic',3],['Starglass','term','rare',2]];IDX={ents:new Map(demo.map(([n,t])=>[n,{name:n,type:t}]))};
+(()=>{const demo=[['Kaladin','character','legendary',5],['Shattered Plains','place','epic',3],['Stormlight','term','rare',2]];IDX={ents:new Map(demo.map(([n,t])=>[n,{name:n,type:t}]))};
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
+
+/* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
+const APP_VERSION='1.2.0',APP_DATE='2026-12-13';
+$('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
+const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
+async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
+ try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const v=await r.json();
+  if(newer(String(v.version),APP_VERSION)){m.className='new';m.innerHTML=`Version ${esc(v.version)} is available. <button id="verReload">Reload</button>`;$('#verReload').onclick=()=>location.reload()}
+  else{m.className='';m.textContent=manual?'You have the latest version.':''}}
+ catch(e){m.className='';m.textContent=manual?'Could not check here — the check works on the hosted site.':''}}
+$('#verBtn').onclick=()=>checkVersion(true);checkVersion(false);
 
 applyS();renderLib();
 }
