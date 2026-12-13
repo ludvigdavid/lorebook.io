@@ -19,6 +19,13 @@ Spoiler rules:
 - Profiles are tied to chapters ("known after chapter 7") and only appear once you've finished that chapter.
 - Rarity and the "undiscovered" count can hint at who matters, so both can be turned off in Settings.
 
+## Reading tools
+
+- **Highlight:** select text, then pick one of four colours. Tap a highlight to change its colour or remove it.
+- **Save quote / Copy / Look up:** in the same toolbar. Look up shows an English dictionary entry, with a Wikipedia summary one tap away (it can spoil fictional names, so it's never shown automatically).
+- **Bookmarks:** the bookmark button in the top bar. Bookmarks, highlights and quotes are listed in the Codex, and bookmarks also at the top of Contents.
+- **Turning pages:** tap blank space at the sides, use the ‹ › buttons under the page, swipe on a phone, or use the arrow keys. Tapping text never turns the page.
+
 ## Adding AI profiles (free, local)
 
 1. Install [Ollama](https://ollama.com) and pull a model, e.g. `ollama pull qwen2.5:7b` (llama3.1:8b also works).
@@ -30,6 +37,8 @@ python lore.py "My Book.epub" --entities my-book.lore.json --ollama qwen2.5:7b
 ```
 
    Without `--entities` it detects names itself (with spaCy if installed, otherwise the same method as the app).
+
+   Add `--cleanup` to let the model fix the name list first: it scans each chapter for names and lore terms (lowercase ones like *highstorm* too), hides things that aren't names, corrects types (character / place / group / lore) and merges obvious duplicates such as a first name and a full name. It only merges what is clear from the names themselves, never secret identities. Use `--cleanup --no-profiles` to only clean the list.
 4. In the app: Library → *Import lore* on that book.
 
 Long books take a while on a home PC. The script saves its progress after every chapter, so you can stop it and run the same command again to continue. Use `--max-chapters 3` to test first.

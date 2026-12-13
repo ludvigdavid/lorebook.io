@@ -116,21 +116,33 @@ body:not(.typecol) .nm{--nc:var(--acc)}
 .hl-tint .nm:not(.first),.hlf-tint .nm.first{background:color-mix(in srgb,var(--nc) 16%,transparent)!important;padding:0 .1em}
 .hlf-badge .nm.first{background:color-mix(in srgb,var(--nc) 18%,transparent)!important;color:var(--nc)!important;font-weight:700;padding:.02em .35em;border-radius:.4em;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--nc) 45%,transparent)}
 .nm.plain{text-decoration:none!important;background:none!important;color:inherit!important;font-weight:inherit!important;cursor:auto}
-#quoteBtn{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:30;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#selbar{position:fixed;left:50%;bottom:58px;transform:translateX(-50%);z-index:35;display:flex;gap:6px;align-items:center;padding:6px 8px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.25);max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center;font-family:var(--ui)}
+#selbar button{min-height:40px;padding:6px 10px;font-size:14px}
+.hc{width:30px!important;height:30px;min-height:30px!important;padding:0!important;border-radius:50%;border:2px solid var(--bg)!important;box-shadow:0 0 0 1px var(--line)}
+:root{--h-yellow:rgba(250,204,21,.42);--h-green:rgba(74,222,128,.38);--h-blue:rgba(96,165,250,.38);--h-pink:rgba(244,114,182,.38)}
+mark.uh{color:inherit!important;border-radius:2px;padding:0;cursor:pointer}
+.content mark.uh.c-yellow{background:var(--h-yellow)!important}.content mark.uh.c-green{background:var(--h-green)!important}.content mark.uh.c-blue{background:var(--h-blue)!important}.content mark.uh.c-pink{background:var(--h-pink)!important}
+.sw-yellow{background:#facc15!important}.sw-green{background:#4ade80!important}.sw-blue{background:#60a5fa!important}.sw-pink{background:#f472b6!important}
+#bmBtn svg{display:block}#bmBtn.on{color:var(--acc)}#bmBtn.on svg{fill:currentColor}
+#pfC{display:flex;align-items:center;gap:6px}#pfC button{min-height:30px;width:34px;padding:0;font-size:18px;line-height:1}
+.lk h4{font:600 13px var(--ui);color:var(--muted);margin:14px 0 4px}.lk ol{margin:0;padding-left:20px}.lk li{margin:3px 0;font-size:15px}
+.lk .ex{color:var(--muted);font-style:italic}
+@media(max-width:600px){#backBtn .lbl{display:none}}
 </style>
 <section id="reader" hidden>
   <div class="top">
-    <button class="ghost" id="backBtn" aria-label="Back to library">← Library</button>
+    <button class="ghost" id="backBtn" aria-label="Back to library">←<span class="lbl"> Library</span></button>
     <div class="ttl" id="rTitle"></div>
     <div class="xp" id="xpChip" title="Reader level and XP"><span class="ring" id="xpRing" style="--p:0"><i></i></span><span id="xpTxt">Lv 1</span></div>
     <button id="tocBtn" aria-label="Contents">Contents</button>
     <button id="codexBtn" class="pri" aria-label="Codex">Codex</button>
     <button id="setBtn" aria-label="Settings">Aa</button>
+    <button id="bmBtn" aria-label="Bookmark this page" title="Bookmark this page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
   </div>
   <div id="prog"><i></i></div>
   <div id="page"><article class="content" id="content"></article><div class="chfoot"><button id="prevCh">← Previous</button><button id="nextCh" class="pri">Next chapter →</button></div></div>
   <div id="pfoot"><span id="pfL"></span><span id="pfC"></span><span id="pfR"></span></div>
-  <button id="quoteBtn" class="pri" hidden>Save quote</button>
+  <div id="selbar" hidden role="toolbar" aria-label="Selected text"><button class="hc sw-yellow" data-hc="yellow" aria-label="Highlight yellow"></button><button class="hc sw-green" data-hc="green" aria-label="Highlight green"></button><button class="hc sw-blue" data-hc="blue" aria-label="Highlight blue"></button><button class="hc sw-pink" data-hc="pink" aria-label="Highlight pink"></button><button data-act="quote">Save quote</button><button data-act="look">Look up</button><button data-act="copy">Copy</button></div>
 </section>
 
 <style>
@@ -146,11 +158,12 @@ body:not(.typecol) .nm{--nc:var(--acc)}
 .snip{font-family:Literata,serif;font-size:15px;border-left:3px solid var(--line);padding:2px 0 2px 10px;margin:8px 0;color:var(--muted)}
 .snip b{color:var(--ink)}
 .pop-sum{font-size:15px;margin:10px 0 6px}
-#toasts{position:fixed;bottom:56px;left:50%;transform:translateX(-50%);z-index:60;display:grid;gap:8px;width:min(380px,92vw);pointer-events:none}
+#toasts{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:60;display:grid;gap:8px;width:min(380px,92vw);pointer-events:none}
 @media(max-width:600px){.top .ttl,#xpTxt{display:none}.xp{margin-left:auto}.top button{padding:6px 8px}}
 .toast{background:var(--bg);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.22);display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;font-size:14px;animation:tin .35s ease}
 .toast img{width:40px;height:40px;border-radius:8px;object-fit:cover}
-@keyframes tin{from{transform:translateY(12px);opacity:0}}
+@keyframes tin{from{transform:translateY(-12px);opacity:0}}
+#pop a{color:var(--acc)}
 </style>
 <div id="pop" hidden role="dialog" aria-label="Name details"></div>
 <div id="toasts" aria-live="polite"></div>
@@ -402,7 +415,7 @@ function sampleBook(){return{title:SAMPLE_LORE.book.title,author:SAMPLE_LORE.boo
 
 /* ---------- runtime ---------- */
 let B=null,L=null,ST=null,IDX=null,CUR=null,PORT=new Map;
-const emptyState=()=>({cur:{c:0,o:0},F:{c:0,o:0},xp:0,lvl:{},tapped:{},ach:{},quotes:[],notes:{},days:[],chDone:0,ports:0});
+const emptyState=()=>({cur:{c:0,o:0},F:{c:0,o:0},xp:0,lvl:{},tapped:{},ach:{},quotes:[],notes:{},days:[],chDone:0,ports:0,hl:[],bm:[]});
 let saveT=null;const saveState=()=>{clearTimeout(saveT);saveT=setTimeout(()=>B&&DB.put('state',B.id,ST),400)};
 const saveLore=()=>B&&DB.put('lore',B.id,L);
 function busy(t){$('#busy').hidden=!t;if(t)$('#busyTxt').textContent=t}
@@ -447,20 +460,22 @@ function storyStart(chs,startPath,navPath){
 /* mention index: where every known name appears */
 function buildIndex(){
  const ents=new Map;for(const e of L.entities)if(!e.hidden)ents.set(e.id,e);
- const alias=[];for(const e of ents.values())for(const a of new Set([e.name,...(e.aliases||[])]))if(a&&a.trim().length>1)alias.push([a.trim(),e.id]);
+ const alias=[],seenA=new Set;for(const e of ents.values())for(const a0 of new Set([e.name,...(e.aliases||[])])){const a=(a0||'').trim();if(a.length<2)continue;const vars=[a];if(/^\p{Ll}/u.test(a)){const C=a[0].toUpperCase()+a.slice(1);vars.push(C);if(!/s$/.test(a))vars.push(a+'s',C+'s')}for(const v of vars)if(!seenA.has(v)){seenA.add(v);alias.push([v,e.id])}}
  alias.sort((a,b)=>b[0].length-a[0].length);
  const amap=new Map(alias);const reSrc=alias.map(([a])=>a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/'/g,"['’]")).join('|');
  const re=reSrc?new RegExp(`(?<![\\p{L}\\p{N}_])(${reSrc})(?![\\p{L}\\p{N}_])`,'gu'):null;
- const byCh=[],pos=new Map;for(const id of ents.keys())pos.set(id,[]);
- B.chapters.forEach((c,ci)=>{const arr=[];if(re&&ci>=B.start)for(const m of c.text.matchAll(re)){const id=amap.get(m[1])||amap.get(m[1].replace(/’/g,"'"));if(!id)continue;arr.push({e:id,o:m.index,l:m[1].length,a:m[1]});pos.get(id).push(B.base[ci]+m.index)}byCh.push(arr)});
+ const byCh=[],pos=new Map,posA=new Map;for(const id of ents.keys()){pos.set(id,[]);posA.set(id,[])}
+ B.chapters.forEach((c,ci)=>{const arr=[];if(re&&ci>=B.start)for(const m of c.text.matchAll(re)){const id=amap.get(m[1])||amap.get(m[1].replace(/’/g,"'"));if(!id)continue;arr.push({e:id,o:m.index,l:m[1].length,a:m[1]});pos.get(id).push(B.base[ci]+m.index);posA.get(id).push(m[1])}byCh.push(arr)});
  const rar=new Map;for(const t of TYPES){const list=[...ents.values()].filter(e=>e.type===t).sort((a,b)=>pos.get(b.id).length-pos.get(a.id).length);list.forEach((e,i)=>{const q=i/Math.max(1,list.length);rar.set(e.id,e.rarity||(q<.04||i===0?'legendary':q<.12?'epic':q<.28?'rare':q<.5?'uncommon':'common'))})}
- IDX={ents,byCh,pos,rar};
+ IDX={ents,byCh,pos,posA,rar};
 }
 const pctRead=()=>{const b0=B.base[B.start]||0,t=B.total-b0;return t>0?Math.max(0,Math.min(100,Math.round((Fnum()-b0)/t*100))):0};
 const Fnum=()=>B.base[ST.F.c]+Math.min(ST.F.o,B.chapters[ST.F.c].len);
 const chDone=(c,F=ST.F)=>F.c>c||(F.c===c&&F.o>=B.chapters[c].len);
 function countTo(id,P){const a=IDX.pos.get(id)||[];let lo=0,hi=a.length;while(lo<hi){const m=lo+hi>>1;if(a[m]<P)lo=m+1;else hi=m}return lo}
 const lvlOf=n=>LEVELS.filter(x=>n>=x).length;
+/* the name to show: the entry's main name once the reader has met it, otherwise the first name they met (avoids revealing later names) */
+function nm(id){const e=IDX.ents.get(id);if(!e)return'';const a=IDX.posA.get(id)||[],p=IDX.pos.get(id)||[];if(!a.includes(e.name))return e.name;const P=Fnum();let first='';for(let i=0;i<p.length&&p[i]<=P;i++){if(a[i]===e.name)return e.name;if(!first)first=a[i]}return first||e.name}
 function knowP(){if(S.knowledge==='current'&&CUR)return B.base[CUR.c]+CUR.read;return Fnum()}
 function knowF(){if(S.knowledge==='current'&&CUR)return{c:CUR.c,o:CUR.read};return ST.F}
 function seenCount(id){return Math.max(countTo(id,Fnum()+1),ST.tapped[id]?1:0)}
@@ -475,7 +490,7 @@ function render(c,o=0,atEnd){
  c=Math.max(0,Math.min(B.chapters.length-1,c));const ch=B.chapters[c],el=$('#content');
  el.innerHTML=ch.clean;closePop();el.scrollLeft=0;
  el.querySelectorAll('[data-res]').forEach(async n=>{const u=await resURL(n.dataset.res);n.addEventListener('load',relayoutSoon);if(n.localName==='image')n.setAttribute('href',u);else n.src=u});
- wrapNames(el,c);
+ wrapNames(el,c);paintHL(el,c);
  // blocks with text offsets, for progress tracking
  const blocks=[];let off=0;const w=document.createTreeWalker(el,NodeFilter.SHOW_ELEMENT|NodeFilter.SHOW_TEXT);let n;
  while(n=w.nextNode()){if(n.nodeType===3)off+=n.data.length;else if(n.matches(BLOCK)){blocks.push({el:n,end:off+n.textContent.length,start:off})}}
@@ -511,7 +526,9 @@ function prevPage(){if(paged()&&CUR.page>0)showPage(CUR.page-1);else if(CUR.c>0)
 function updateFoot(){const pct=pctRead();$('#prog i').style.width=pct+'%';
  const behind=CUR.c<ST.F.c&&ST.F.c>=B.start;
  $('#pfL').innerHTML=behind?'<button id="retBtn">Back to your place →</button>':esc(B.chapters[CUR.c].title);
- $('#pfC').textContent=paged()?`${CUR.page+1} / ${CUR.pages}`:'';$('#pfR').textContent=pct+'% read'}
+ $('#pfC').innerHTML=paged()?`<button id="pPrev" aria-label="Previous page">‹</button><span>${CUR.page+1} / ${CUR.pages}</span><button id="pNext" aria-label="Next page">›</button>`:'';bmState();$('#pfR').textContent=pct+'% read'}
+function markRange(el,s,e,make){let off=0;for(const t of textNodes(el)){const a=off,b=off+t.data.length;off=b;if(b<=s||!t.data.length)continue;if(a>=e)break;const from=Math.max(s,a)-a,to=Math.min(e,b)-a;if(to<=from||!t.data.slice(from,to).trim())continue;let n=t;if(from>0)n=n.splitText(from);if(to-from<n.data.length)n.splitText(to-from);const m=make();n.replaceWith(m);m.appendChild(n)}}
+function paintHL(el,c){for(const h of (ST.hl||[]).filter(h=>h.c===c))markRange(el,h.s,h.e,()=>{const m=document.createElement('mark');m.className='uh c-'+h.color;m.dataset.h=h.id;return m})}
 function wrapNames(el,c){
  if(!S.clickable&&S.hl==='none'&&S.hlFirst==='none')return;
  const ms=IDX.byCh[c].filter(m=>{const e=IDX.ents.get(m.e);return e&&S.clickTypes[e.type]!==false});
@@ -548,9 +565,9 @@ function checkLevels(silent,noXP){
  const ups=[];for(const id of IDX.ents.keys()){const lv=level(id),was=ST.lvl[id]||0;if(lv>was){ST.lvl[id]=lv;if(!noXP)ST.xp+=was===0?10:5*lv;ups.push([id,lv,was])}}
  if(silent||!S.game)return;
  const unl=ups.filter(u=>u[2]===0),lvu=ups.filter(u=>u[2]>0);
- const names=a=>a.slice(0,4).map(([id])=>esc(IDX.ents.get(id).name)).join(', ')+(a.length>4?` and ${a.length-4} more`:'');
- if(S.toastUnlock&&unl.length){if(unl.length<=2)unl.forEach(([id])=>{const e=IDX.ents.get(id);toast(`New ${TYPE_LABEL[e.type].toLowerCase()} unlocked`,`<b>${esc(e.name)}</b>`,portrait(id))});else toast(`${unl.length} new cards unlocked`,names(unl),portrait(unl[0][0]))}
- if(S.toastLevel&&lvu.length){if(lvu.length===1){const[id,lv]=lvu[0];toast(`${esc(IDX.ents.get(id).name)} reached level ${lv}`,lv===5?'Max level!':'Their card has new info',portrait(id))}else toast(`${lvu.length} cards levelled up`,names(lvu))}
+ const names=a=>a.slice(0,4).map(([id])=>esc(nm(id))).join(', ')+(a.length>4?` and ${a.length-4} more`:'');
+ if(S.toastUnlock&&unl.length){if(unl.length<=2)unl.forEach(([id])=>{const e=IDX.ents.get(id);toast(`New ${TYPE_LABEL[e.type].toLowerCase()} unlocked`,`<b>${esc(nm(id))}</b>`,portrait(id))});else toast(`${unl.length} new cards unlocked`,names(unl),portrait(unl[0][0]))}
+ if(S.toastLevel&&lvu.length){if(lvu.length===1){const[id,lv]=lvu[0];toast(`${esc(nm(id))} reached level ${lv}`,lv===5?'Max level!':'Their card has new info',portrait(id))}else toast(`${lvu.length} cards levelled up`,names(lvu))}
 }
 const ACH=[
  ['first','First meeting','Unlock your first character',()=>cnt('character')>=1],
@@ -609,26 +626,28 @@ function openPop(span){
  const id=span.dataset.e,c=CUR.c,o=+span.dataset.o,g=B.base[c]+o;
  if(!unlocked(id)){ST.tapped[id]=1;checkLevels();checkAch();updateXP();saveState()}
  const k=known(id,g),e=k.e,lv=level(id),pop=$('#pop');
- const mode=S.popStyle==='auto'?(innerWidth<640?'sheet':'pop'):S.popStyle;pop.className=mode==='pop'?'':mode;
+ const mode=S.popStyle==='auto'?(innerWidth<640?'sheet':'pop'):S.popStyle;pop.className=mode==='pop'?'':mode;pop.onclick=null;
  const body=k.summary&&S.popSummary?`<div class="pop-sum">${esc(k.summary)}</div>`:(S.snippets&&k.first?`<div class="snip">${k.first.html}</div><div class="muted" style="font-size:12px">First appearance · ${esc(B.chapters[k.first.c].title)}</div>`:'');
- pop.innerHTML=`<div class="ph">${S.popPortrait?`<img src="${portrait(id)}" alt="">`:'<span></span>'}<div><h3>${esc(e.name)}</h3><div class="row" style="gap:6px;margin-top:4px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}<span class="muted" style="font-size:12px">${k.count} mention${k.count===1?'':'s'} so far</span></div></div></div>${body}<div class="row" style="margin-top:10px"><button class="pri" data-open="${esc(id)}">Open card</button><button class="ghost" id="popX">Close</button></div>`;
+ pop.innerHTML=`<div class="ph">${S.popPortrait?`<img src="${portrait(id)}" alt="">`:'<span></span>'}<div><h3>${esc(nm(id))}</h3><div class="row" style="gap:6px;margin-top:4px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}<span class="muted" style="font-size:12px">${k.count} mention${k.count===1?'':'s'} so far</span></div></div></div>${body}<div class="row" style="margin-top:10px"><button class="pri" data-open="${esc(id)}">Open card</button><button class="ghost" id="popX">Close</button></div>`;
  pop.hidden=false;popEl=span;
  if(mode==='pop'){const r=span.getBoundingClientRect(),h=pop.offsetHeight,w=pop.offsetWidth;let top=r.bottom+8;if(top+h>innerHeight-8)top=Math.max(8,r.top-h-8);pop.style.top=top+'px';pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px'}else{pop.style.top='';pop.style.left=''}
  pop.querySelector('[data-open]').focus({preventScroll:true});
 }
 $('#page').addEventListener('click',e=>{const s=e.target.closest('.nm');if(s&&S.clickable){e.preventDefault();openPop(s);return}
  const a=e.target.closest('a');if(a&&a.dataset.link){e.preventDefault();const[p,h]=a.dataset.link.split('#');const c=B.chapters.findIndex(x=>x.path===p);if(c>=0){if(locked(c))return confirmSkip(c);render(c);if(h)requestAnimationFrame(()=>{const t=document.getElementById('b-'+h);if(!t)return;if(paged()){showPage(Math.floor((t.getBoundingClientRect().left-$('#content').getBoundingClientRect().left+$('#content').scrollLeft)/CUR.W))}else t.scrollIntoView()})}return}
+ const mk=e.target.closest('mark.uh');if(mk&&!(getSelection()?.toString().trim())){e.preventDefault();openHlPop(mk);return}
  if(a||e.target.closest('button')||!paged())return;
  if(!$('#pop').hidden){closePop();return}
  const sel=getSelection();if(sel&&!sel.isCollapsed&&sel.toString().trim())return;
+ if(e.target!==$('#page')&&e.target!==$('#content'))return; // tapping text never turns the page
  const r=$('#page').getBoundingClientRect();if(e.clientX<r.left+r.width/2)prevPage();else nextPage()});
 let tx=null;$('#page').addEventListener('touchstart',e=>{const t=e.touches[0];tx={x:t.clientX,y:t.clientY}},{passive:true});
 $('#page').addEventListener('touchend',e=>{if(!tx||!paged())return;const t=e.changedTouches[0],dx=t.clientX-tx.x,dy=t.clientY-tx.y;tx=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){e.preventDefault();dx<0?nextPage():prevPage()}});
-$('#pfoot').addEventListener('click',e=>{if(e.target.id==='retBtn')render(ST.F.c,ST.F.o)});
+$('#pfoot').addEventListener('click',e=>{if(e.target.id==='retBtn')render(ST.F.c,ST.F.o);if(e.target.id==='pPrev')prevPage();if(e.target.id==='pNext')nextPage()});
 $('#content').addEventListener('keydown',e=>{const s=e.target.closest('.nm');if(s&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPop(s)}});
 let hovT;$('#content').addEventListener('mouseover',e=>{if(!S.hover||!S.clickable||matchMedia('(hover: none)').matches)return;const s=e.target.closest('.nm');clearTimeout(hovT);if(s&&s!==popEl)hovT=setTimeout(()=>openPop(s),350)});
 $('#pop').addEventListener('click',e=>{if(e.target.id==='popX')closePop();const o=e.target.closest('[data-open]');if(o){closePop();openCodex(o.dataset.open)}});
-document.addEventListener('click',e=>{if(!$('#pop').hidden&&!e.target.closest('#pop,.nm'))closePop()});
+document.addEventListener('click',e=>{if(!$('#pop').hidden&&!e.target.closest('#pop,.nm,#selbar,mark.uh'))closePop()});
 
 /* ---------- toasts ---------- */
 function toast(t,sub,img){const d=document.createElement('div');d.className='toast';d.innerHTML=(img?`<img src="${img}" alt="">`:'<span></span>')+`<div><div style="font-weight:600">${t}</div><div class="muted">${sub||''}</div></div>`;if(!img)d.style.gridTemplateColumns='0 1fr';const box=$('#toasts');box.appendChild(d);while(box.children.length>3)box.firstElementChild.remove();setTimeout(()=>d.remove(),4000)}
@@ -647,16 +666,18 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#modal').hidden)$('#m
 /* codex */
 let cTab='character',cSort='seen',cQ='';
 function openCodex(id){if(id)return openDetail(id);panelStack.push(()=>openCodex());
- const tabs=[['character','Characters'],['place','Places'],['term','Lore'],['group','Groups'],['ach','Achievements'],['quotes','Quotes']];
+ const tabs=[['character','Characters'],['place','Places'],['term','Lore'],['group','Groups'],['ach','Achievements'],['hls','Highlights'],['bms','Bookmarks'],['quotes','Quotes']];
  const has=t=>[...IDX.ents.values()].some(e=>e.type===t);
  let h=`<div class="stat"><div><b>${cnt('character')}</b>characters met</div><div><b>${cnt('place')}</b>places found</div><div><b>${cnt('term')+cnt('group')}</b>lore entries</div>${S.game?`<div><b>${Object.keys(ST.ach).length}/${ACH.length}</b>achievements</div><div><b>Lv ${playerLvl().lv}</b>${ST.xp} XP</div>`:''}</div>`;
- h+=`<div class="tabs">${tabs.filter(([t])=>t==='ach'?S.game:t==='quotes'?true:has(t)||t==='character').map(([t,l])=>`<button data-tab="${t}" class="${cTab===t?'on':''}">${l}</button>`).join('')}</div>`;
+ h+=`<div class="tabs">${tabs.filter(([t])=>t==='ach'?S.game:['quotes','hls','bms'].includes(t)?true:has(t)||t==='character').map(([t,l])=>`<button data-tab="${t}" class="${cTab===t?'on':''}">${l}</button>`).join('')}</div>`;
  if(cTab==='ach'){h+=`<div class="list">${ACH.map(([id,n,d])=>`<div class="ach ${ST.ach[id]?'got':''}"><div class="ic">${ST.ach[id]?'★':'?'}</div><div><b>${esc(n)}</b><div class="muted" style="font-size:14px">${esc(d)}${ST.ach[id]?' · '+new Date(ST.ach[id]).toLocaleDateString():''}</div></div></div>`).join('')}</div>`}
+ else if(cTab==='hls'){const L2=(ST.hl||[]).slice().sort((a,b)=>a.c-b.c||a.s-b.s);h+=L2.length?`<div class="list">${L2.map(x=>`<div class="ach got" style="grid-template-columns:6px 1fr auto"><span class="sw-${x.color}" style="border-radius:3px"></span><div><div class="snip" style="color:var(--ink);border:0;padding:0">${esc(x.text)}</div><div class="muted" style="font-size:13px">${esc(B.chapters[x.c]?.title||'')}</div></div><div style="display:grid;gap:6px"><button data-goh="${esc(x.id)}">Go</button><button class="ghost" data-delh="${esc(x.id)}">Remove</button></div></div>`).join('')}</div>`:`<p class="muted" style="text-align:center">Select text while reading and pick a colour to highlight it.</p>`}
+ else if(cTab==='bms'){const L2=bmList();h+=L2.length?`<div class="list">${L2.map((x,i)=>`<div class="ach got" style="grid-template-columns:1fr auto"><div><b>${esc(B.chapters[x.c]?.title||'')}</b><div class="muted" style="font-size:14px">${esc(x.text)}…</div></div><div style="display:grid;gap:6px"><button data-gob="${i}">Go</button><button class="ghost" data-delb="${i}">Remove</button></div></div>`).join('')}</div>`:`<p class="muted" style="text-align:center">Tap the bookmark button in the top bar to bookmark a page.</p>`}
  else if(cTab==='quotes'){h+=ST.quotes.length?`<div class="list">${ST.quotes.map((q,i)=>`<div class="ach got" style="grid-template-columns:1fr auto"><div><div class="snip" style="color:var(--ink)">“${esc(q.text)}”</div><div class="muted" style="font-size:13px">${esc(B.chapters[q.c]?.title||'')}</div></div><div style="display:grid;gap:6px"><button data-goq="${i}">Go</button><button class="ghost" data-delq="${i}">Remove</button></div></div>`).join('')}</div>`:`<p class="muted">Select text while reading and tap “Save quote” to collect lines you like.</p>`}
  else{
   let list=[...IDX.ents.values()].filter(e=>e.type===cTab);const total=list.length;list=list.filter(e=>unlocked(e.id));
-  if(cQ)list=list.filter(e=>e.name.toLowerCase().includes(cQ.toLowerCase()));
-  const sorters={seen:(a,b)=>seenCount(b.id)-seenCount(a.id),name:(a,b)=>a.name.localeCompare(b.name),first:(a,b)=>(IDX.pos.get(a.id)[0]??1e12)-(IDX.pos.get(b.id)[0]??1e12)};list.sort(sorters[cSort]);
+  if(cQ)list=list.filter(e=>nm(e.id).toLowerCase().includes(cQ.toLowerCase()));
+  const sorters={seen:(a,b)=>seenCount(b.id)-seenCount(a.id),name:(a,b)=>nm(a.id).localeCompare(nm(b.id)),first:(a,b)=>(IDX.pos.get(a.id)[0]??1e12)-(IDX.pos.get(b.id)[0]??1e12)};list.sort(sorters[cSort]);
   h+=`<div class="row" style="margin-bottom:16px;justify-content:center"><input id="cq" placeholder="Search" value="${esc(cQ)}" style="flex:1;max-width:280px" aria-label="Search cards"><select id="cs" aria-label="Sort">${[['seen','Most seen'],['first','Order met'],['name','Name']].map(([v,l])=>`<option value="${v}" ${cSort===v?'selected':''}>${l}</option>`).join('')}</select><button id="addEnt">Add entry</button></div>`;
   h+=list.length?`<div class="cards">${list.map(e=>cardHTML(e.id)).join('')}${S.undiscovered==='count'&&total>list.length&&!cQ?`<div class="tcard locked" title="Undiscovered">+${total-list.length}</div>`:''}</div>`:`<p class="muted">Nothing unlocked here yet. Keep reading — or tap a highlighted name.</p>`;
  }
@@ -664,19 +685,23 @@ function openCodex(id){if(id)return openDetail(id);panelStack.push(()=>openCodex
  $('#pBody').onclick=e=>{const t=e.target.closest('[data-tab]');if(t){cTab=t.dataset.tab;panelStack.pop();openCodex()}const c=e.target.closest('[data-card]');if(c)openDetail(c.dataset.card);
   const g=e.target.closest('[data-goq]');if(g){const q=ST.quotes[+g.dataset.goq];$('#panel').hidden=true;panelStack=[];render(q.c,q.o)}
   const d=e.target.closest('[data-delq]');if(d){ST.quotes.splice(+d.dataset.delq,1);saveState();panelStack.pop();openCodex()}
+  const gh=e.target.closest('[data-goh]');if(gh){const x=ST.hl.find(y=>y.id===gh.dataset.goh);$('#panel').hidden=true;panelStack=[];render(x.c,x.s)}
+  const dh=e.target.closest('[data-delh]');if(dh){ST.hl=ST.hl.filter(y=>y.id!==dh.dataset.delh);saveState();panelStack.pop();openCodex()}
+  const gb=e.target.closest('[data-gob]');if(gb){const x=bmList()[+gb.dataset.gob];$('#panel').hidden=true;panelStack=[];render(x.c,x.o)}
+  const db=e.target.closest('[data-delb]');if(db){const x=bmList()[+db.dataset.delb];ST.bm=ST.bm.filter(y=>y!==x);saveState();panelStack.pop();openCodex()}
   if(e.target.id==='addEnt')editEntity(null)};
  const q=$('#cq');if(q){q.oninput=()=>{cQ=q.value;const pos=q.selectionStart;panelStack.pop();openCodex();const n=$('#cq');n.focus();n.setSelectionRange(pos,pos)};$('#cs').onchange=e=>{cSort=e.target.value;panelStack.pop();openCodex()}}
 }
-function cardHTML(id){const e=IDX.ents.get(id),lv=level(id),r=IDX.rar.get(id);return`<button class="tcard" data-card="${esc(id)}" data-r="${r}"><img src="${portrait(id)}" alt="" loading="lazy"><b>${esc(e.name)}</b><small><span>${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}</small><span class="rar">${r}</span></button>`}
+function cardHTML(id){const e=IDX.ents.get(id),lv=level(id),r=IDX.rar.get(id);return`<button class="tcard" data-card="${esc(id)}" data-r="${r}"><img src="${portrait(id)}" alt="" loading="lazy"><b>${esc(nm(id))}</b><small><span>${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}</small><span class="rar">${r}</span></button>`}
 function openDetail(id){
  panelStack.push(()=>openDetail(id));const k=known(id),e=k.e,lv=level(id),n=k.count,next=LEVELS[lv]||null,prev=LEVELS[lv-1]||0,r=IDX.rar.get(id);
- const relHTML=k.rels.length?`<h3>Connections</h3><div class="row">${k.rels.map(([to,l])=>`<button data-card="${esc(to)}" style="font-size:14px">${esc(l)} <b>${esc(IDX.ents.get(to).name)}</b></button>`).join('')}</div>`:'';
+ const relHTML=k.rels.length?`<h3>Connections</h3><div class="row">${k.rels.map(([to,l])=>`<button data-card="${esc(to)}" style="font-size:14px">${esc(l)} <b>${esc(nm(to))}</b></button>`).join('')}</div>`:'';
  const qs=ST.quotes.filter(q=>(IDX.ents.get(id).aliases||[]).concat(e.name).some(a=>q.text.includes(a)));
- const h=`<div class="det"><div><img class="big" src="${portrait(id)}" alt="Portrait of ${esc(e.name)}">
+ const h=`<div class="det"><div><img class="big" src="${portrait(id)}" alt="Portrait of ${esc(nm(id))}">
  <div class="row" style="margin-top:10px;gap:6px"><button id="upP">Upload portrait</button><button id="cpP">Copy image prompt</button>${PORT.has(`${B.id}|${id}|${lv}`)||PORT.has(`${B.id}|${id}|0`)?'<button class="ghost" id="rmP">Remove</button>':''}</div>
  <input type="file" id="pIn" accept="image/*" hidden><p class="muted" style="font-size:13px">Uploads apply from level <select id="pLv" aria-label="Portrait level">${[0,1,2,3,4,5].map(i=>`<option value="${i}" ${i===lv?'selected':''}>${i===0?'any':i}</option>`).join('')}</select> upward, so a card can change look as it levels.</p></div>
- <div><div class="row" style="gap:6px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game&&S.rarity?`<span class="chip" style="color:var(--r-${r})">${r}</span>`:''}</div><h2>${esc(e.name)}</h2>
- ${k.aliases.filter(a=>a!==e.name).length?`<div class="muted">Also called ${k.aliases.filter(a=>a!==e.name).map(esc).join(', ')}</div>`:''}
+ <div><div class="row" style="gap:6px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game&&S.rarity?`<span class="chip" style="color:var(--r-${r})">${r}</span>`:''}</div><h2>${esc(nm(id))}</h2>
+ ${k.aliases.filter(a=>a!==nm(id)).length?`<div class="muted">Also called ${k.aliases.filter(a=>a!==nm(id)).map(esc).join(', ')}</div>`:''}
  ${S.game?`<div class="lvlbar" style="margin-top:14px"><b>Level ${lv}</b><div class="bar"><i style="width:${next?Math.round((n-prev)/(next-prev)*100):100}%"></i></div><span class="muted">${next?`${n}/${next} mentions`:'Max level'}</span></div>`:`<div class="muted" style="margin-top:10px">${n} mentions so far</div>`}
  <h3>What you know so far</h3>${k.summary?`<p style="font-size:17px;margin:0">${esc(k.summary)}</p>`:'<p class="muted" style="margin:0">No written profile yet. Add one by running the book through the lore script, or keep notes below.</p>'}
  ${k.facts.length?`<ul class="facts">${k.facts.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:''}${relHTML}
@@ -685,13 +710,13 @@ function openDetail(id){
  ${qs.length?`<h3>Quotes</h3>${qs.map(q=>`<div class="snip">“${esc(q.text)}”</div>`).join('')}`:''}
  <h3>Your notes</h3><textarea id="note" rows="4" style="width:100%" placeholder="Theories, reminders…">${esc(ST.notes[id]||'')}</textarea>
  <div class="row" style="margin-top:14px"><button id="edE">Edit entry</button></div></div></div>`;
- panel(e.name,h,true);
+ panel(nm(id),h,true);
  $('#pBody').onclick=ev=>{const c=ev.target.closest('[data-card]');if(c)openDetail(c.dataset.card);const g=ev.target.closest('[data-go]');if(g){const[c2,o]=g.dataset.go.split('|').map(Number);$('#panel').hidden=true;panelStack=[];render(c2,o)}};
  $('#note').oninput=ev=>{ST.notes[id]=ev.target.value;saveState()};
  $('#upP').onclick=()=>$('#pIn').click();
  $('#pIn').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;try{const d=await shrink(f,640),key=`${B.id}|${id}|${$('#pLv').value}`;PORT.set(key,d);await DB.put('portraits',key,d);ST.ports++;checkAch();saveState();panelStack.pop();openDetail(id)}catch(err){toast('Could not use that image',esc(err.message))}};
  $('#rmP')&&($('#rmP').onclick=async()=>{for(const l of[lv,0]){const key=`${B.id}|${id}|${l}`;if(PORT.has(key)){PORT.delete(key);await DB.del('portraits',key);break}}panelStack.pop();openDetail(id)});
- $('#cpP').onclick=async()=>{const p=k.pp||`Portrait of ${e.name}${k.appearance?', '+k.appearance:''}, ${k.summary?k.summary.split('.')[0].toLowerCase()+', ':''}character from the novel "${B.title}". Painterly illustrated ${e.type==='place'?'landscape':'head-and-shoulders portrait'}, soft dramatic light, trading card art, no text.`;try{await navigator.clipboard.writeText(p);toast('Prompt copied','Paste it into any image generator, then upload the result.')}catch(err){modal(`<h3>Image prompt</h3><textarea rows="6" style="width:100%">${esc(p)}</textarea><button class="pri" data-x>Done</button>`)}};
+ $('#cpP').onclick=async()=>{const p=k.pp||`Portrait of ${nm(id)}${k.appearance?', '+k.appearance:''}, ${k.summary?k.summary.split('.')[0].toLowerCase()+', ':''}character from the novel "${B.title}". Painterly illustrated ${e.type==='place'?'landscape':'head-and-shoulders portrait'}, soft dramatic light, trading card art, no text.`;try{await navigator.clipboard.writeText(p);toast('Prompt copied','Paste it into any image generator, then upload the result.')}catch(err){modal(`<h3>Image prompt</h3><textarea rows="6" style="width:100%">${esc(p)}</textarea><button class="pri" data-x>Done</button>`)}};
  $('#edE').onclick=()=>editEntity(id);
 }
 function modal(html){$('#mBox').innerHTML=html;$('#modal').hidden=false;$('#mBox').querySelector('[data-x]')?.addEventListener('click',()=>$('#modal').hidden=true)}
@@ -709,7 +734,7 @@ function editEntity(id){
  <div class="row"><button class="pri" id="eS">Save</button><button data-x>Cancel</button></div>`);
  $('#eS').onclick=()=>{const name=$('#eN').value.trim();if(!name)return;const al=$('#eA').value.split(',').map(s=>s.trim()).filter(Boolean);
   if(!id){let nid=slug(name);while(L.entities.some(x=>x.id===nid))nid+='-2';L.entities.push({...e,id:nid,name,type:$('#eT').value,aliases:[name,...al]})}
-  else{e.name=name;e.type=$('#eT').value;e.aliases=[...new Set([name,...al])];const m=$('#eM').value;
+  else{const old=e.name;e.name=name;e.type=$('#eT').value;e.aliases=[...new Set([name,...al,...(old&&old!==name?[old]:[])])];const m=$('#eM').value;
    if(m){const t=L.entities.find(x=>x.id===m);t.aliases=[...new Set([...(t.aliases||[]),...e.aliases])];t.snapshots=[...(t.snapshots||[]),...(e.snapshots||[])].sort((a,b)=>(a.afterChapter??-1)-(b.afterChapter??-1));L.entities=L.entities.filter(x=>x.id!==id);if(ST.notes[id])ST.notes[m]=((ST.notes[m]||'')+'\n'+ST.notes[id]).trim();if(ST.tapped[id])ST.tapped[m]=1;delete ST.lvl[id]}
    if($('#eH').checked)e.hidden=true}
   saveLore();buildIndex();checkLevels(true);saveState();$('#modal').hidden=true;panelStack=[];cTab=$('#eT').value;openCodex()};
@@ -722,12 +747,14 @@ function openToc(){panelStack=[];const F=ST.F;
   return`<a href="#" data-c="${i}" class="${i===CUR.c?'cur':''} ${lk||front?'unread':''}"><span>${esc(c.title)}</span><span>${st}</span></a>`}).join('');
  panel('Contents',`<div class="stat"><div><b>${pctRead()}%</b>read</div><div><b>${ST.chDone}/${B.chapters.length-B.start}</b>chapters finished</div></div>
  <button class="pri" id="contBtn">Continue reading · ${esc(B.chapters[F.c].title)}</button>
+ ${bmList().length?`<h3 style="font:600 16px var(--ui);margin:20px auto 4px;max-width:760px">Bookmarks</h3><div class="toc">${bmList().map(x=>`<a href="#" data-bmc="${x.c}" data-bmo="${x.o}"><span>${esc(B.chapters[x.c].title)} — <span class="muted">${esc(x.text.slice(0,50))}…</span></span><span></span></a>`).join('')}</div><h3 style="font:600 16px var(--ui);margin:20px auto 4px;max-width:760px">Chapters</h3>`:''}
  <div class="toc" style="margin-top:12px">${rows}</div>
  <p class="muted" style="font-size:14px;margin-top:16px">Locked chapters can be opened, but skipping marks everything before them as read.</p>
  <label class="f" style="display:grid;gap:6px;margin-top:18px;font-size:14px"><span><b>Story starts at</b><br><span class="muted">Sections before this (cover, contents, copyright…) never unlock anything.${B.autoStart===B.start?' Detected automatically.':''}</span></span>
  <select id="startSel" style="max-width:420px">${B.chapters.map((c,i)=>`<option value="${i}" ${i===B.start?'selected':''}>${i+1}. ${esc(c.title)}</option>`).join('')}</select></label>`);
  $('#pBody').onclick=e=>{const a=e.target.closest('[data-c]');if(a){e.preventDefault();const c=+a.dataset.c;if(locked(c))return confirmSkip(c);$('#panel').hidden=true;render(c)}
-  if(e.target.id==='contBtn'){$('#panel').hidden=true;render(F.c,F.o)}};
+  if(e.target.id==='contBtn'){$('#panel').hidden=true;render(F.c,F.o)}
+  const bm=e.target.closest('[data-bmc]');if(bm){e.preventDefault();$('#panel').hidden=true;render(+bm.dataset.bmc,+bm.dataset.bmo)}};
  $('#startSel').onchange=e=>{ST.start=+e.target.value;B.start=ST.start;if(ST.F.c<B.start)ST.F={c:B.start,o:0};buildIndex();ST.lvl={};checkLevels(true,true);saveState();openToc()};
 }
 
@@ -808,10 +835,42 @@ $('#loreIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
   const nch=(d.lore||d).book?.chapters;toast('Imported',`${(d.lore||d).entities.length} entries${nch&&B&&B.id===id&&nch!==B.chapters.length?' · chapter count differs from this EPUB, check it is the same edition':''}`);
   if(B&&B.id===id){$('#panel').hidden=true;await DB.put('state',id,{...ST,relevel:true});await openBook(id)}else renderLib()}catch(err){toast('Import failed',esc(err.message))}};
 
-/* quotes from selection */
-document.addEventListener('selectionchange',()=>{if($('#reader').hidden)return;const s=getSelection();const ok=s&&!s.isCollapsed&&s.toString().trim().length>3&&$('#content').contains(s.anchorNode);$('#quoteBtn').hidden=!ok});
-$('#quoteBtn').addEventListener('pointerdown',e=>e.preventDefault());
-$('#quoteBtn').onclick=()=>{const s=getSelection();const t=s.toString().trim().replace(/\s+/g,' ');if(!t)return;ST.quotes.push({text:t.slice(0,1200),c:CUR.c,o:ST.cur.o,at:Date.now()});ST.xp+=5;checkAch();updateXP();saveState();s.removeAllRanges();$('#quoteBtn').hidden=true;toast('Quote saved','+5 XP')};
+/* selection toolbar: highlight, quote, look up, copy */
+function selInfo(){const sel=getSelection();if(!sel||!sel.rangeCount||sel.isCollapsed)return null;const r=sel.getRangeAt(0),ct=$('#content');if(!ct.contains(r.commonAncestorContainer))return null;const text=r.toString();if(!text.trim())return null;
+ const pre=document.createRange();pre.selectNodeContents(ct);pre.setEnd(r.startContainer,r.startOffset);const s=pre.toString().length;return{s,e:s+text.length,text:text.trim().replace(/\s+/g,' ')}}
+document.addEventListener('selectionchange',()=>{if($('#reader').hidden)return;const i=selInfo();$('#selbar').hidden=!i;if(i)$('#selbar [data-act=look]').hidden=i.text.split(' ').length>4});
+$('#selbar').addEventListener('pointerdown',e=>e.preventDefault());
+$('#selbar').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const i=selInfo();if(!i)return;
+ if(b.dataset.hc){const id='h'+Date.now().toString(36);ST.hl=ST.hl||[];ST.hl=ST.hl.filter(h=>!(h.c===CUR.c&&h.s<i.e&&h.e>i.s));ST.hl.push({id,c:CUR.c,s:i.s,e:i.e,color:b.dataset.hc,text:i.text.slice(0,1200),at:Date.now()});saveState();getSelection().removeAllRanges();$('#selbar').hidden=true;rerenderKeep()}
+ if(b.dataset.act==='quote'){ST.quotes.push({text:i.text.slice(0,1200),c:CUR.c,o:i.s,at:Date.now()});ST.xp+=5;checkAch();updateXP();saveState();getSelection().removeAllRanges();$('#selbar').hidden=true;toast('Quote saved','+5 XP')}
+ if(b.dataset.act==='copy'){try{await navigator.clipboard.writeText(i.text);toast('Copied','')}catch(err){toast('Copy was blocked','Use your device\'s copy instead')}}
+ if(b.dataset.act==='look'){getSelection().removeAllRanges();$('#selbar').hidden=true;lookup(i.text.replace(/^[^\p{L}]+|[^\p{L}'’-]+$/gu,''))}});
+function rerenderKeep(){const p=CUR.page,o=ST.cur.o;const el=$('#content'),sl=el.scrollLeft;render(CUR.c,o);if(paged()&&CUR.page!==p)showPage(p)}
+function openHlPop(mk){const h=(ST.hl||[]).find(x=>x.id===mk.dataset.h);if(!h)return;const pop=$('#pop');pop.className='';
+ pop.innerHTML=`<div class="snip" style="color:var(--ink)">${esc(h.text.length>160?h.text.slice(0,160)+'…':h.text)}</div><div class="row" style="gap:8px;margin-top:8px">${['yellow','green','blue','pink'].map(c=>`<button class="hc sw-${c}" data-rc="${c}" aria-label="${c}" style="${h.color===c?'box-shadow:0 0 0 2px var(--ink)':''}"></button>`).join('')}<button data-hx>Remove</button><button class="ghost" id="popX">Close</button></div>`;
+ pop.hidden=false;const r=mk.getBoundingClientRect(),w=pop.offsetWidth,ht=pop.offsetHeight;let top=r.bottom+8;if(top+ht>innerHeight-8)top=Math.max(8,r.top-ht-8);pop.style.top=top+'px';pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';
+ pop.onclick=e=>{if(e.target.id==='popX')closePop();const rc=e.target.closest('[data-rc]');if(rc){h.color=rc.dataset.rc;saveState();closePop();rerenderKeep()}if(e.target.closest('[data-hx]')){ST.hl=ST.hl.filter(x=>x!==h);saveState();closePop();rerenderKeep()}}}
+
+/* lookup: dictionary first, Wikipedia on request (it can spoil fictional terms) */
+async function lookup(word){if(!word)return;const pop=$('#pop');pop.className=innerWidth<640?'sheet':'side';pop.onclick=null;
+ const links=`<div class="row" style="gap:12px;margin-top:12px;font-size:14px"><a href="https://en.wiktionary.org/wiki/${encodeURIComponent(word.toLowerCase())}" target="_blank" rel="noopener">Wiktionary</a><a href="https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(word)}" target="_blank" rel="noopener">Search Wikipedia</a></div>`;
+ pop.innerHTML=`<div class="lk"><div class="row" style="justify-content:space-between"><h3 style="font:600 22px Literata,serif">${esc(word)}</h3><button class="ghost" id="popX">Close</button></div><div id="lkD" class="muted">Looking up…</div><div id="lkW"></div><button id="lkWb" style="margin-top:12px">Wikipedia summary</button><div class="muted" style="font-size:12px;margin-top:4px">Wikipedia articles about names from a book can contain spoilers.</div>${links}</div>`;
+ pop.hidden=false;pop.style.top='';pop.style.left='';
+ pop.onclick=e=>{if(e.target.id==='popX')closePop();if(e.target.id==='lkWb'){e.target.hidden=true;wiki(word)}};
+ try{const r=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(word.toLowerCase()));const d=$('#lkD');if(!d)return;
+  if(r.status===404){d.textContent='No dictionary entry — it may be a name or a word invented for the book.';return}if(!r.ok)throw 0;const j=await r.json(),en=j[0]||{};
+  d.className='';d.innerHTML=(en.phonetic?`<div class="muted">${esc(en.phonetic)}</div>`:'')+(en.meanings||[]).slice(0,3).map(m=>`<h4>${esc(m.partOfSpeech)}</h4><ol>${(m.definitions||[]).slice(0,3).map(x=>`<li>${esc(x.definition)}${x.example?` <span class="ex">“${esc(x.example)}”</span>`:''}</li>`).join('')}</ol>`).join('')}
+ catch(e){const d=$('#lkD');if(d)d.textContent='Could not reach the dictionary from here. Try the links below, or use the hosted site.'}}
+async function wiki(word){const w=$('#lkW');if(!w)return;w.innerHTML='<p class="muted">Loading Wikipedia…</p>';
+ try{const r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(word.replace(/ /g,'_')));if(r.status===404){w.innerHTML='<p class="muted">No Wikipedia article with that exact name.</p>';return}if(!r.ok)throw 0;const j=await r.json();
+  const url=j.content_urls?.desktop?.page||'';w.innerHTML=`<h4>Wikipedia${j.type==='disambiguation'?' · several meanings':''}</h4><p style="font-size:15px;margin:0">${esc(j.extract||'')}</p>${/^https:\/\//.test(url)?`<a href="${esc(url)}" target="_blank" rel="noopener" style="font-size:14px">Read on Wikipedia</a>`:''}`}
+ catch(e){w.innerHTML='<p class="muted">Could not reach Wikipedia from here.</p>'}}
+
+/* bookmarks */
+function bmHere(){return(ST.bm||[]).find(b=>b.c===CUR.c&&b.o>=ST.cur.o&&b.o<=Math.max(ST.cur.o,CUR.read))}
+function bmState(){$('#bmBtn').classList.toggle('on',!!bmHere());$('#bmBtn').setAttribute('aria-pressed',bmHere()?'true':'false')}
+$('#bmBtn').onclick=()=>{track();const b=bmHere();ST.bm=ST.bm||[];if(b){ST.bm=ST.bm.filter(x=>x!==b);toast('Bookmark removed','')}else{const t=B.chapters[CUR.c].text;ST.bm.push({c:CUR.c,o:ST.cur.o,text:t.slice(ST.cur.o,ST.cur.o+90).trim(),at:Date.now()});toast('Page bookmarked',esc(B.chapters[CUR.c].title))}saveState();bmState()};
+const bmList=()=>(ST.bm||[]).slice().sort((a,b)=>a.c-b.c||a.o-b.o);
 
 /* reader buttons */
 $('#nextCh').onclick=()=>{track();goChapter(CUR.c+1)};
@@ -843,7 +902,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='1.3.1',APP_DATE='2026-12-13';
+const APP_VERSION='1.4.0',APP_DATE='2026-12-13';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';

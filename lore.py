@@ -4,6 +4,9 @@ lore.py - build a spoiler-free "lore file" for Lorebook reader from an EPUB.
 
   python lore.py book.epub                         # names only (fast, no AI)
   python lore.py book.epub --ollama qwen2.5:7b     # + AI profiles per chapter (local, free)
+  python lore.py book.epub --ollama qwen2.5:7b --cleanup
+                                                   # + let the model merge duplicates, fix types, hide
+                                                   #   false hits and add lore terms (also lowercase ones)
   python lore.py book.epub --entities my.lore.json --ollama qwen2.5:7b
                                                    # reuse a name list you cleaned up in the app
   python lore.py book.epub --ollama qwen2.5:7b --sd http://127.0.0.1:7860
@@ -70,6 +73,21 @@ def read_epub(path):
         text = ''.join(t.out)
         chapters.append({'path': p, 'text': text, 'title': re.sub(r'\s+', ' ', t.heading).strip()[:70] or f'Section {len(chapters)+1}'})
     return title, author, chapters
+
+FRONT = re.compile(r'^(cover|title|title page|half[- ]title|contents|table of contents|toc|copyright|dedication|epigraph|'
+                   r'acknowledg|also by|other books|praise|about the book|maps?|front ?matter|imprint|cast of characters|dramatis personae)\b', re.I)
+
+def story_start(chapters):
+    """Same idea as the app: skip cover, title page, contents and other short front matter."""
+    titles = [c['title'] for c in chapters]
+    lim = min(len(chapters), max(6, -(-len(chapters) * 4 // 10)))
+    for i in range(lim):
+        c = chapters[i]
+        toc_like = sum(1 for t in titles if len(t) > 3 and t in c['text']) >= 4
+        if len(c['text']) < 500 or FRONT.match(c['title']) or toc_like:
+            continue
+        return i
+    return 0
 
 # ---------------------------------------------------------------- name detection
 STOP = set("""I A An The And But Or So If Then When While Where What Who Why How This That These Those There Here He She It They We You
@@ -183,9 +201,18 @@ def detect_spacy(texts):
     return [e for e in out if e['name'] not in absorbed or len(e['aliases']) > 1]
 
 # ---------------------------------------------------------------- mention counting
+def variants(a):
+    """Lowercase lore terms also match capitalised (sentence start) and simple plural forms."""
+    out = [a]
+    if a[:1].islower():
+        c = a[0].upper() + a[1:]
+        out += [c] + ([a + 's', c + 's'] if not a.endswith('s') else [])
+    return out
+
 def alias_regex(entities):
-    pairs = sorted({(a.strip(), e['id']) for e in entities if not e.get('hidden')
-                    for a in [e['name'], *e.get('aliases', [])] if a and len(a.strip()) > 1}, key=lambda x: -len(x[0]))
+    pairs = sorted({(v, e['id']) for e in entities if not e.get('hidden')
+                    for a in [e['name'], *e.get('aliases', [])] if a and len(a.strip()) > 1
+                    for v in variants(a.strip())}, key=lambda x: -len(x[0]))
     amap = dict((a, i) for a, i in reversed(pairs))
     if not pairs: return None, amap
     body = '|'.join(re.escape(a).replace("'", "['’]") for a, _ in pairs)
@@ -299,6 +326,143 @@ def ollama_profiles(args, title, chapters, entities):
     for i, snaps in state['snaps'].items():
         ents[i]['snapshots'] = snaps
 
+# ---------------------------------------------------------------- AI cleanup of the name list
+TYPES = ('character', 'place', 'group', 'term')
+
+DISCOVER = """You are helping build a reader's index for the novel "{title}".
+From the passage below, list every name and world-specific term a reader might want to look up:
+characters, places, groups (organisations, families, armies, peoples) and lore terms (invented words, magic,
+creatures, materials, titles, events), including lowercase words that only exist in this book's world.
+Use the exact spelling from the passage. Skip ordinary English words.
+
+Passage:
+\"\"\"
+{text}
+\"\"\"
+
+Return JSON only: {{"items": [{{"name": "exact text", "type": "character|place|group|term"}}]}}"""
+
+REVIEW = """You are cleaning up an automatically built index for the novel "{title}".
+Each line is one entry: its id, the names found in the text, a guessed type, how often it appears, and one example.
+{entries}
+
+Decide:
+- "drop": ids that are NOT names or world-specific terms (ordinary words, sentence starters, exclamations, generic words).
+- "types": corrected types, only where the guess is wrong. Types: character, place, group (organisations, families,
+  armies, peoples), term (other lore: magic, objects, creatures, titles, events, invented words).
+- "merge": groups of ids that are obviously the SAME thing written differently (first name and full name, with or
+  without a title, a short form). Only merge when it is certain from these names and examples alone. Never merge
+  different people who share a family name, and never merge because of plot twists or secret identities.
+{only_merge}
+Return JSON only: {{"drop": ["id"], "types": {{"id": "type"}}, "merge": [["keep_id", "other_id"]]}}"""
+
+def ollama_json(args, prompt):
+    res = post_json(args.ollama_url.rstrip('/') + '/api/generate',
+                    {'model': args.ollama, 'prompt': prompt, 'stream': False, 'format': 'json',
+                     'options': {'temperature': 0.1, 'num_ctx': args.ctx}})
+    try:
+        return json.loads(res.get('response') or '{}')
+    except Exception:
+        return {}
+
+def count_name(full, name):
+    rx = re.compile(r'(?<![^\W_])(' + '|'.join(re.escape(v) for v in sorted(variants(name), key=len, reverse=True)) + r')(?![^\W_])')
+    return len(rx.findall(full))
+
+def example(full, e):
+    for a in sorted([e['name'], *e.get('aliases', [])], key=len, reverse=True):
+        m = re.search(r'(?<![^\W_])' + re.escape(a) + r'(?![^\W_])', full)
+        if m:
+            a0, b0 = max(0, m.start() - 70), min(len(full), m.end() + 70)
+            return re.sub(r'\s+', ' ', full[a0:b0]).strip()
+    return ''
+
+def cleanup(args, title, chapters, entities):
+    full = '\n'.join(c['text'] for c in chapters)
+    cache_path = args.out + '.cleanup-cache.json'
+    cache = {}
+    if os.path.exists(cache_path):
+        try: cache = json.load(open(cache_path, encoding='utf-8'))
+        except Exception: cache = {}
+    found = {}
+    last = min(len(chapters), args.max_chapters or len(chapters))
+    # 1) discover names and lore terms, chapter by chapter
+    for ci in range(last):
+        text = chapters[ci]['text']
+        if len(text) < 500: continue
+        key = str(ci)
+        if key not in cache:
+            t0 = time.time()
+            try:
+                data = ollama_json(args, DISCOVER.format(title=title, text=text[:args.discover_chars]))
+            except Exception as ex:
+                print(f'  ! discover chapter {ci+1}: {ex}', file=sys.stderr); data = {}
+            cache[key] = [it for it in (data.get('items') or []) if isinstance(it, dict)] if isinstance(data, dict) else []
+            json.dump(cache, open(cache_path, 'w', encoding='utf-8'), ensure_ascii=False)
+            print(f'  scanned chapter {ci+1}/{last}: {len(cache[key])} terms ({time.time()-t0:.0f}s)')
+        for it in cache[key]:
+            name = re.sub(r"['’]s$", '', str(it.get('name', '')).strip())
+            typ = it.get('type') if it.get('type') in TYPES else 'term'
+            if 2 <= len(name) <= 40 and name in text:
+                found.setdefault(name, {}).setdefault(typ, 0)
+                found[name][typ] += 1
+    known = {a for e in entities for a in [e['name'], *e.get('aliases', [])]}
+    used = {e['id'] for e in entities}
+    added = 0
+    for name, types in found.items():
+        if name in known or name in STOP: continue
+        if count_name(full, name) < args.min_mentions: continue
+        i = slugify(name)
+        while i in used: i += '-2'
+        used.add(i)
+        entities.append({'id': i, 'name': name, 'type': max(types, key=types.get), 'aliases': [name], 'snapshots': [], 'portraits': []})
+        known.add(name); added += 1
+    print(f'  added {added} names and lore terms found by the model')
+
+    # 2) review in batches: drop non-names, fix types, merge obvious duplicates
+    def apply(ents, data, allow_drop=True):
+        by = {e['id']: e for e in ents}
+        if allow_drop:
+            for i in data.get('drop') or []:
+                if i in by: by[i]['hidden'] = True
+            for i, t in (data.get('types') or {}).items():
+                if i in by and t in TYPES: by[i]['type'] = t
+        gone = set()
+        for grp in data.get('merge') or []:
+            grp = [i for i in grp if i in by and i not in gone] if isinstance(grp, list) else []
+            if len(grp) < 2: continue
+            keep = by[grp[0]]
+            for i in grp[1:]:
+                o = by[i]
+                keep['aliases'] = list(dict.fromkeys([*keep.get('aliases', []), o['name'], *o.get('aliases', [])]))
+                keep['snapshots'] = [*keep.get('snapshots', []), *o.get('snapshots', [])]
+                gone.add(i)
+        return [e for e in ents if e['id'] not in gone]
+
+    def review(ents, sort_key, only_merge):
+        visible = sorted([e for e in ents if not e.get('hidden')], key=sort_key)
+        for k in range(0, len(visible), args.review_batch):
+            batch = [e for e in visible[k:k + args.review_batch] if any(x['id'] == e['id'] for x in ents)]
+            lines = '\n'.join(json.dumps({'id': e['id'], 'names': list(dict.fromkeys([e['name'], *e.get('aliases', [])])),
+                                          'type': e['type'], 'count': count_name(full, e['name']) or sum(count_name(full, a) for a in e.get('aliases', [])),
+                                          'example': example(full, e)}, ensure_ascii=False) for e in batch)
+            try:
+                data = ollama_json(args, REVIEW.format(title=title, entries=lines,
+                                   only_merge='This pass is ONLY for merges: leave "drop" and "types" empty.' if only_merge else ''))
+            except Exception as ex:
+                print(f'  ! review: {ex}', file=sys.stderr); continue
+            if isinstance(data, dict):
+                ents = apply(ents, data, allow_drop=not only_merge)
+            print(f'  reviewed {min(k + args.review_batch, len(visible))}/{len(visible)}')
+        return ents
+
+    first_word = lambda e: (e['name'].split()[0].lower() if e['name'].split() else '', e['name'])
+    last_word = lambda e: (e['name'].split()[-1].lower() if e['name'].split() else '', e['name'])
+    entities = review(entities, first_word, False)
+    entities = review(entities, last_word, True)
+    print(f'  cleanup done: {sum(1 for e in entities if not e.get("hidden"))} entries kept, {sum(1 for e in entities if e.get("hidden"))} hidden')
+    return entities
+
 # ---------------------------------------------------------------- portraits (Stable Diffusion)
 def portrait_prompt(e, snap, title):
     look = snap.get('appearance') or ''
@@ -356,10 +520,17 @@ def main():
     ap.add_argument('--detector', choices=['auto', 'heuristic', 'spacy'], default='auto')
     ap.add_argument('--ollama', metavar='MODEL', help='write AI profiles with this local Ollama model, e.g. qwen2.5:7b')
     ap.add_argument('--ollama-url', default='http://127.0.0.1:11434')
+    ap.add_argument('--cleanup', action='store_true', help='let the model fix the name list: merge duplicates, fix types, '
+                    'hide false hits and add lore terms (needs --ollama)')
+    ap.add_argument('--no-profiles', action='store_true', help='with --cleanup: only clean the list, skip the profiles')
+    ap.add_argument('--discover-chars', type=int, default=9000, help='characters per chapter the model scans for terms')
+    ap.add_argument('--min-mentions', type=int, default=3, help='a discovered term must appear at least this often')
+    ap.add_argument('--review-batch', type=int, default=60, help='entries per review call')
     ap.add_argument('--ctx', type=int, default=16384, help='model context size in tokens')
     ap.add_argument('--max-chars', type=int, default=40000, help='max chapter characters sent per call')
     ap.add_argument('--per-chapter', type=int, default=12, help='max entries updated per chapter')
     ap.add_argument('--max-chapters', type=int, help='stop after N chapters (for testing)')
+    ap.add_argument('--start', type=int, help='0-based section where the story starts (default: detect)')
     ap.add_argument('--cache', help='progress cache file, so long books can resume')
     ap.add_argument('--sd', metavar='URL', help='Stable Diffusion WebUI API, e.g. http://127.0.0.1:7860')
     ap.add_argument('--portrait-top', type=int, default=15, help='portraits for the N most-mentioned entries')
@@ -368,8 +539,11 @@ def main():
     args = ap.parse_args()
     args.out = args.out or re.sub(r'\.epub$', '', args.epub, flags=re.I) + '.lore.json'
 
-    title, author, chapters = read_epub(args.epub)
-    print(f'{title} - {len(chapters)} sections, {sum(len(c["text"]) for c in chapters):,} characters')
+    title, author, all_chapters = read_epub(args.epub)
+    start = args.start if args.start is not None else story_start(all_chapters)
+    print(f'{title} - {len(all_chapters)} sections, story starts at section {start+1} ("{all_chapters[start]["title"]}")')
+    # front matter stays in the list (so chapter numbers match the app) but is blanked out for analysis
+    chapters = [c if i >= start else {**c, 'text': ''} for i, c in enumerate(all_chapters)]
 
     if args.entities:
         src = json.load(open(args.entities, encoding='utf-8'))
@@ -389,7 +563,12 @@ def main():
         entities = detect_spacy([c['text'] for c in chapters]) if use_spacy else detect_heuristic([c['text'] for c in chapters])
         print(f'Detected {len(entities)} names with {"spaCy" if use_spacy else "the built-in heuristic"}')
 
-    if args.ollama:
+    if args.cleanup:
+        if not args.ollama:
+            sys.exit('--cleanup needs a model: add --ollama MODEL, e.g. --ollama qwen2.5:7b')
+        print(f'Cleaning up the name list with {args.ollama} …')
+        entities = cleanup(args, title, chapters, entities)
+    if args.ollama and not args.no_profiles:
         print(f'Writing profiles with {args.ollama} …')
         ollama_profiles(args, title, chapters, entities)
     if args.sd:
