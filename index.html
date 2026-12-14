@@ -1055,7 +1055,7 @@ Return JSON only, in this shape:
    "portrait_prompt":"one-line image prompt from the description so far, or empty"}],
  "not_names":["names from the codex list above that are not really names or world terms"]}
 Include the characters, places, groups (families, orders, peoples) and world-specific terms (invented words, magic, creatures, titles, objects) that matter in this chapter, at most 15, most important first. For entries already in the codex, use their name and write the updated profile, combining the current profile with this chapter. Use only what the text so far states or clearly shows. Write profiles as in-world notes: do not call anyone a protagonist or main character, and do not mention the book, its author or translators.`;
- const g=AQ.gen,data=await aiCall({task:'chapter',prompt,json:true,max:4000});if(g!==AQ.gen||!B)return{skipped:true};
+ const g=AQ.gen;let data;try{data=await aiCall({task:'chapter',prompt,json:true,max:4000})}catch(e){if(e.kind!=='model')throw e;/* one retry with half the text */data=await aiCall({task:'chapter',prompt:prompt.replace(clip(ch.text,AIS.maxChars),clip(ch.text,Math.round(AIS.maxChars/2))),json:true,max:4000})}if(g!==AQ.gen||!B)return{skipped:true};
  return mergeAnalysis(c,data);
 }
 function mergeAnalysis(c,data){
@@ -1086,20 +1086,21 @@ function mergeAnalysis(c,data){
  return{added,updated};
 }
 /* queue: chapters are read one at a time in the background while you keep reading */
-const AQ={q:[],running:false,stop:false,now:'',gen:0};
+const AQ={q:[],running:false,stop:false,now:'',gen:0,fails:0,paused:''};
 function aiQueue(cs){for(const c of cs)if(!AQ.q.includes(c)&&!aiDone(c))AQ.q.push(c);AQ.q.sort((a,b)=>a-b);aiRun()}
 async function aiRun(){if(AQ.running||!B)return;AQ.running=true;const bid=B.id;let n=0,add=0,upd=0,err=null;
  while(AQ.q.length&&B&&B.id===bid&&!AQ.stop){const c=AQ.q[0];AQ.now=B.chapters[c].title;aiBusy();
-  try{const r=await analyseChapter(c);AQ.q.shift();if(B&&B.id===bid&&!r.skipped){n++;add+=r.added;upd+=r.updated;await saveLore();buildIndex()}}
-  catch(e){err=e;break}}
+  try{const r=await analyseChapter(c);AQ.q.shift();if(L.ai?.fail?.[c])delete L.ai.fail[c];AQ.fails=0;if(B&&B.id===bid&&!r.skipped){n++;add+=r.added;upd+=r.updated;await saveLore();buildIndex()}}
+  catch(e){err=e;L.ai=L.ai||{done:{},sums:[]};L.ai.fail=L.ai.fail||{};const f=L.ai.fail[c]||{n:0};L.ai.fail[c]={n:f.n+1,at:Date.now(),msg:String(e.message).slice(0,160)};saveLore();AQ.fails++;
+   if(e.kind==='limit'||e.kind==='setup'||AQ.fails>=3)AQ.paused=e.kind==='limit'?'limit':e.kind==='setup'?'setup':'errors';break}}
  AQ.running=false;AQ.stop=false;AQ.now='';
  if(B&&B.id===bid){if(n){saveState();updateXP();if(reading()&&$('#pop').hidden&&!(getSelection()?.toString().trim()))rerenderKeep();else B.redraw=true;checkLevels()}
-  if(err){AQ.q=[];toast('AI paused',esc(err.message))}else if(n)toast(`Wiki updated · ${n} chapter${n>1?'s':''}`,`${upd} page${upd===1?'':'s'} updated${add?` · ${add} new page${add>1?'s':''}`:''}`)}
+  if(err){AQ.q=[];toast(AQ.paused?'Wikibuilder paused':'A chapter could not be read',esc(err.message)+(AQ.paused?' · Auto-reading is off until you reload or press Catch up.':' · It will be tried once more later.'))}else if(n)toast(`Wiki updated · ${n} chapter${n>1?'s':''}`,`${upd} page${upd===1?'':'s'} updated${add?` · ${add} new page${add>1?'s':''}`:''}`)}
  aiBusy();if($('#pTitle').textContent==='AI'&&!$('#panel').hidden)openAI(true);
 }
 function aiBusy(){const b=$('#askBtn');if(b){b.classList.toggle('busy',AQ.running);b.title=AQ.running?`Wikibuilder is reading “${AQ.now}”…`:'Ask the book'}const p=$('#aiProg');if(p)p.textContent=AQ.running?`Wikibuilder is reading “${AQ.now}”… ${AQ.q.length} left`:''}
 /* after each finished chapter (called from advance) */
-function aiAfterAdvance(){if(!AIS.auto||!aiReady()||!B)return;const p=pendingAI().filter(c=>!AQ.q.includes(c)&&c>=(ST.aiFrom||0));if(!p.length)return;
+function aiAfterAdvance(){if(!AIS.auto||!aiReady()||!B||AQ.running||AQ.paused)return;const fl=L.ai?.fail||{};const p=pendingAI().filter(c=>!AQ.q.includes(c)&&c>=(ST.aiFrom||0)&&!(fl[c]&&(fl[c].n>=2||Date.now()-fl[c].at<10*60e3)));if(!p.length)return;
  if(p.length<=3)aiQueue(p);else if(!B.aiNag){B.aiNag=1;toast(`${p.length} chapters not in your wiki yet`,'Catch up from the AI menu')}}
 
 /* ---- 2. ask the book ---- */
@@ -1198,7 +1199,7 @@ function openAI(keep){panelStack=[()=>openAI(true)];const y=keep?$('#pBody').scr
  const inp=(k,ph,type='text')=>`<input data-ai="${k}" type="${type}" value="${esc(AIS[k]||'')}" placeholder="${esc(ph)}" style="width:100%" autocomplete="off" spellcheck="false">`;
  let bk='';if(B){const d=doneList(),n=d.filter(aiDone).length,pend=d.length-n;
   bk=`<h3>This book's wiki</h3><p style="margin:0">The Wikibuilder has read <b>${n}</b> of the <b>${d.length}</b> chapter${d.length===1?'':'s'} you've finished${B.end-B.start>d.length?` (out of ${B.end-B.start})`:''}.</p>
-  <div class="row" style="margin-top:10px">${pend?`<button class="up" id="aiCatch" ${AQ.running||!aiReady()?'disabled':''}>${SPARK}Catch up · ${pend} chapter${pend>1?'s':''} (${pend} call${pend>1?'s':''})</button>`:''}${AQ.running?'<button id="aiStop">Stop</button>':''}${L.ai?'<button class="ghost" id="aiClear">Remove AI data</button>':''}</div><div class="muted" id="aiProg" style="font-size:14px;margin-top:6px"></div>`}
+  <div class="row" style="margin-top:10px">${pend?`<button class="up" id="aiCatch" ${AQ.running||!aiReady()?'disabled':''}>${SPARK}Catch up · ${pend} chapter${pend>1?'s':''} (${pend} call${pend>1?'s':''})</button>`:''}${AQ.running?'<button id="aiStop">Stop</button>':''}${L.ai?'<button class="ghost" id="aiClear">Remove AI data</button>':''}</div><div class="muted" id="aiProg" style="font-size:14px;margin-top:6px"></div>${Object.keys(L.ai?.fail||{}).length?`<p class="err" style="font-size:13px;margin:6px 0 0">${Object.keys(L.ai.fail).length} chapter(s) could not be read: ${esc(Object.values(L.ai.fail)[0].msg)}. Catch up tries again.</p>`:''}${AQ.paused?'<p class="muted" style="font-size:13px;margin:6px 0 0">Auto-reading is paused after repeated errors. Catch up resumes it.</p>':''}`}
  panel('AI',`<div class="set">
  <div class="aihero">${SPARK}<div><b>${aiReady()?'AI connected':'Connect an AI engine'}</b><div class="muted">${aiReady()?esc(aiLabel()):'Lorebook works without AI. With it, the Wikibuilder reads every chapter you finish and keeps your book\'s wiki up to date: pages, profiles, summaries, new names, and answers to your questions.'}</div></div></div>
  <div class="shield">${SHIELD}<span>The AI only gets chapters you have finished (or the text up to where you are when you ask). Never anything ahead.</span></div>
@@ -1223,7 +1224,7 @@ function openAI(keep){panelStack=[()=>openAI(true)];const y=keep?$('#pBody').scr
  body.onclick=e=>{const b=e.target.closest('[data-v]');if(b&&b.parentElement.dataset.aikey){AIS[b.parentElement.dataset.aikey]=b.dataset.v;saveAI();openAI(true);renderLibAI()}
   const t=e.target.closest('[data-at]');if(t){AIS[t.dataset.at]=!AIS[t.dataset.at];saveAI();openAI(true)}
   if(e.target.id==='aiTest')aiTest();
-  if(e.target.closest('#aiCatch')){aiQueue(pendingAI());openAI(true)}
+  if(e.target.closest('#aiCatch')){AQ.paused='';AQ.fails=0;if(L.ai)L.ai.fail={};aiQueue(pendingAI());openAI(true)}
   if(e.target.id==='aiStop'){AQ.stop=true;AQ.q=[];e.target.disabled=true}
   if(e.target.id==='aiClear')confirmBox('Remove everything the AI added to this book: its profiles, summaries and the names it found?',async()=>{L.entities=L.entities.filter(x=>!x.ai);for(const x of L.entities){x.snapshots=(x.snapshots||[]).filter(s=>!s.ai);if(x.aiHidden){x.hidden=false;delete x.aiHidden}}for(const c of L.ai?.sums||[])delete L.chapterSummaries[c];delete L.ai;await saveLore();buildIndex();openAI(true)})};
  body.oninput=e=>{const k=e.target.dataset.ai;if(!k)return;let v=e.target.value;if(e.target.type==='range'){v=+v;e.target.nextElementSibling.textContent=v}if(k==='maxChars')v=+v;AIS[k]=v;if(k==='bridgeCode'||k==='bridgeUrl')AIS.bridgeInfo=null;saveAI();renderLibAI()};
@@ -1549,7 +1550,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.3.7',APP_DATE='2026-12-14 22:55:04';
+const APP_VERSION='2.3.8',APP_DATE='2026-12-14 23:07:04';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
