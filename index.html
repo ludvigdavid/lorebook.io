@@ -34,15 +34,16 @@ h1,h2,h3{line-height:1.1;margin:0}
 
 <style>
 #library{max-width:1040px;margin:0 auto;padding:20px 18px 60px;text-align:center}
-.lib-head{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0 34px;border-bottom:1px solid var(--line)}
-.lib-head .row{justify-content:center}
+.lib-head{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0 44px;border-bottom:1px solid var(--line)}
+.lib-head .row{justify-content:center;gap:12px}
 .lib-head h1{font:600 clamp(36px,6vw,52px)/1.05 Literata,Georgia,serif;letter-spacing:-.01em}
 .lib-head p{font-size:17px;max-width:52ch;color:var(--muted);margin:12px auto 20px}
-.lib-head p.tag{font:600 clamp(24px,4vw,34px)/1.15 Literata,Georgia,serif;color:var(--ink);max-width:28ch;margin:10px auto 0;text-wrap:balance}
+.lib-head p.lead{font-size:clamp(17px,2vw,20px);line-height:1.55;max-width:44ch;margin:18px auto 26px;text-wrap:balance}
+.lib-head p.tag{font:600 clamp(26px,4.4vw,40px)/1.15 Literata,Georgia,serif;color:var(--ink);max-width:none;margin:12px auto 0;text-wrap:balance}
 .lib-head h1 .tld{color:var(--muted);font-weight:400}
 .legend{white-space:nowrap;background:linear-gradient(100deg,#5b9bff 0%,#9b7bff 50%,#ff5a72 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 16px rgba(91,155,255,.28)) drop-shadow(0 0 22px rgba(255,90,114,.2));padding-bottom:.06em}
 body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:linear-gradient(100deg,#1c6fd6 0%,#6a4fd8 50%,#d6334a 100%);filter:drop-shadow(0 0 10px rgba(28,111,214,.16))}
-.chips{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0;margin:0 auto 22px;max-width:640px}
+.chips{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:0;margin:0 auto 30px;max-width:640px}
 .chips li{font-size:14px;font-weight:500;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
 .chips li.more{border-style:dashed;color:var(--muted);background:none}
 .fan{position:relative;height:250px;width:min(100%,420px);margin-bottom:8px}
@@ -79,7 +80,7 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
 .askrow.mock{margin-top:12px;align-items:center}.fakein{flex:1;min-height:44px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;background:var(--bg);text-align:left}.fakein .hint{color:var(--muted)}
 .caret{display:inline-block;width:2px;height:1.1em;vertical-align:-3px;background:var(--acc);margin-left:1px;animation:blink 1s steps(1) infinite}
 .fakebtn{background:var(--acc);color:#fff;font-weight:600;padding:10px 16px;border-radius:10px;transition:transform .15s}.fakebtn.press{transform:scale(.92);filter:brightness(1.15)}
-.stack{display:grid}.stack>*{grid-area:1/1;min-width:0}.ghost{visibility:hidden;pointer-events:none}.stack>#rcmkLive,.stack>#askDemo,.stack>#growLive{align-self:start}.rctxt p{margin:8px 0 0;font:16px/1.6 Literata,Georgia,serif}
+.stack{display:grid}.stack>*{grid-area:1/1;min-width:0}.stack>.sizer{visibility:hidden;pointer-events:none}.stack>#rcmkLive,.stack>#askDemo,.stack>#growLive{align-self:start}.rctxt p{margin:8px 0 0;font:16px/1.6 Literata,Georgia,serif}
 .fakebtn.sm{padding:5px 12px;font-size:13px;border-radius:999px}.fakebtn.busy{opacity:.75}
 .skel{display:grid;gap:9px;margin-top:12px}.skel i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,var(--line) 0%,color-mix(in srgb,var(--acc) 25%,var(--line)) 50%,var(--line) 100%);background-size:200% 100%;animation:shimmer 1.1s linear infinite}
 @keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
@@ -179,8 +180,8 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
     <div>
       <h1>Lorebook<span class="tld">.io</span></h1>
       <p class="tag">Fantasy reading, <span class="legend">powered by AI</span>.<br>No spoilers.</p>
-      <p>An AI reading companion that builds a spoiler-free wiki of your book as you read, and only as far as you have. Tap any name for a wiki page that grows chapter by chapter, ask the book anything, and catch up with recaps. It never looks ahead.</p>
-      <ul class="chips" aria-label="Features"><li>Ask the book</li><li>AI Wikibuilder</li><li>Spoiler-free wiki</li><li>AI chapter recaps</li><li>Smart name recognition</li><li>Spoiler shield</li><li>Cards, XP &amp; levels</li><li class="more">…and much more</li></ul>
+      <p class="lead">Your book's own wiki, built by AI as you read. It grows chapter by chapter and never looks ahead.</p>
+      <ul class="chips" aria-label="Features"><li>AI Wikibuilder</li><li>Ask the book</li><li>Chapter recaps</li><li>Cards, XP &amp; levels</li></ul>
       <div class="row">
         <button class="pri" id="addBtn">Add an EPUB</button>
         <button id="sampleBtn">Try the sample book</button>
@@ -1444,7 +1445,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
   <div class="ph"><img src="${IMG[g.nm]}" alt=""><div><h3>${g.nm} <span class="aitag">AI</span></h3><div class="row" style="gap:6px;margin-top:3px"><span class="chip t-character">Character</span>${pips(g.lv)}</div>${g.aka?`<div class="muted" style="font-size:12px;margin-top:2px">Also called ${g.aka}</div>`:''}</div></div>
   <div class="pop-sum" style="font-size:14px">${g.s}</div><ul class="gfacts">${g.f.map(x=>`<li>${x}</li>`).join('')}${Array.from({length:2},(_,i)=>`<li class="lk">${LK}<i style="width:${[70,52,80,60][i%4]}%"></i></li>`).join('')}</ul>
   <div class="muted" style="font-size:12px">Updated after chapter ${g.n.slice(3)} · ${g.m} mentions so far</div>`}
- function drawGrow(){const el=$('#growPop');if(!el)return;if(!$('#growLive'))el.innerHTML=`<div class="stack">${GROW.map((_,i)=>`<div class="ghost" aria-hidden="true">${growHTML(i)}</div>`).join('')}<div id="growLive"></div></div>`;$('#growLive').innerHTML=growHTML(gi)}
+ function drawGrow(){const el=$('#growPop');if(!el)return;if(!$('#growLive'))el.innerHTML=`<div class="stack">${GROW.map((_,i)=>`<div class="sizer" aria-hidden="true">${growHTML(i)}</div>`).join('')}<div id="growLive"></div></div>`;$('#growLive').innerHTML=growHTML(gi)}
  const cycle=()=>{clearInterval(gT);if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;gT=setInterval(()=>{if($('#library').hidden)return;gi=(gi+1)%GROW.length;drawGrow()},3600)};
  drawGrow();cycle();
  $('#growPop').onclick=e=>{const b=e.target.closest('[data-gi]');if(b){gi=+b.dataset.gi;drawGrow();cycle()}};
@@ -1489,7 +1490,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
    btn.textContent='Write again';btn.classList.remove('busy');
    for(const c of RCH){if(!await alive(700))return;ch.insertAdjacentHTML('beforeend',rcChHTML(c))}
    if(!await alive(6000))return}}
- const ghost=(el,html)=>{const st=document.createElement('div');st.className='stack';el.before(st);const g=document.createElement('div');g.className='ghost';g.setAttribute('aria-hidden','true');g.innerHTML=html;st.append(g,el)};
+ const ghost=(el,html)=>{const st=document.createElement('div');st.className='stack';el.before(st);const g=document.createElement('div');g.className='sizer';g.setAttribute('aria-hidden','true');g.innerHTML=html;st.append(g,el)};
  {const live=$('#rcmkLive');ghost(live,`<div class="recap" style="margin:0"><div class="row" style="justify-content:space-between;align-items:center"><b style="display:flex;gap:6px;align-items:center">${SPARK} Previously…</b><span class="fakebtn sm">Write again</span></div><div class="rctxt"><p>${RECAP}</p></div></div>${RCH.map(rcChHTML).join('')}`)}
  {const live=$('#askDemo');ghost(live,`<div class="msgs" style="max-height:none">${CHAT.map(([q,a])=>ASKM(q,a)).join('')}</div>`)}
  if(matchMedia('(prefers-reduced-motion: reduce)').matches){$('#rcTxt').innerHTML=`<p>${RECAP}</p>`;$('#rcBtn').textContent='Write again';$('#rcCh').innerHTML=RCH.map(rcChHTML).join('')}
@@ -1541,7 +1542,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.3.1',APP_DATE='2026-12-14 22:17:34';
+const APP_VERSION='2.3.2',APP_DATE='2026-12-14 22:28:10';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
