@@ -815,11 +815,16 @@ function openPop(span){
  const k=known(id,g),e=k.e,lv=level(id),pop=$('#pop');
  const mode=S.popStyle==='auto'?(innerWidth<640?'sheet':'pop'):S.popStyle;pop.className=mode==='pop'?'':mode;pop.onclick=null;
  const body=k.summary&&S.popSummary?`<div class="pop-sum">${esc(k.summary)}</div>`:(S.snippets&&k.first?`<div class="snip">${k.first.html}</div><div class="muted" style="font-size:12px">First appearance · ${esc(B.chapters[k.first.c].title)}</div>`:'');
- const writing=wantPage(id);
- pop.innerHTML=`<div class="ph">${S.popPortrait?`<img src="${portrait(id)}" alt="">`:'<span></span>'}<div><h3>${esc(nm(id))}</h3><div class="row" style="gap:6px;margin-top:4px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}<span class="muted" style="font-size:12px">${k.count} mention${k.count===1?'':'s'} so far</span></div></div></div>${writing?`<div class="pop-sum aiwrite" id="popAI">${SPARK}<span>${k.summary?'Updating':'Writing'} ${esc(nm(id))}'s wiki page up to where you are…</span></div>${k.summary?`<div class="pop-sum muted">${esc(k.summary)}</div>`:''}`:body}<div class="row" style="margin-top:10px"><button class="pri" data-open="${esc(id)}">Open card</button><button data-rm="${esc(id)}">Remove from codex</button><button class="ghost" id="popX">Close</button></div>`;
+ const KC=knowF().c,flc=L.ai?.fail?.[KC],seen=(IDX.pos.get(id)||[]).some(x=>x<=knowP());
+ const waitCh=aiReady()&&AIS.onTap&&seen&&readable(KC)&&!aiDone(KC)&&!AQ.paused&&!(flc&&flc.n>=2);
+ if(waitCh&&!AQ.q.includes(KC))aiQueue([KC],true);
+ const writing=!waitCh&&wantPage(id);
+ pop.innerHTML=`<div class="ph">${S.popPortrait?`<img src="${portrait(id)}" alt="">`:'<span></span>'}<div><h3>${esc(nm(id))}</h3><div class="row" style="gap:6px;margin-top:4px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}<span class="muted" style="font-size:12px">${k.count} mention${k.count===1?'':'s'} so far</span></div></div></div>${waitCh?`<div class="pop-sum aiwrite" id="popAI">${SPARK}<span>The Wikibuilder is reading this chapter. ${esc(nm(id))}'s page appears here in a moment… <span class="secs"></span></span></div>${k.summary?`<div class="pop-sum muted">${esc(k.summary)}</div>`:''}`:writing?`<div class="pop-sum aiwrite" id="popAI">${SPARK}<span>${k.summary?'Updating':'Writing'} ${esc(nm(id))}'s wiki page up to where you are…</span></div>${k.summary?`<div class="pop-sum muted">${esc(k.summary)}</div>`:''}`:body}<div class="row" style="margin-top:10px"><button class="pri" data-open="${esc(id)}">Open card</button><button data-rm="${esc(id)}">Remove from codex</button><button class="ghost" id="popX">Close</button></div>`;
  pop.hidden=false;popEl=span;
  if(mode==='pop'){const r=span.getBoundingClientRect(),h=pop.offsetHeight,w=pop.offsetWidth;let top=r.bottom+8;if(top+h>innerHeight-8)top=Math.max(8,r.top-h-8);pop.style.top=top+'px';pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px'}else{pop.style.top='';pop.style.left=''}
  pop.querySelector('[data-open]').focus({preventScroll:true});
+ if(waitCh){const t0=Date.now(),bid=B.id;(async()=>{while(B&&B.id===bid&&AQ.q.includes(KC)&&popEl===span&&!$('#pop').hidden){const s=$('#popAI .secs');if(s)s.textContent=Math.round((Date.now()-t0)/1000)+' s';await sleep(500)}
+   if(popEl===span&&!$('#pop').hidden)openPop(span)})()}
  if(writing)autoProfile(id,(()=>{const b=CUR.blocks.find(b=>b.start<=o&&b.end>o);return b?B.base[c]+b.end:g})()).then(()=>{if(popEl===span&&!$('#pop').hidden)openPop(span)}).catch(err=>{const x=$('#popAI');if(x){x.classList.add('err');x.lastChild.textContent='Could not write the page: '+err.message}});
 }
 $('#page').addEventListener('click',e=>{const s=e.target.closest('.nm');if(s&&S.clickable){e.preventDefault();openPop(s);return}
@@ -1192,7 +1197,7 @@ Use only these passages. Write it as in-world notes for a reader: do not call an
 }
 
 /* a page is stale when there is no page yet, or 3+ mentions have been read since it was written */
-function pageStale(id){if(aiDone(knowF().c))return false;const P=knowP(),pos=(IDX.pos.get(id)||[]).filter(g=>g<=P);if(!pos.length)return false;const ai=(IDX.ents.get(id).snapshots||[]).filter(s=>s.ai&&s.upTo!=null&&s.upTo<=P).pop();if(ai&&pos.filter(g=>g>ai.upTo).length<3)return false;const k=known(id);if(!k.summary)return true;const s=k.last;
+function pageStale(id){if(aiDone(knowF().c))return !known(id).summary&&(IDX.pos.get(id)||[]).some(g=>g<=knowP());const P=knowP(),pos=(IDX.pos.get(id)||[]).filter(g=>g<=P);if(!pos.length)return false;const ai=(IDX.ents.get(id).snapshots||[]).filter(s=>s.ai&&s.upTo!=null&&s.upTo<=P).pop();if(ai&&pos.filter(g=>g>ai.upTo).length<3)return false;const k=known(id);if(!k.summary)return true;const s=k.last;
  if(!s||(s.upTo==null&&s.afterChapter==null))return false;const from=s.upTo??(s.afterChapter+1<B.chapters.length?B.base[s.afterChapter+1]:B.total);return pos.filter(g=>g>from).length>=3}
 const PROFQ=new Map;
 function autoProfile(id,cap){if(!PROFQ.has(id)){AQ.hold++;PROFQ.set(id,aiProfile(id,cap).finally(()=>{PROFQ.delete(id);AQ.hold--}))}return PROFQ.get(id)}
@@ -1565,7 +1570,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.4.0',APP_DATE='2026-12-14 23:26:25';
+const APP_VERSION='2.4.1',APP_DATE='2026-12-14 23:36:07';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
