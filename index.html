@@ -979,13 +979,14 @@ function openRecap(){const F=ST.F,sums=L.chapterSummaries||{},anySum=Object.keys
    Providers: the local bridge (lore.py serve -> Claude Code -> your Claude subscription), Ollama, or a Claude API key.
    Every call is counted against a daily limit kept in this browser; the bridge keeps its own limits too. */
 const SPARK='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex:none"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" opacity=".7"/></svg>';
-const AID={provider:'off',bridgeUrl:'http://127.0.0.1:8787',bridgeCode:'',bridgeInfo:null,ollamaUrl:'http://127.0.0.1:11434',ollamaModel:'qwen2.5:7b',apiKey:'',apiModel:'claude-haiku-5-5',cap:60,auto:true,onTap:true,maxChars:48000};
+const AID={provider:'off',bridgeUrl:'http://127.0.0.1:8787',bridgeCode:'',bridgeInfo:null,ollamaUrl:'http://127.0.0.1:11434',ollamaModel:'qwen2.5:7b',apiKey:'',apiModel:'claude-haiku-5-5',cap:60,auto:true,onTap:true,maxChars:48000,capOllama:false};
 let AIS={...AID};try{AIS={...AID,...JSON.parse(localStorage.getItem('lorebook.ai')||'{}')}}catch(e){}
 const saveAI=()=>{try{localStorage.setItem('lorebook.ai',JSON.stringify(AIS))}catch(e){}};
 const PROV={off:'Off',bridge:'Claude subscription',ollama:'Ollama',anthropic:'Claude API key'};
 const AI_SYS="You are Lorebook, a spoiler-free reading companion. You only know what is in the text you are given. Never use outside knowledge of this book, its sequels, adaptations or author, even if you recognise it, and never hint at anything that has not happened yet in the given text. Reply with JSON only when asked for JSON.";
 class AIErr extends Error{constructor(m,kind){super(m);this.kind=kind}}
 const dayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const capOn=()=>AIS.provider!=='ollama'||AIS.capOllama;
 function aiReady(){const p=AIS.provider;return p==='bridge'?!!AIS.bridgeCode.trim():p==='anthropic'?!!AIS.apiKey.trim():p==='ollama'}
 function aiLabel(){if(!aiReady())return'';const p=AIS.provider;return p==='bridge'?'Claude'+(AIS.bridgeInfo?.model?' · '+AIS.bridgeInfo.model:''):p==='ollama'?'Ollama · '+AIS.ollamaModel:'Claude API · '+AIS.apiModel.replace(/^claude-/,'')}
 function aiUsage(){let u;try{u=JSON.parse(localStorage.getItem('lorebook.aiusage')||'{}')}catch(e){u={}}if(u.day!==dayStr())u={day:dayStr(),calls:0,chars:0,log:u.log||[]};return u}
@@ -995,7 +996,7 @@ const str=(x,n=600)=>String(x??'').replace(/\s+/g,' ').trim().slice(0,n);
 async function aiCall({task,system=AI_SYS,prompt,json=false,max=3000}){
  const ac=new AbortController(),lim=task==='chapter'||task==='profile'?600:240,tm=setTimeout(()=>ac.abort(),lim*1000);
  if(!aiReady())throw new AIErr('AI is not connected. Choose an AI engine first.','setup');
- if(aiUsage().calls>=AIS.cap)throw new AIErr(`Today's AI limit of ${AIS.cap} calls is reached. It resets tomorrow, or raise it in AI settings.`,'limit');
+ if(capOn()&&aiUsage().calls>=AIS.cap)throw new AIErr(`Today's AI limit of ${AIS.cap} calls is reached. It resets tomorrow, or raise it in AI settings.`,'limit');
  const t0=Date.now();let text='',sent=false;
  const net=m=>e=>{throw new AIErr(ac.signal.aborted?`The AI didn't answer within ${lim/60} minutes. It may be overloaded; try again.`:m,'net')};
  try{
@@ -1144,7 +1145,7 @@ function renderAsk(pre){
  <div class="sugg">${sugg.map(s=>`<button data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div>
  <form id="askF" class="askrow"><textarea id="askIn" rows="2" placeholder="Ask anything about what you've read…" aria-label="Your question">${esc(pre||'')}</textarea><button class="pri" id="askGo">Ask</button></form>
  ${chat.length?'<div style="text-align:center"><button class="ghost" id="askClr" style="font-size:13px;min-height:32px">Clear conversation</button></div>':''}
- <p class="muted" style="font-size:12px;text-align:center">${aiReady()?esc(aiLabel())+' · ':''}${aiUsage().calls}/${AIS.cap} AI calls today</p></div>`,false);
+ <p class="muted" style="font-size:12px;text-align:center">${aiReady()?esc(aiLabel())+' · ':''}${aiUsage().calls}${capOn()?'/'+AIS.cap:''} AI calls today</p></div>`,false);
  const m=$('#msgs');m.scrollTop=m.scrollHeight;const inp=$('#askIn');if(pre){inp.focus();inp.setSelectionRange(pre.length,pre.length)}
  inp.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#askF').requestSubmit()}};
  $('#askF').onsubmit=async e=>{e.preventDefault();const q=inp.value.trim();if(!q)return;if(!aiReady())return openAI();
@@ -1211,8 +1212,8 @@ function openAI(keep){panelStack=[()=>openAI(true)];const y=keep?$('#pBody').scr
  ${p==='anthropic'?`${F('API key',inp('apiKey','sk-ant-…','password'))}${F('Model',`<select data-ai="apiModel">${[['claude-haiku-5-5','Haiku 5.5 · cheapest'],['claude-sonnet-5-5','Sonnet 5.5 · best value'],['claude-opus-5-5','Opus 5.5 · strongest']].map(([v,l])=>`<option value="${v}" ${AIS.apiModel===v?'selected':''}>${l}</option>`).join('')}</select>`)}<p class="muted" style="font-size:13px">A key from the Claude Console, billed per use, separate from a Claude subscription. It is stored only in this browser and sent only to Anthropic. Set a spending limit in the Console.</p>`:''}
  ${p!=='off'?`<div class="row"><button id="aiTest">Test connection</button><span id="aiTestOut" class="muted" aria-live="polite"></span></div>`:''}
  <h3>Limits</h3>
- ${F('AI calls per day',`<div class="row"><input type="range" data-ai="cap" min="5" max="300" step="5" value="${AIS.cap}" style="flex:1"><span style="width:56px;text-align:right">${AIS.cap}</span></div>`,'Counted in this browser. One finished chapter is one call; each question is one call.')}
- <p style="margin:4px 0 0">Today: <b>${u.calls}</b> of ${AIS.cap} calls${AIS.provider==='bridge'&&AIS.bridgeInfo?` · bridge: ${AIS.bridgeInfo.calls_today??'?'}/${AIS.bridgeInfo.daily||'∞'} today`:''}</p>
+ ${p==='ollama'&&!AIS.capOllama?`<p style="margin:0">No daily limit: Ollama is free and runs on your own computer. <b>${u.calls}</b> calls today.</p>${togAI('capOllama','Set a daily limit anyway','For example if your computer gets hot or slow')}`:`${F('AI calls per day',`<div class="row"><input type="range" data-ai="cap" min="5" max="300" step="5" value="${AIS.cap}" style="flex:1"><span style="width:56px;text-align:right">${AIS.cap}</span></div>`,'Counted in this browser. One finished chapter is one call; each question is one call.')}
+ <p style="margin:4px 0 0">Today: <b>${u.calls}</b> of ${AIS.cap} calls${AIS.provider==='bridge'&&AIS.bridgeInfo?` · bridge: ${AIS.bridgeInfo.calls_today??'?'}/${AIS.bridgeInfo.daily||'∞'} today`:''}</p>${p==='ollama'?togAI('capOllama','Set a daily limit anyway',''):''}`}
  ${togAI('auto','Wikibuilder: update the wiki after each chapter','Background, one call per chapter. Off: only when you press Catch up.')}
  ${togAI('onTap','Write wiki pages when I tap a name','If a name has no page yet, or a lot has happened since it was written, the Wikibuilder writes it up to where you are: one call, then saved.')}
  ${F('Text sent per chapter',`<select data-ai="maxChars">${[[24000,'Up to 24,000 characters · lightest'],[48000,'Up to 48,000 characters'],[90000,'Up to 90,000 characters · whole long chapters']].map(([v,l])=>`<option value="${v}" ${+AIS.maxChars===v?'selected':''}>${l}</option>`).join('')}</select>`,'Longer chapters are trimmed in the middle')}
@@ -1232,7 +1233,7 @@ function openAI(keep){panelStack=[()=>openAI(true)];const y=keep?$('#pBody').scr
 const seg2=(k,opts)=>`<div class="seg" data-aikey="${k}">${opts.map(([v,l])=>`<button data-v="${v}" class="${AIS[k]===v?'on':''}">${l}</button>`).join('')}</div>`;
 const togAI=(k,label,sub)=>`<label class="f" style="grid-template-columns:auto minmax(0,1fr);justify-content:start"><input type="checkbox" data-at="${k}" ${AIS[k]?'checked':''} style="width:22px;height:22px"><span>${label}${sub?`<small>${sub}</small>`:''}</span></label>`;
 const SHIELD='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>';
-function renderLibAI(){const b=$('#aiBtn');if(!b)return;const on=aiReady();b.innerHTML=`${SPARK}${on?'AI on':'Connect AI'}`;b.classList.toggle('on',on);const s=$('#aiState');if(s)s.innerHTML=on?`<i class="dot on"></i>AI engine: <b>${esc(aiLabel())}</b> · ${aiUsage().calls}/${AIS.cap} calls today`:`<i class="dot"></i>No AI connected · Lorebook still works with smart rules`}
+function renderLibAI(){const b=$('#aiBtn');if(!b)return;const on=aiReady();b.innerHTML=`${SPARK}${on?'AI on':'Connect AI'}`;b.classList.toggle('on',on);const s=$('#aiState');if(s)s.innerHTML=on?`<i class="dot on"></i>AI engine: <b>${esc(aiLabel())}</b> · ${aiUsage().calls}${capOn()?'/'+AIS.cap:''} calls today${capOn()?'':' · no limit'}`:`<i class="dot"></i>No AI connected · Lorebook still works with smart rules`}
 document.addEventListener('click',e=>{if(e.target.closest('[data-upgrade]')){e.preventDefault();e.stopPropagation();openAI()}},true);
 
 /* settings */
@@ -1550,7 +1551,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.3.8',APP_DATE='2026-12-14 23:07:04';
+const APP_VERSION='2.3.9',APP_DATE='2026-12-14 23:07:57';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
