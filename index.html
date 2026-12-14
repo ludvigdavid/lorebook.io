@@ -55,7 +55,7 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
 .book h3{font:600 18px/1.2 Literata,serif}
 .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:8px 0}
 .bar i{display:block;height:100%;background:var(--acc)}
-.book{position:relative}.prepbtn{margin-top:8px;min-height:36px!important;padding:5px 12px!important;font-size:13px!important}
+.book{position:relative}.book .acts .prepbtn{padding:6px 12px;gap:6px}
 .prep{margin-top:8px;font-size:13px}.prep .pl{display:flex;gap:6px;align-items:center}.prep .pl span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prep svg{color:#d6334a;width:14px;height:14px;flex:none}.prep.on svg{animation:spin 1.6s linear infinite}
 .prep .pl button{min-height:28px;padding:2px 8px;font-size:12px}.prep .bar{margin:6px 0 0}.prep.ready{display:flex;gap:6px;align-items:center;color:#2f9e44;font-weight:600}.prep.ready svg{color:#2f9e44}.book h3{padding-right:70px}.book .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.book .acts button{white-space:nowrap}
 .book .tools{position:absolute;top:8px;right:8px;display:flex;gap:2px}.book .tools .bin{width:32px;height:32px;min-height:32px;padding:0;display:grid;place-items:center;border:0;background:none;color:var(--muted);border-radius:8px}.book .tools .bin:hover{color:var(--acc);background:var(--line)}
@@ -1453,14 +1453,17 @@ $('#backBtn').onclick=()=>{track();saveState();DB.put('state',B.id,ST);$('#reade
 function prepHTML(id,lo){const busyHere=B&&B.id===id&&(AQ.running||AQ.q.length)&&!AQ.stop,done=Object.keys(lo?.ai?.done||{}).length,total=lo?.ai?.total||0;
  if(busyHere){const tot=B.chapters.filter((c,i)=>readable(i)).length,d=Object.keys(L.ai?.done||{}).length;return`<div class="prep on"><div class="pl">${SPARK}<span>Preparing wiki · ${d}/${tot}${AQ.now?` · “${esc(AQ.now)}”`:''}</span><button class="ghost" data-prep-stop>Stop</button></div><div class="bar"><i style="width:${Math.round(d/Math.max(1,tot)*100)}%"></i></div></div>`}
  if(total&&done>=total)return`<div class="prep ready">${SPARK}<span>Wiki ready · ${done} chapters</span></div>`;
- return`<button class="up prepbtn" data-prep-b="${esc(id)}">${SPARK}${done?`Continue preparing · ${done}/${total||'?'}`:'Prepare wiki with AI'}</button>`}
+ return''}
+/* the prepare button sits on the same row as Continue */
+function prepBtn(id,lo){const busyHere=B&&B.id===id&&(AQ.running||AQ.q.length)&&!AQ.stop,done=Object.keys(lo?.ai?.done||{}).length,total=lo?.ai?.total||0;if(busyHere||(total&&done>=total))return'';
+ return`<button class="up prepbtn" data-prep-b="${esc(id)}" title="Let the AI prepare this book's wiki">${SPARK}${done?`Prepare · ${done}/${total||'?'}`:'Prepare wiki'}</button>`}
 async function renderLib(){
  const books=(await DB.all('books')).sort((a,b)=>b.added-a.added);
  const rows=await Promise.all(books.map(async b=>{const st=await DB.get('state',b.id),lo=await DB.get('lore',b.id);return{b,st,lo}}));
  $('#libEmpty').hidden=books.length>0;renderLibAI();
  $('#books').innerHTML=rows.map(({b,st,lo})=>{const met=st?Object.keys(st.lvl||{}).length:0,pct=st&&lo?.book?.chapters?Math.round((st.chDone||0)/lo.book.chapters*100):0;
   return`<div class="book"><div class="tools"><button class="bin" data-reset-b="${esc(b.id)}" aria-label="Reset book" title="Reset…"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button><button class="bin" data-del-b="${esc(b.id)}" aria-label="Remove book" title="Remove book"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div><div class="cov" style="${b.cover?`background-image:url('${b.cover}')`:''}">${b.cover?'':esc(b.title)}</div><div><h3>${esc(b.title)}</h3><div class="muted" style="font-size:14px">${esc(b.author||'')}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="muted" style="font-size:13px">${pct}% of sections · ${met} cards unlocked</div>${prepHTML(b.id,lo)}
-  <div class="acts"><button class="pri" data-open-b="${esc(b.id)}">${st?'Continue':'Start reading'}</button></div></div></div>`}).join('');
+  <div class="acts"><button class="pri" data-open-b="${esc(b.id)}">${st?'Continue':'Start reading'}</button>${prepBtn(b.id,lo)}</div></div></div>`}).join('');
 }
 $('#books').onclick=e=>{const o=e.target.closest('[data-open-b]');if(o)openBook(o.dataset.openB);
  const r=e.target.closest('[data-reset-b]');if(r)openReset(r.dataset.resetB);
@@ -1615,7 +1618,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.5.0',APP_DATE='2026-12-14 23:45:41';
+const APP_VERSION='2.5.1',APP_DATE='2026-12-14 23:48:33';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
