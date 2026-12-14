@@ -1107,9 +1107,9 @@ function renderAsk(pre){
 
 /* ---- 3. a card profile written from every mention you've read ---- */
 async function aiProfile(id){
- const e=IDX.ents.get(id),P=Fnum(),pos=(IDX.pos.get(id)||[]).filter(g=>g<=P);if(!pos.length)throw new AIErr('Nothing read about this yet.','model');
+ const e=IDX.ents.get(id),KF=knowF(),P=knowP(),pos=(IDX.pos.get(id)||[]).filter(g=>g<=P);if(!pos.length)throw new AIErr('Nothing read about this yet.','model');
  const pick=pos.length<=22?pos:Array.from({length:22},(_,i)=>pos[Math.round(i*(pos.length-1)/21)]);
- const wins=pick.map(g=>{let c=B.start;while(c+1<B.chapters.length&&B.base[c+1]<=g)c++;const o=g-B.base[c],t=B.chapters[c].text,lim=c===ST.F.c?ST.F.o:t.length;return`[${B.chapters[c].title}] …${t.slice(Math.max(0,o-320),Math.min(lim,o+320)).replace(/\s+/g,' ')}…`});
+ const wins=pick.map(g=>{let c=B.start;while(c+1<B.chapters.length&&B.base[c+1]<=g)c++;const o=g-B.base[c],t=B.chapters[c].text,lim=c===KF.c?KF.o:t.length;return`[${B.chapters[c].title}] …${t.slice(Math.max(0,o-320),Math.min(lim,o+320)).replace(/\s+/g,' ')}…`});
  const k=known(id);
  const prompt=`Book: "${B.title}". Write the profile of a single entry for a reader's codex: "${e.name}" (${e.type}${(e.aliases||[]).length>1?', also called '+e.aliases.filter(a=>a!==e.name).join(', '):''}).
 Current profile: ${k.summary||'(none)'}
@@ -1121,13 +1121,13 @@ Use only these passages.`;
  const d=await aiCall({task:'profile',prompt,json:true,max:1200});
  const look=new Map;for(const x of L.entities)if(!x.hidden)for(const a of [x.name,...(x.aliases||[])])look.set(a.toLowerCase(),x);
  const rels=(Array.isArray(d.relations)?d.relations:[]).map(r=>{const t=look.get(str(r?.to,60).toLowerCase());return t&&t.id!==id&&r.label?{to:t.id,label:str(r.label,40)}:null}).filter(Boolean).slice(0,6);
- let after=chDone(ST.F.c)?ST.F.c:ST.F.c-1;if(after<B.start)after=null;
+ let after=chDone(KF.c,KF)?KF.c:KF.c-1;if(after<B.start)after=null;
  const ent=L.entities.find(x=>x.id===id);addSnap(ent,{afterChapter:after,upTo:P,full:true,ai:true,summary:str(d.summary,500),facts:(Array.isArray(d.facts)?d.facts:[]).map(f=>str(f,200)).filter(Boolean).slice(0,6),appearance:str(d.appearance,300),relations:rels,portraitPrompt:str(d.portrait_prompt,300)});
  L.edited=true;await saveLore();buildIndex();
 }
 
 /* a page is stale when there is no page yet, or 3+ mentions have been read since it was written */
-function pageStale(id){const P=Fnum(),pos=(IDX.pos.get(id)||[]).filter(g=>g<=P);if(!pos.length)return false;const k=known(id);if(!k.summary)return true;const s=k.last;
+function pageStale(id){const P=knowP(),pos=(IDX.pos.get(id)||[]).filter(g=>g<=P);if(!pos.length)return false;const ai=(IDX.ents.get(id).snapshots||[]).filter(s=>s.ai&&s.upTo!=null&&s.upTo<=P).pop();if(ai&&pos.filter(g=>g>ai.upTo).length<3)return false;const k=known(id);if(!k.summary)return true;const s=k.last;
  if(!s||(s.upTo==null&&s.afterChapter==null))return false;const from=s.upTo??(s.afterChapter+1<B.chapters.length?B.base[s.afterChapter+1]:B.total);return pos.filter(g=>g>from).length>=3}
 const PROFQ=new Map;
 function autoProfile(id){if(!PROFQ.has(id))PROFQ.set(id,aiProfile(id).finally(()=>PROFQ.delete(id)));return PROFQ.get(id)}
@@ -1364,7 +1364,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.0.4',APP_DATE='2026-12-14 21:13:21';
+const APP_VERSION='2.0.5',APP_DATE='2026-12-14 21:20:43';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
