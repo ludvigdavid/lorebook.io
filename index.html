@@ -781,7 +781,7 @@ function openPop(span){
  pop.hidden=false;popEl=span;
  if(mode==='pop'){const r=span.getBoundingClientRect(),h=pop.offsetHeight,w=pop.offsetWidth;let top=r.bottom+8;if(top+h>innerHeight-8)top=Math.max(8,r.top-h-8);pop.style.top=top+'px';pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px'}else{pop.style.top='';pop.style.left=''}
  pop.querySelector('[data-open]').focus({preventScroll:true});
- if(writing)autoProfile(id).then(()=>{if(popEl===span&&!$('#pop').hidden)openPop(span)}).catch(err=>{const x=$('#popAI');if(x){x.classList.add('err');x.lastChild.textContent='Could not write the page: '+err.message}});
+ if(writing)autoProfile(id,(()=>{const b=CUR.blocks.find(b=>b.start<=o&&b.end>o);return b?B.base[c]+b.end:g})()).then(()=>{if(popEl===span&&!$('#pop').hidden)openPop(span)}).catch(err=>{const x=$('#popAI');if(x){x.classList.add('err');x.lastChild.textContent='Could not write the page: '+err.message}});
 }
 $('#page').addEventListener('click',e=>{const s=e.target.closest('.nm');if(s&&S.clickable){e.preventDefault();openPop(s);return}
  const a=e.target.closest('a');if(a&&a.dataset.link){e.preventDefault();const[p,h]=a.dataset.link.split('#');const c=B.chapters.findIndex(x=>x.path===p);if(c>=0){if(locked(c))return confirmSkip(c);render(c);if(h)requestAnimationFrame(()=>{const t=document.getElementById('b-'+h);if(!t)return;if(paged()){showPage(Math.floor((t.getBoundingClientRect().left-$('#content').getBoundingClientRect().left+$('#content').scrollLeft)/CUR.W))}else t.scrollIntoView()})}return}
@@ -1116,8 +1116,8 @@ function renderAsk(pre){
 }
 
 /* ---- 3. a card profile written from every mention you've read ---- */
-async function aiProfile(id){
- const e=IDX.ents.get(id),KF=knowF(),P=knowP(),pos=(IDX.pos.get(id)||[]).filter(g=>g<=P);if(!pos.length)throw new AIErr('Nothing read about this yet.','model');
+async function aiProfile(id,cap){
+ const e=IDX.ents.get(id),KF0=knowF(),P=cap!=null?Math.min(cap,knowP()):knowP(),KF=cap!=null&&P<knowP()?{c:KF0.c,o:Math.max(0,P-B.base[KF0.c])}:KF0,pos=(IDX.pos.get(id)||[]).filter(g=>g<=P);if(!pos.length)throw new AIErr('Nothing read about this yet.','model');
  const pick=pos.length<=22?pos:Array.from({length:22},(_,i)=>pos[Math.round(i*(pos.length-1)/21)]);
  const wins=pick.map(g=>{let c=B.start;while(c+1<B.chapters.length&&B.base[c+1]<=g)c++;const o=g-B.base[c],t=B.chapters[c].text,lim=c===KF.c?KF.o:t.length;return`[${B.chapters[c].title}] …${t.slice(Math.max(0,o-320),Math.min(lim,o+320)).replace(/\s+/g,' ')}…`});
  const k=known(id);
@@ -1127,6 +1127,7 @@ Every passage the reader has read that mentions it, in order:
 ${wins.join('\n')}
 
 Return JSON only: {"summary":"1-2 sentences: who or what this is, as far as the reader knows","facts":["up to 6 short facts, most important first"],"appearance":"physical description given so far, or empty","relations":[{"to":"name","label":"e.g. brother of"}],"portrait_prompt":"one-line image prompt from the description so far, or empty"}
+${pos.length<=2?'The reader has only just met this: write ONE short sentence of at most 20 words, at most 1 fact, and leave appearance empty unless it is described.':pos.length<=8?'The reader knows only a little so far: 1-2 short sentences and at most 3 facts.':'Keep it to what a reader would remember, not every detail.'}
 Use only these passages. Write it as in-world notes for a reader: do not call anyone a protagonist or main character, and do not mention the book, its author, translators or anything these passages don't say.`;
  const g=AQ.gen,d=await aiCall({task:'profile',prompt,json:true,max:1200});if(g!==AQ.gen||!B)return;
  const look=new Map;for(const x of L.entities)if(!x.hidden)for(const a of [x.name,...(x.aliases||[])])look.set(a.toLowerCase(),x);
@@ -1140,7 +1141,7 @@ Use only these passages. Write it as in-world notes for a reader: do not call an
 function pageStale(id){const P=knowP(),pos=(IDX.pos.get(id)||[]).filter(g=>g<=P);if(!pos.length)return false;const ai=(IDX.ents.get(id).snapshots||[]).filter(s=>s.ai&&s.upTo!=null&&s.upTo<=P).pop();if(ai&&pos.filter(g=>g>ai.upTo).length<3)return false;const k=known(id);if(!k.summary)return true;const s=k.last;
  if(!s||(s.upTo==null&&s.afterChapter==null))return false;const from=s.upTo??(s.afterChapter+1<B.chapters.length?B.base[s.afterChapter+1]:B.total);return pos.filter(g=>g>from).length>=3}
 const PROFQ=new Map;
-function autoProfile(id){if(!PROFQ.has(id))PROFQ.set(id,aiProfile(id).finally(()=>PROFQ.delete(id)));return PROFQ.get(id)}
+function autoProfile(id,cap){if(!PROFQ.has(id))PROFQ.set(id,aiProfile(id,cap).finally(()=>PROFQ.delete(id)));return PROFQ.get(id)}
 const wantPage=id=>aiReady()&&AIS.onTap&&pageStale(id);
 
 /* ---- 4. "previously on…" ---- */
@@ -1392,8 +1393,9 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  ['Read your way','Pages or scrolling, four themes, fonts and spacing you choose. Highlight in four colours, bookmark pages and look up any word.',['Light, sepia, dark and black','Highlights, bookmarks and quotes','Dictionary, or ask the AI'],
   `<div class="mk"><div class="themes"><div style="background:#fff;color:#1b1b1f">Aa<small>Light</small></div><div style="background:#f4ecd8;color:#3b2f22">Aa<small>Sepia</small></div><div style="background:#16171c;color:#e7e5ec">Aa<small>Dark</small></div><div style="background:#000;color:#d9d7df">Aa<small>Black</small></div></div><div class="hlrow"><span style="background:var(--h-yellow)">Bag End</span><span style="background:var(--h-green)">second breakfast</span><span style="background:var(--h-blue)">the Old Forest</span><span style="background:var(--h-pink)">a Ranger</span></div></div>`]];
  const UP=`<button class="up" data-upgrade>${SPARK}Connect AI</button>`;
+ const ORD=[2,1,0,3,4,5].map(i=>feats[i]);
  $('#tour').innerHTML=`<section class="how" aria-label="How it works"><h2>How it works</h2><ol><li><b>Add any EPUB</b><span>DRM-free books from your own library. They stay on your device.</span></li><li><b>Just read</b><span>Tap names, highlight, bookmark. Your wiki fills up as you go.</span></li><li><b>The Wikibuilder reads along</b><span>After every chapter, the AI Wikibuilder updates your book's wiki: new pages, updated profiles and a chapter summary. Never ahead.</span></li></ol></section>`+
-  feats.map(([h,p,li,mk])=>`<div class="feat"><div><h2>${h}</h2><p>${p}</p><ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="fx">${mk}</div></div>`).join('')+
+  ORD.map(([h,p,li,mk])=>`<div class="feat"><div><h2>${h}</h2><p>${p}</p><ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="fx">${mk}</div></div>`).join('')+
   `<section class="plans" aria-label="AI engines"><h2>Choose your AI engine</h2><p>Use the AI you already have. Switch any time.</p>
    <div class="plan"><h3>Without AI</h3><div class="muted">Free · smart rules</div><ul><li>Automatic names, places and lore</li><li>Cards, levels, XP and achievements</li><li>Story so far with who you met</li><li>Highlights, bookmarks, quotes and dictionary</li></ul><div class="foot"><button class="pri" data-go="sample">Start reading free</button></div></div>
    <div class="plan ai"><h3>Your own AI <span class="soon">Available now</span></h3><div class="muted">The full Wikibuilder, powered by AI</div><ul><li><span><b>Claude subscription</b>: through a small helper on your computer, inside your plan's limits, no extra cost</span></li><li><span><b>Ollama</b>: free and private, runs on your computer</span></li><li><span><b>Claude API key</b>: pay per use, works anywhere</span></li><li>Daily limits you choose, so you never go over</li></ul><div class="foot">${UP}</div></div>
@@ -1421,7 +1423,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.2.1',APP_DATE='2026-12-14 21:31:31';
+const APP_VERSION='2.2.2',APP_DATE='2026-12-14 21:33:17';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
