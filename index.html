@@ -144,6 +144,7 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
 .msgs .q{justify-self:end;max-width:85%;background:var(--acc);color:#fff;padding:8px 12px;border-radius:14px 14px 4px 14px;font-size:15px}
 .msgs .a{justify-self:start;max-width:90%;background:var(--card);border:1px solid var(--line);padding:10px 13px;border-radius:14px 14px 14px 4px;font:16px/1.55 Literata,Georgia,serif}
 .msgs .a.err{font:14px var(--ui);color:#c0263d}
+.aiwait{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);margin:8px 0 2px}.aiwait svg{color:#d6334a;width:13px;height:13px;flex:none;animation:spin 1.6s linear infinite}
 .aiwrite{display:flex;gap:8px;align-items:flex-start;color:var(--muted)}.aiwrite svg{color:#d6334a;flex:none;margin-top:3px;animation:spin 1.6s linear infinite}.aiwrite.err svg{animation:none}
 .typing{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.typing .wait{font:13px var(--ui);color:var(--muted);margin-left:6px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
 @keyframes blink{50%{opacity:.25}}
@@ -819,11 +820,11 @@ function openPop(span){
  const waitCh=aiReady()&&AIS.onTap&&seen&&readable(KC)&&!aiDone(KC)&&!AQ.paused&&!(flc&&flc.n>=2);
  if(waitCh&&!AQ.q.includes(KC))aiQueue([KC],true);
  const writing=!waitCh&&wantPage(id);
- pop.innerHTML=`<div class="ph">${S.popPortrait?`<img src="${portrait(id)}" alt="">`:'<span></span>'}<div><h3>${esc(nm(id))}</h3><div class="row" style="gap:6px;margin-top:4px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}<span class="muted" style="font-size:12px">${k.count} mention${k.count===1?'':'s'} so far</span></div></div></div>${waitCh?`<div class="pop-sum aiwrite" id="popAI">${SPARK}<span>The Wikibuilder is reading this chapter. ${esc(nm(id))}'s page appears here in a moment… <span class="secs"></span></span></div>${k.summary?`<div class="pop-sum muted">${esc(k.summary)}</div>`:''}`:writing?`<div class="pop-sum aiwrite" id="popAI">${SPARK}<span>${k.summary?'Updating':'Writing'} ${esc(nm(id))}'s wiki page up to where you are…</span></div>${k.summary?`<div class="pop-sum muted">${esc(k.summary)}</div>`:''}`:body}<div class="row" style="margin-top:10px"><button class="pri" data-open="${esc(id)}">Open card</button><button data-rm="${esc(id)}">Remove from codex</button><button class="ghost" id="popX">Close</button></div>`;
+ pop.innerHTML=`<div class="ph">${S.popPortrait?`<img src="${portrait(id)}" alt="">`:'<span></span>'}<div><h3>${esc(nm(id))}</h3><div class="row" style="gap:6px;margin-top:4px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}<span class="muted" style="font-size:12px">${k.count} mention${k.count===1?'':'s'} so far</span></div></div></div>${waitCh?`${body}<div class="aiwait" id="popAI">${SPARK}<span>Wikibuilder is preparing this chapter<span class="secs"></span></span></div>`:writing?`<div class="pop-sum aiwrite" id="popAI">${SPARK}<span>${k.summary?'Updating':'Writing'} ${esc(nm(id))}'s wiki page up to where you are…</span></div>${k.summary?`<div class="pop-sum muted">${esc(k.summary)}</div>`:''}`:body}<div class="row" style="margin-top:10px"><button class="pri" data-open="${esc(id)}">Open card</button><button data-rm="${esc(id)}">Remove from codex</button><button class="ghost" id="popX">Close</button></div>`;
  pop.hidden=false;popEl=span;
  if(mode==='pop'){const r=span.getBoundingClientRect(),h=pop.offsetHeight,w=pop.offsetWidth;let top=r.bottom+8;if(top+h>innerHeight-8)top=Math.max(8,r.top-h-8);pop.style.top=top+'px';pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px'}else{pop.style.top='';pop.style.left=''}
  pop.querySelector('[data-open]').focus({preventScroll:true});
- if(waitCh){const t0=Date.now(),bid=B.id;(async()=>{while(B&&B.id===bid&&AQ.q.includes(KC)&&popEl===span&&!$('#pop').hidden){const s=$('#popAI .secs');if(s)s.textContent=Math.round((Date.now()-t0)/1000)+' s';await sleep(500)}
+ if(waitCh){const t0=Date.now(),bid=B.id;(async()=>{while(B&&B.id===bid&&AQ.q.includes(KC)&&popEl===span&&!$('#pop').hidden){const s=$('#popAI .secs');if(s)s.textContent=(AQ.running&&AQ.q[0]!==KC&&AQ.now?` · finishing “${AQ.now}” first`:'')+' · '+Math.round((Date.now()-t0)/1000)+' s';await sleep(500)}
    if(popEl===span&&!$('#pop').hidden)openPop(span)})()}
  if(writing)autoProfile(id,(()=>{const b=CUR.blocks.find(b=>b.start<=o&&b.end>o);return b?B.base[c]+b.end:g})()).then(()=>{if(popEl===span&&!$('#pop').hidden)openPop(span)}).catch(err=>{const x=$('#popAI');if(x){x.classList.add('err');x.lastChild.textContent='Could not write the page: '+err.message}});
 }
@@ -1071,12 +1072,11 @@ Return JSON only, in this shape:
  "entities":[{"name":"exact name as written in the text","type":"character|place|group|term","aliases":["other exact forms used for it in the text"],
    "intro":"for entries NOT in the codex: one short sentence with only what the reader learns where it first appears, else empty",
    "learned":[{"p":12,"fact":"a short new fact, and the paragraph number where the reader learns it"}],
-   "summary":"1-2 sentences: who or what this is, as of the end of this chapter","facts":["up to 6 short facts known by the end of this chapter, most important first"],
-   "appearance":"physical description given so far, or empty","relations":[{"to":"name of another entry","label":"e.g. sister of"}],
-   "portrait_prompt":"one-line image prompt from the description so far, or empty"}],
+   "summary":"1-2 sentences: who or what this is, as of the end of this chapter","facts":["up to 5 short facts known by the end of this chapter, most important first"],
+   "appearance":"physical description given so far, or empty","relations":[{"to":"name of another entry","label":"e.g. sister of"}]}],
  "not_names":["names from the codex list above that are not really names or world terms"]}
-Include the characters, places, groups (families, orders, peoples) and world-specific terms (invented words, magic, creatures, titles, objects) that matter in this chapter, at most 15, most important first. Give up to 4 "learned" facts per entry, each with the paragraph number where it is first revealed. For entries already in the codex, use their name and write the updated profile, combining the earlier profile with this chapter. Use only what the text so far states or clearly shows. Write profiles as in-world notes: do not call anyone a protagonist or main character, and do not mention the book, its author or translators.`;
- const g=AQ.gen;let data;try{data=await aiCall({task:'chapter',prompt,json:true,max:4500})}
+Include the characters, places, groups (families, orders, peoples) and world-specific terms (invented words, magic, creatures, titles, objects) that matter in this chapter, at most 12, most important first. Keep every text short. Give up to 3 "learned" facts per entry, each with the paragraph number where it is first revealed. For entries already in the codex, use their name and write the updated profile, combining the earlier profile with this chapter. Use only what the text so far states or clearly shows. Write profiles as in-world notes: do not call anyone a protagonist or main character, and do not mention the book, its author or translators.`;
+ const g=AQ.gen;let data;try{data=await aiCall({task:'chapter',prompt,json:true,max:3500})}
  catch(e){if(e.kind!=='model'||budget)throw e;return analyseChapter(c,Math.round(AIS.maxChars/2))} // one retry with half the text
  if(g!==AQ.gen||!B)return{skipped:true};
  return mergeAnalysis(c,data,segs);
@@ -1104,7 +1104,7 @@ function mergeAnalysis(c,data,segs){
   e.snapshots=(e.snapshots||[]).filter(s=>!(s.ai&&(s.pre===c||(s.pre==null&&s.afterChapter===c))));
   const intro=str(x.intro,300);
   if((isNew||!prev.summary)&&intro)e.snapshots.push({pre:c,at:firstAt,ai:true,summary:intro});
-  for(const l of (Array.isArray(x.learned)?x.learned:[]).slice(0,4)){const f=str(l?.fact,200);if(!f)continue;const at=Math.max(firstAt,segEnd(l.p));if(at<end)e.snapshots.push({pre:c,at,ai:true,facts:[f]})}
+  for(const l of (Array.isArray(x.learned)?x.learned:[]).slice(0,3)){const f=str(l?.fact,200);if(!f)continue;const at=Math.max(firstAt,segEnd(l.p));if(at<end)e.snapshots.push({pre:c,at,ai:true,facts:[f]})}
   pend.push([e,{pre:c,at:end,afterChapter:c,upTo:end,full:true,ai:true,summary:str(x.summary,500)||prev.summary||intro||'',facts:facts.length?facts:(prev.facts||[]),appearance:str(x.appearance,300)||prev.appearance||'',portraitPrompt:str(x.portrait_prompt,300)||prev.portraitPrompt||'',rel:Array.isArray(x.relations)?x.relations:[],prevRel:prev.relations||[]}]);
  }
  for(const[e,s]of pend){const rels=[];for(const r of s.rel.slice(0,6)){const t=look.get(str(r?.to,60).toLowerCase());if(t&&t!==e&&!t.hidden&&r.label)rels.push({to:t.id,label:str(r.label,40)})}
@@ -1122,7 +1122,7 @@ function snapPos(s){if(s.at!=null)return s.at;if(s.afterChapter==null)return -1;
 const AQ={q:[],running:false,stop:false,now:'',gen:0,fails:0,paused:'',hold:0,manual:false};
 function aiQueue(cs,front){const add=cs.filter(c=>!AQ.q.includes(c)&&!aiDone(c));AQ.q=front?[...add,...AQ.q]:[...AQ.q,...add];aiRun()}
 async function aiRun(){if(AQ.running||!B)return;AQ.running=true;const bid=B.id;let n=0,add=0,upd=0,err=null;
- while(AQ.q.length&&B&&B.id===bid&&!AQ.stop){while(AQ.hold>0)await sleep(300);if(!AQ.q.length||!B||B.id!==bid||AQ.stop)break;const c=AQ.q[0];if(aiDone(c)){AQ.q.shift();continue}AQ.now=B.chapters[c].title;aiBusy();
+ while(AQ.q.length&&B&&B.id===bid&&!AQ.stop){{const t0=Date.now();while(AQ.hold>0&&Date.now()-t0<120000)await sleep(300)}if(!AQ.q.length||!B||B.id!==bid||AQ.stop)break;const c=AQ.q[0];if(aiDone(c)){AQ.q.shift();continue}AQ.now=B.chapters[c].title;aiBusy();
   try{const r=await analyseChapter(c);AQ.q=AQ.q.filter(x=>x!==c);if(L.ai?.fail?.[c])delete L.ai.fail[c];AQ.fails=0;if(B&&B.id===bid&&!r.skipped){n++;add+=r.added;upd+=r.updated;await saveLore();buildIndex()}}
   catch(e){err=e;L.ai=L.ai||{done:{},sums:[]};L.ai.fail=L.ai.fail||{};const f=L.ai.fail[c]||{n:0};L.ai.fail[c]={n:f.n+1,at:Date.now(),msg:String(e.message).slice(0,160)};saveLore();AQ.fails++;
    if(e.kind==='limit'||e.kind==='setup'||AQ.fails>=3)AQ.paused=e.kind==='limit'?'limit':e.kind==='setup'?'setup':'errors';break}}
@@ -1570,7 +1570,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.4.1',APP_DATE='2026-12-14 23:36:07';
+const APP_VERSION='2.4.2',APP_DATE='2026-12-14 23:40:28';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
