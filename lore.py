@@ -428,7 +428,7 @@ def example(full, e):
             return re.sub(r'\s+', ' ', full[a0:b0]).strip()
     return ''
 
-def cleanup(args, title, chapters, entities):
+def cleanup(args, title, chapters, entities, blocked=frozenset()):
     full = '\n'.join(c['text'] for c in chapters)
     cache_path = args.out + '.cleanup-cache.json'
     cache = {}
@@ -461,7 +461,7 @@ def cleanup(args, title, chapters, entities):
     used = {e['id'] for e in entities}
     added = 0
     for name, types in found.items():
-        if name in known or name in STOP: continue
+        if name in known or name in STOP or name in blocked: continue
         if count_name(full, name) < args.min_mentions: continue
         i = slugify(name)
         while i in used: i += '-2'
@@ -601,6 +601,7 @@ def main():
     if args.entities:
         src = json.load(open(args.entities, encoding='utf-8'))
         src = src.get('lore', src)
+        user_blocked, user_added = src.get('blocked', []), src.get('added', [])
         entities = [{k: v for k, v in e.items() if k in ('id', 'name', 'type', 'aliases', 'hidden', 'rarity', 'snapshots', 'portraits')}
                     for e in src['entities']]
         if args.ollama:
@@ -616,12 +617,14 @@ def main():
         entities = detect_spacy([c['text'] for c in chapters]) if use_spacy else detect_heuristic([c['text'] for c in chapters], f'{author} {publisher}')
         print(f'Detected {len(entities)} names with {"spaCy" if use_spacy else "the built-in heuristic"}')
 
+    if not args.entities:
+        user_blocked, user_added = [], []
     summaries = {}
     if args.cleanup:
         if not args.ollama:
             sys.exit('--cleanup needs a model: add --ollama MODEL, e.g. --ollama qwen2.5:7b')
         print(f'Cleaning up the name list with {args.ollama} …')
-        entities = cleanup(args, title, chapters, entities)
+        entities = cleanup(args, title, chapters, entities, set(user_blocked))
     if args.ollama and not args.no_profiles:
         print(f'Writing profiles with {args.ollama} …')
         summaries = ollama_profiles(args, title, chapters, entities)
@@ -631,7 +634,7 @@ def main():
 
     lore = {'format': 'lorebook', 'version': 1, 'source': 'lore.py' + (f' + {args.ollama}' if args.ollama else ''),
             'book': {'title': title, 'author': author, 'chapters': len(chapters), 'chapterTitles': [c['title'] for c in chapters]},
-            'entities': entities, 'chapterSummaries': summaries}
+            'entities': entities, 'chapterSummaries': summaries, 'blocked': user_blocked, 'added': user_added}
     with open(args.out, 'w', encoding='utf-8') as f:
         json.dump(lore, f, ensure_ascii=False, indent=1)
     print(f'Wrote {args.out}')

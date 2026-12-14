@@ -182,7 +182,7 @@ mark.uh{color:inherit!important;border-radius:2px;padding:0;cursor:pointer}
   <div id="prog"><i></i></div>
   <div id="page"><article class="content" id="content"></article><div class="chfoot"><button id="prevCh">← Previous</button><button id="nextCh" class="pri">Next chapter →</button></div></div>
   <div id="pfoot"><span id="pfL"></span><span id="pfC"></span><span id="pfR"></span></div>
-  <div id="selbar" hidden role="toolbar" aria-label="Selected text"><button class="hc sw-yellow" data-hc="yellow" aria-label="Highlight yellow"></button><button class="hc sw-green" data-hc="green" aria-label="Highlight green"></button><button class="hc sw-blue" data-hc="blue" aria-label="Highlight blue"></button><button class="hc sw-pink" data-hc="pink" aria-label="Highlight pink"></button><button data-act="quote">Save quote</button><button data-act="look">Look up</button><button data-act="copy">Copy</button></div>
+  <div id="selbar" hidden role="toolbar" aria-label="Selected text"><button class="hc sw-yellow" data-hc="yellow" aria-label="Highlight yellow"></button><button class="hc sw-green" data-hc="green" aria-label="Highlight green"></button><button class="hc sw-blue" data-hc="blue" aria-label="Highlight blue"></button><button class="hc sw-pink" data-hc="pink" aria-label="Highlight pink"></button><button data-act="quote">Save quote</button><button data-act="add">Add to codex</button><button data-act="look">Look up</button><button data-act="copy">Copy</button></div>
 </section>
 
 <style>
@@ -506,7 +506,7 @@ async function openBook(id){
  L=await DB.get('lore',id);
  const storyTexts=()=>B.chapters.map((c,i)=>i>=B.start&&i<B.end&&!B.skip.has(i)?c.text:'');
  if(!L){busy('Finding characters and places…');await sleep(0);L={format:'lorebook',version:1,source:'auto',detector:DETECTOR,book:{title:B.title,author:B.author,chapters:B.chapters.length},entities:detect(storyTexts(),B.meta)};await saveLore()}
- else if(L.source==='auto'&&!L.edited&&(L.detector||1)<DETECTOR){busy('Improving name detection…');await sleep(0);L.entities=detect(storyTexts(),B.meta);L.detector=DETECTOR;await saveLore();ST.relevelSoon=true}
+ else if(L.source==='auto'&&!L.edited&&(L.detector||1)<DETECTOR){busy('Improving name detection…');await sleep(0);L.entities=userChoices(detect(storyTexts(),B.meta));L.detector=DETECTOR;await saveLore();ST.relevelSoon=true}
  PORT=new Map;const ks=(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|'));for(const k of ks)PORT.set(k,await DB.get('portraits',k));
  buildIndex();if(relevel||ST.relevelSoon){delete ST.relevelSoon;ST.lvl={};checkLevels(true,true);toast('Names updated','Improved detection: fewer false names')}
  $('#library').hidden=true;$('#reader').hidden=false;busy(false);
@@ -546,6 +546,19 @@ const Fnum=()=>B.base[ST.F.c]+Math.min(ST.F.o,B.chapters[ST.F.c].len);
 const chDone=(c,F=ST.F)=>F.c>c||(F.c===c&&F.o>=B.chapters[c].len);
 function countTo(id,P){const a=IDX.pos.get(id)||[];let lo=0,hi=a.length;while(lo<hi){const m=lo+hi>>1;if(a[m]<P)lo=m+1;else hi=m}return lo}
 const lvlOf=n=>LEVELS.filter(x=>n>=x).length;
+/* adding and removing names by hand: removed names go on a block list so re-detection never brings them back */
+function block(names){L.blocked=[...new Set([...(L.blocked||[]),...names.filter(Boolean)])];L.added=(L.added||[]).filter(n=>!names.includes(n))}
+function userChoices(list){const bl=new Set(L.blocked||[]);const out=[];
+ for(const e of list){if(bl.has(e.name))continue;const al=(e.aliases||[]).filter(a=>!bl.has(a));if(!al.length)continue;out.push({...e,aliases:al})}
+ for(const n of (L.added||[])){if(out.some(e=>e.name===n||(e.aliases||[]).includes(n)))continue;const old=(L.entities||[]).find(e=>e.name===n||(e.aliases||[]).includes(n));out.push(old?{...old,hidden:false}:{id:slug(n),name:n,type:'character',aliases:[n],snapshots:[],portraits:[]})}
+ return out}
+function removeEnt(id){const e=L.entities.find(x=>x.id===id);if(!e)return;const shown=nm(id);e.hidden=true;block([e.name,...(e.aliases||[])]);L.edited=true;saveLore();buildIndex();saveState();rerenderKeep();toast('Removed from codex',esc(shown)+' won\'t be marked again')}
+function chooseType(name,off){if(!name||name.length<2)return;modal(`<h3 style="font:600 22px Literata,serif">Add “${esc(name)}” to the codex</h3><p class="muted" style="margin:0;font-size:14px">Every “${esc(name)}” in the book will be marked. What is it?</p><div class="row">${TYPES.map(t=>`<button data-addt="${t}" class="${t==='character'?'pri':''}">${TYPE_LABEL[t]}</button>`).join('')}<button data-x>Cancel</button></div>`);
+ $('#mBox').onclick=ev=>{const b=ev.target.closest('[data-addt]');if(!b)return;$('#modal').hidden=true;$('#mBox').onclick=null;addEnt(name,b.dataset.addt,off)}}
+function addEnt(name,type,off){L.blocked=(L.blocked||[]).filter(b=>b!==name);let e=L.entities.find(x=>x.name===name||(x.aliases||[]).includes(name));
+ if(e){e.hidden=false;e.type=type;L.blocked=(L.blocked||[]).filter(b=>b!==e.name&&!(e.aliases||[]).includes(b))}
+ else{let id=slug(name);while(L.entities.some(x=>x.id===id))id+='-2';e={id,name,type,aliases:[name],snapshots:[],portraits:[]};L.entities.push(e)}
+ L.added=[...new Set([...(L.added||[]),name])];L.edited=true;saveLore();buildIndex();ST.tapped[e.id]=1;checkLevels(true);saveState();rerenderKeep();toast('Added to codex',`<b>${esc(name)}</b> · ${TYPE_LABEL[type]}`)}
 /* the name to show: the entry's main name once the reader has met it, otherwise the first name they met (avoids revealing later names) */
 function nm(id){const e=IDX.ents.get(id);if(!e)return'';const a=IDX.posA.get(id)||[],p=IDX.pos.get(id)||[];if(!a.includes(e.name))return e.name;const P=Fnum();let first='';for(let i=0;i<p.length&&p[i]<=P;i++){if(a[i]===e.name)return e.name;if(!first)first=a[i]}return first||e.name}
 function knowP(){if(S.knowledge==='current'&&CUR)return B.base[CUR.c]+CUR.read;return Fnum()}
@@ -702,7 +715,7 @@ function openPop(span){
  const k=known(id,g),e=k.e,lv=level(id),pop=$('#pop');
  const mode=S.popStyle==='auto'?(innerWidth<640?'sheet':'pop'):S.popStyle;pop.className=mode==='pop'?'':mode;pop.onclick=null;
  const body=k.summary&&S.popSummary?`<div class="pop-sum">${esc(k.summary)}</div>`:(S.snippets&&k.first?`<div class="snip">${k.first.html}</div><div class="muted" style="font-size:12px">First appearance · ${esc(B.chapters[k.first.c].title)}</div>`:'');
- pop.innerHTML=`<div class="ph">${S.popPortrait?`<img src="${portrait(id)}" alt="">`:'<span></span>'}<div><h3>${esc(nm(id))}</h3><div class="row" style="gap:6px;margin-top:4px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}<span class="muted" style="font-size:12px">${k.count} mention${k.count===1?'':'s'} so far</span></div></div></div>${body}<div class="row" style="margin-top:10px"><button class="pri" data-open="${esc(id)}">Open card</button><button class="ghost" id="popX">Close</button></div>`;
+ pop.innerHTML=`<div class="ph">${S.popPortrait?`<img src="${portrait(id)}" alt="">`:'<span></span>'}<div><h3>${esc(nm(id))}</h3><div class="row" style="gap:6px;margin-top:4px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}<span class="muted" style="font-size:12px">${k.count} mention${k.count===1?'':'s'} so far</span></div></div></div>${body}<div class="row" style="margin-top:10px"><button class="pri" data-open="${esc(id)}">Open card</button><button data-rm="${esc(id)}">Remove from codex</button><button class="ghost" id="popX">Close</button></div>`;
  pop.hidden=false;popEl=span;
  if(mode==='pop'){const r=span.getBoundingClientRect(),h=pop.offsetHeight,w=pop.offsetWidth;let top=r.bottom+8;if(top+h>innerHeight-8)top=Math.max(8,r.top-h-8);pop.style.top=top+'px';pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px'}else{pop.style.top='';pop.style.left=''}
  pop.querySelector('[data-open]').focus({preventScroll:true});
@@ -720,7 +733,7 @@ $('#page').addEventListener('touchend',e=>{if(!tx||!paged())return;const t=e.cha
 $('#pfoot').addEventListener('click',e=>{if(e.target.closest('#tickBtn')){clearTimeout(tickT);tick=[];tickT=null;$('#pfoot').classList.remove('ticking');updateFoot();panelStack=[];openCodex();return}if(e.target.id==='retBtn')render(ST.F.c,ST.F.o);if(e.target.id==='pPrev')prevPage();if(e.target.id==='pNext')nextPage()});
 $('#content').addEventListener('keydown',e=>{const s=e.target.closest('.nm');if(s&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPop(s)}});
 let hovT;$('#content').addEventListener('mouseover',e=>{if(!S.hover||!S.clickable||matchMedia('(hover: none)').matches)return;const s=e.target.closest('.nm');clearTimeout(hovT);if(s&&s!==popEl)hovT=setTimeout(()=>openPop(s),350)});
-$('#pop').addEventListener('click',e=>{if(e.target.id==='popX')closePop();const o=e.target.closest('[data-open]');if(o){closePop();openCodex(o.dataset.open)}});
+$('#pop').addEventListener('click',e=>{if(e.target.id==='popX')closePop();const o=e.target.closest('[data-open]');if(o){closePop();openCodex(o.dataset.open)}const r=e.target.closest('[data-rm]');if(r){closePop();removeEnt(r.dataset.rm)}});
 document.addEventListener('click',e=>{if(!$('#pop').hidden&&!e.target.closest('#pop,.nm,#selbar,mark.uh'))closePop()});
 
 /* ---------- toasts ---------- */
@@ -816,7 +829,7 @@ function editEntity(id){
   if(!id){let nid=slug(name);while(L.entities.some(x=>x.id===nid))nid+='-2';L.entities.push({...e,id:nid,name,type:$('#eT').value,aliases:[name,...al]})}
   else{const old=e.name;e.name=name;e.type=$('#eT').value;e.aliases=[...new Set([name,...al,...(old&&old!==name?[old]:[])])];const m=$('#eM').value;
    if(m){const t=L.entities.find(x=>x.id===m);t.aliases=[...new Set([...(t.aliases||[]),...e.aliases])];t.snapshots=[...(t.snapshots||[]),...(e.snapshots||[])].sort((a,b)=>(a.afterChapter??-1)-(b.afterChapter??-1));L.entities=L.entities.filter(x=>x.id!==id);if(ST.notes[id])ST.notes[m]=((ST.notes[m]||'')+'\n'+ST.notes[id]).trim();if(ST.tapped[id])ST.tapped[m]=1;delete ST.lvl[id]}
-   if($('#eH').checked)e.hidden=true}
+   if($('#eH').checked){e.hidden=true;block([e.name,...e.aliases])}}
   L.edited=true;saveLore();buildIndex();checkLevels(true);saveState();$('#modal').hidden=true;panelStack=[];cTab=$('#eT').value;openCodex()};
 }
 
@@ -901,7 +914,7 @@ function openSettings(){setTimeout(applyS,0);
  body.onclick=e=>{const b=e.target.closest('[data-v]');if(b){const k=b.parentElement.dataset.key;let v=b.dataset.v;if(v==='true'||v==='false')v=v==='true';S[k]=v;commit(true)}
   const s=e.target.closest('[data-c]');if(s&&s.closest('[data-acc]')){S.acc=s.dataset.c;commit(true)}
   if(e.target.id==='expL')exportJSON('lore');if(e.target.id==='expB')exportJSON('backup');if(e.target.id==='impL'){importTarget=B.id;$('#loreIn').click()}
-  if(e.target.id==='reDet')confirmBox('Re-detect names? Your edits and any AI profiles will be replaced by a fresh automatic scan.',async()=>{L.entities=detect(B.chapters.map((c,i)=>i>=B.start&&i<B.end&&!B.skip.has(i)?c.text:''),B.meta);L.source='auto';L.detector=DETECTOR;L.edited=false;await saveLore();buildIndex();checkLevels(true);saveState();toast('Names re-detected',L.entities.length+' entries')});
+  if(e.target.id==='reDet')confirmBox('Re-detect names? Your edits and any AI profiles will be replaced by a fresh automatic scan.',async()=>{L.entities=userChoices(detect(B.chapters.map((c,i)=>i>=B.start&&i<B.end&&!B.skip.has(i)?c.text:''),B.meta));L.source='auto';L.detector=DETECTOR;L.edited=false;await saveLore();buildIndex();checkLevels(true);saveState();toast('Names re-detected',L.entities.length+' entries')});
   if(e.target.id==='resP')confirmBox('Reset reading progress, XP, achievements and quotes for this book?',()=>{const keepNotes=ST.notes;ST={...emptyState(),notes:keepNotes};saveState();updateXP();closePanel();render(0)})};
  body.oninput=e=>{const k=e.target.dataset.key;if(k){S[k]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;if(e.target.type==='range')e.target.nextElementSibling.textContent=e.target.value+(e.target.nextElementSibling.textContent.replace(/[\d.\-]+/,''));commit(e.target.type==='checkbox')}
   const ct=e.target.dataset.ct;if(ct){S.clickTypes[ct]=e.target.checked;commit(false)}};
@@ -933,12 +946,13 @@ $('#loreIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
 /* selection toolbar: highlight, quote, look up, copy */
 function selInfo(){const sel=getSelection();if(!sel||!sel.rangeCount||sel.isCollapsed)return null;const r=sel.getRangeAt(0),ct=$('#content');if(!ct.contains(r.commonAncestorContainer))return null;const text=r.toString();if(!text.trim())return null;
  const pre=document.createRange();pre.selectNodeContents(ct);pre.setEnd(r.startContainer,r.startOffset);const s=pre.toString().length;return{s,e:s+text.length,text:text.trim().replace(/\s+/g,' ')}}
-document.addEventListener('selectionchange',()=>{if($('#reader').hidden)return;const i=selInfo();$('#selbar').hidden=!i;if(i)$('#selbar [data-act=look]').hidden=i.text.split(' ').length>4});
+document.addEventListener('selectionchange',()=>{if($('#reader').hidden)return;const i=selInfo();$('#selbar').hidden=!i;if(i){const w=i.text.split(' ').length;$('#selbar [data-act=look]').hidden=w>4;$('#selbar [data-act=add]').hidden=w>4||!/\p{L}/u.test(i.text)}});
 $('#selbar').addEventListener('pointerdown',e=>e.preventDefault());
 $('#selbar').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const i=selInfo();if(!i)return;
  if(b.dataset.hc){const id='h'+Date.now().toString(36);ST.hl=ST.hl||[];ST.hl=ST.hl.filter(h=>!(h.c===CUR.c&&h.s<i.e&&h.e>i.s));ST.hl.push({id,c:CUR.c,s:i.s,e:i.e,color:b.dataset.hc,text:i.text.slice(0,1200),at:Date.now()});saveState();getSelection().removeAllRanges();$('#selbar').hidden=true;rerenderKeep()}
  if(b.dataset.act==='quote'){ST.quotes.push({text:i.text.slice(0,1200),c:CUR.c,o:i.s,at:Date.now()});ST.xp+=5;checkAch();updateXP();saveState();getSelection().removeAllRanges();$('#selbar').hidden=true;toast('Quote saved','+5 XP')}
  if(b.dataset.act==='copy'){try{await navigator.clipboard.writeText(i.text);toast('Copied','')}catch(err){toast('Copy was blocked','Use your device\'s copy instead')}}
+ if(b.dataset.act==='add'){const nm2=i.text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}.'’-]+$/gu,'').replace(/['’]s$/,'');getSelection().removeAllRanges();$('#selbar').hidden=true;chooseType(nm2,i.s)}
  if(b.dataset.act==='look'){getSelection().removeAllRanges();$('#selbar').hidden=true;lookup(i.text.replace(/^[^\p{L}]+|[^\p{L}'’-]+$/gu,''))}});
 function rerenderKeep(){const p=CUR.page,o=ST.cur.o;const el=$('#content'),sl=el.scrollLeft;render(CUR.c,o);if(paged()&&CUR.page!==p)showPage(p)}
 function openHlPop(mk){const h=(ST.hl||[]).find(x=>x.id===mk.dataset.h);if(!h)return;const pop=$('#pop');pop.className='';
@@ -1019,7 +1033,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='1.7.1',APP_DATE='2026-12-14 19:08:03';
+const APP_VERSION='1.8.0',APP_DATE='2026-12-14 19:11:35';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
