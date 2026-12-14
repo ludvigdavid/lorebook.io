@@ -609,6 +609,7 @@ async function openBook(id,bg){
  if(L.ai){const cut=B.base[B.start]||0;let n=0;for(const e of L.entities){const s0=(e.snapshots||[]).length;e.snapshots=(e.snapshots||[]).filter(s=>!(s.ai&&((s.upTo!=null&&s.upTo<=cut)||(s.afterChapter!=null&&s.afterChapter<B.start))));n+=s0-e.snapshots.length}
   for(const k of Object.keys(L.ai.done||{}))if(+k<B.start||+k>=B.end){delete L.ai.done[k];if((L.ai.sums||[]).includes(+k))delete L.chapterSummaries[k];n++}
   if(n)await saveLore()}
+ if(L.ai){const n0=L.entities.length;L.entities=L.entities.filter(e=>!(e.ai&&!e.manual&&!validNewName(e.name,e.type)));for(const e of L.entities)if(e.ai&&!e.manual)e.aliases=(e.aliases||[]).filter(a=>a===e.name||validNewName(a,e.type));if(L.entities.length<n0){await saveLore();ST.relevelSoon=true}}
  if(L.ai&&!L.ai.unhid){let n=0;for(const e of L.entities)if(e.aiHidden){e.hidden=false;delete e.aiHidden;n++}L.ai.unhid=1;if(n){await saveLore();ST.relevelSoon=true}}
  PORT=new Map;const ks=(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|'));for(const k of ks)PORT.set(k,await DB.get('portraits',k));
  buildIndex();if(relevel||ST.relevelSoon){delete ST.relevelSoon;ST.lvl={};checkLevels(true,true);toast('Names updated','Improved detection: fewer false names')}
@@ -1123,8 +1124,8 @@ function mergeAnalysis(c,data,segs){
   let e=null;for(const f of forms){e=look.get(f.toLowerCase());if(e)break}
   if(e&&e.hidden)continue;
   const isNew=!e;
-  if(!e){let id=slug(inText[0]);while(L.entities.some(y=>y.id===id))id+='-2';e={id,name:inText[0],type,aliases:[...new Set(inText)],snapshots:[],portraits:[],ai:true};L.entities.push(e);added++}
-  else{e.aliases=[...new Set([...(e.aliases||[e.name]),...inText])];if(!e.manual&&e.type!==type)e.type=type;updated++}
+  if(!e){if(!validNewName(inText[0],type))continue;let id=slug(inText[0]);while(L.entities.some(y=>y.id===id))id+='-2';e={id,name:inText[0],type,aliases:[...new Set(inText.filter(a=>validNewName(a,type)))],snapshots:[],portraits:[],ai:true};L.entities.push(e);added++}
+  else{e.aliases=[...new Set([...(e.aliases||[e.name]),...inText.filter(a=>validNewName(a,e.type))])];if(!e.manual&&e.type!==type)e.type=type;updated++}
   for(const f of inText)look.set(f.toLowerCase(),e);
   /* where it first appears in this chapter: the end of that paragraph */
   const firstOff=Math.min(...inText.map(a=>text.indexOf(a)).filter(i=>i>=0));const fseg=segs.find(s=>s.end>firstOff)||segs[segs.length-1];const firstAt=base+fseg.end;
@@ -1150,6 +1151,17 @@ function mergeAnalysis(c,data,segs){
 }
 /* where in the book a snapshot becomes visible */
 function snapPos(s){if(s.at!=null)return s.at;if(s.afterChapter==null)return -1;const ch=B.chapters[s.afterChapter];return ch?B.base[s.afterChapter]+ch.len:B.total}
+/* a name suggested by the AI must look like a real name: no pronouns, no ordinary words */
+const PRON=/^(he|she|it|they|we|you|i|him|her|them|us|me|his|hers|its|their|our|your|my|mine|this|that|these|those|someone|somebody|everyone|everybody|nobody|one)$/i;
+const COMMON=new Set('mother father mum mom dad son daughter brother sister wife husband uncle aunt friend friends boss director caretaker nurse doctor soldier man woman men women boy girl child children people person old young little sir madam lady lord king queen captain judge lawyer priest prisoner guard officer servant master stranger neighbour neighbor bus car train boat ship road street house home room door window office table chair bed village town city country church prison court funeral vigil coffin mortuary courtyard garden beach sea sun water day night morning evening afternoon week month year time today yesterday tomorrow dog cat horse bird sword knife gun letter telegram file money ticket tickets'.split(' '));
+const NAMEJOIN=/^(of|the|de|la|le|von|van|da|del|du|and|al|bin|ibn)$/;
+function validNewName(n,t){n=String(n||'').trim();if(n.length<2||PRON.test(n))return false;const w=n.split(/\s+/);if(w.length>4)return false;
+ if(STOP.has(n)||NONNAME.has(n)||(w.length===1&&COMMON.has(n.toLowerCase())))return false;
+ if(!/^\p{Lu}/u.test(n)){if(t!=='term'||w.length>1||n.length<5||COMMON.has(n.toLowerCase()))return false;return true}
+ if(/^(The|A|An|Old|Young|Little|My|His|Her|Their|Our|Your)$/.test(w[0])&&w.length>1&&w.slice(1).every(x=>/^\p{Ll}/u.test(x)))return false;
+ if(w.length>1&&w.some(x=>/^\p{Ll}/u.test(x)&&!NAMEJOIN.test(x)))return false;
+ return true}
+
 /* ================= page by page: small notes in the background, a simple description on tap =================
    The Wikibuilder reads ~1 page (CHUNK characters) at a time, a couple of pages ahead of the reader, and only notes
    short new facts about the names on that page. Each note is saved at the end of its page, so it only shows once
@@ -1189,7 +1201,7 @@ function mergePage(c,k,data){
   const name=str(x.name,60).replace(/['’]s$/,'');if(name.length<2||bl.has(name))continue;
   let e=look.get(name.toLowerCase());
   if(e&&e.hidden)continue;
-  if(!e){if(!text.includes(name))continue; // a new name must really be on this page
+  if(!e){if(!text.includes(name)||!validNewName(name,x.type))continue; // a new name must really be on this page, and look like a name
    const type=TYPES.includes(x.type)?x.type:'term';let id=slug(name);while(L.entities.some(y=>y.id===id))id+='-2';e={id,name,type,aliases:[name],snapshots:[],portraits:[],ai:true};L.entities.push(e);look.set(name.toLowerCase(),e);added++}
   const at=atFor(e);const have=(e.snapshots||[]).filter(s=>snapPos(s)<=endAt&&!(s.pg===c&&s.ck===k)).flatMap(s=>s.facts||[]);
   const facts=(Array.isArray(x.new)?x.new:[]).map(f=>str(f,160)).filter(f=>f&&!junkText(f)&&!have.some(h=>sameFact(h,f))).slice(0,3);
@@ -1728,7 +1740,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.7.0',APP_DATE='2026-12-15 00:10:59';
+const APP_VERSION='2.7.1',APP_DATE='2026-12-15 00:15:40';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
