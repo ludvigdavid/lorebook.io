@@ -70,7 +70,13 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
 .mk .pg{padding:22px 26px 26px;font:17px/1.7 Literata,Georgia,serif;text-align:justify;hyphens:auto}
 .mk .pg p{margin:0 0 .8em}
 .mpop{position:absolute;width:min(300px,78%);right:18px;bottom:18px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.25);padding:12px;font-family:var(--ui);text-align:left}
-.mpop .ph{grid-template-columns:52px minmax(0,1fr)}.mpop .ph img{width:52px;height:52px}
+.mpop .ph{grid-template-columns:52px minmax(0,1fr)}
+.mpop.grow{position:relative;right:auto;bottom:auto;margin:-8px 18px 18px auto;width:min(360px,calc(100% - 36px));min-height:300px}
+.grow .gsteps{display:flex;gap:4px;align-items:center;margin-bottom:10px;font-size:11px;color:var(--muted)}.grow .gsteps span{margin-left:4px}
+.grow .gsteps button{min-height:24px;padding:1px 8px;font-size:11px;border-radius:999px}.grow .gsteps button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.feat .gfacts,.gfacts{list-style:none;margin:6px 0 8px;padding:0;color:var(--ink);display:grid;gap:4px;font-size:13px}.feat .gfacts li,.gfacts li{margin:0;display:flex;gap:6px;align-items:center}.gfacts li::before{content:"•";color:var(--acc)}
+.gfacts li.lk::before{display:none}.gfacts li.lk{color:var(--muted)}.gfacts li.lk i{height:9px;border-radius:5px;background:var(--line);filter:blur(.4px)}
+.grow .pop-sum,.gfacts li{animation:tickin .35s ease}.mpop .ph img{width:52px;height:52px}
 .mk .cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:20px}
 .mtoast{margin:0 18px 18px;display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;background:var(--bg);font-size:14px}
 .mtoast img{width:40px;height:40px;border-radius:8px}
@@ -1376,9 +1382,9 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
   `<div class="mk"><div class="toc">${[['Leaving the Shire','✓ AI read'],['The Old Forest Road','✓ AI read'],['The Inn at Bree','64%'],['Weathertop',LK+' AI can\'t see this'],['The Ford',LK+' AI can\'t see this']].map(([t,v],i)=>`<a class="${i===2?'cur':i>2?'unread':''}"><span>${t}</span><span style="display:inline-flex;gap:5px;align-items:center;font-size:13px">${v}</span></a>`).join('')}</div></div>`],
  ['Ask the book anything','Who was that again? What does that word mean? What just happened? Ask in plain words and get an answer built only from the chapters you\'ve read.',['Characters, places, words and plot','Select any passage and tap Ask AI','Says so when the book hasn\'t told you yet'],
   `<div class="mk"><div class="ask" style="padding:18px"><div class="shield" style="margin:0 0 12px">${SHIELD}<span>Answers use only the 3 chapters you've reached.</span></div><div class="msgs" style="max-height:none">${ASKM('Who is Strider again?','A weathered Ranger who sat alone in the corner of the inn at Bree. The innkeeper said he is one of the wandering folk, and he seemed to know far more about the hobbits than he should.')}${ASKM('Is he a friend?','The book hasn\'t told you that yet. So far Frodo doesn\'t know whether to trust him.')}</div></div></div>`],
- ['A wiki that grows with you','Every character, place and piece of lore gets its own wiki page. Tap a name to see what you know right now. After each chapter the Wikibuilder updates the page: who they are, what they\'ve done, how they look, who they\'re connected to.',['Wiki pages written by AI, chapter by chapter','Names show as you first met them','Your own notes on every page'],
+ ['A wiki that grows with you','Every character, place and piece of lore gets its own wiki page, and it only knows what you know. Meet someone new and their page is a few lines. Keep reading and the Wikibuilder fills it in: who they are, what they\'ve done, how they look, who they\'re connected to.',['Starts small, grows chapter by chapter','Locked lines show there is more to learn, never what','Names show as you first met them'],
   `<div class="mk"><div class="bar2"><i></i><i></i><i></i><span style="margin-left:6px">The Inn at Bree · 3 / 12</span></div><div class="pg"><p>That evening ${N('character','Sam')} kept close to the fire. The common room of the inn at ${N('place','Bree',1)} was louder than any tavern in the ${N('place','Shire')}, and every face in it seemed to turn their way.</p><p>In the corner sat a tall man in a weathered cloak, his hood drawn low. The innkeeper called him ${N('character','Strider',1)}.</p><p>${N('character','Frodo')} felt ${N('term','the Ring')} in his pocket and wished that ${N('character','Gandalf')} were there.</p></div>
-  <div class="mpop"><div class="ph"><img src="${P('Gandalf')}" alt=""><div><h3>Gandalf <span class="aitag">AI</span></h3><div class="row" style="gap:6px;margin-top:3px"><span class="chip t-character">Character</span>${pips(3)}</div></div></div><div class="pop-sum" style="font-size:14px">An old wizard and friend of Bilbo who left the Shire on urgent business, warning Frodo to keep the Ring secret and safe.</div><div class="muted" style="font-size:12px">Updated after chapter 2 · 41 mentions so far</div></div></div>`],
+  <div class="mpop grow" id="growPop" aria-live="polite"></div></div>`],
  ['Never lose the thread','Back after a week? Get a short "previously" written from everything you\'ve read, plus a summary of every chapter and who you met in it.',['AI recap of the story so far','Summaries for every finished chapter','Your highlights in context'],
   `<div class="mk" style="padding:20px 22px;text-align:left"><div class="recap" style="margin:0"><b style="display:flex;gap:6px;align-items:center">${SPARK} Previously…</b><p>Frodo has left the Shire with Sam, Merry and Pippin, carrying the Ring Bilbo left him. Black Riders are hunting them. Gandalf never came back as promised, and at the inn in Bree a stranger called Strider seems to know exactly who they are.</p></div><h3 style="font:600 19px Literata,serif;margin:16px 0 4px">The Inn at Bree</h3><p style="margin:0;font-size:15px">The hobbits reach Bree and take rooms at the inn, where Frodo's song goes wrong in front of the whole common room.</p></div>`],
  ['Every character becomes a card','Cards unlock the first time someone appears and level up as you read more about them. The people who matter most get the rarest cards.',['Characters, places, lore and groups','Levels, XP and achievements','Add your own portraits, or copy an AI image prompt'],
@@ -1393,6 +1399,21 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
    <div class="plan ai"><h3>Your own AI <span class="soon">Available now</span></h3><div class="muted">The full Wikibuilder, powered by AI</div><ul><li><span><b>Claude subscription</b>: through a small helper on your computer, inside your plan's limits, no extra cost</span></li><li><span><b>Ollama</b>: free and private, runs on your computer</span></li><li><span><b>Claude API key</b>: pay per use, works anywhere</span></li><li>Daily limits you choose, so you never go over</li></ul><div class="foot">${UP}</div></div>
    <div class="plan"><h3>Lorebook AI <span class="soon muted2">Coming soon</span></h3><div class="muted">Hosted · nothing to set up</div><ul><li>Works on your phone, no helper needed</li><li>Wikis built once per book, ready instantly</li><li>AI portraits that change as characters develop</li><li>Relationship maps</li></ul><div class="foot"><button disabled>Coming soon</button></div></div></section>`+
   `<div class="cta"><h2>See it in ten seconds</h2><p class="muted" style="font-size:17px;margin:0">Open the sample book and tap a name. Free, runs in your browser, and your books never leave your device unless you connect an AI.</p><div class="row"><button class="pri" data-go="sample">Try the sample book</button><button data-go="add">Add your own EPUB</button></div></div>`;
+
+ /* the growing page: same card at three points in the book */
+ const GROW=[
+  {n:'Ch 9',t:'The Inn at Bree',lv:1,m:3,s:'A tall, weathered stranger sitting alone in a corner of the inn at Bree. The innkeeper calls him Strider.',f:['Wears a travel-stained cloak, hood drawn low'],k:4},
+  {n:'Ch 10',t:'Strider',lv:2,m:27,s:'A Ranger of the wild who offers to guide Frodo and his friends east. He knows far more about them, and about the Black Riders, than he should.',f:['Offers to guide the hobbits','Warns them about the Riders','A letter from Gandalf vouches for him'],k:2},
+  {n:'Ch 11',t:'A Knife in the Dark',lv:3,m:64,s:'The hobbits\' guide through the wild: a Ranger who knows the old roads, the old songs and the old dangers, and who stands between them and the Riders.',f:['Guides the hobbits toward Rivendell','Knows the lore of the old kingdoms','Has a gift for healing','Trusted by Gandalf'],k:1}];
+ let gi=0,gT=null;const SIMG=P('Strider');
+ function drawGrow(){const g=GROW[gi],el=$('#growPop');if(!el)return;
+  el.innerHTML=`<div class="gsteps" role="tablist" aria-label="How far you've read">${GROW.map((x,i)=>`<button role="tab" aria-selected="${i===gi}" class="${i===gi?'on':''}" data-gi="${i}">${x.n}</button>`).join('')}<span>how far you've read</span></div>
+  <div class="ph"><img src="${SIMG}" alt=""><div><h3>Strider <span class="aitag">AI</span></h3><div class="row" style="gap:6px;margin-top:3px"><span class="chip t-character">Character</span>${pips(g.lv)}</div></div></div>
+  <div class="pop-sum" style="font-size:14px">${g.s}</div><ul class="gfacts">${g.f.map(x=>`<li>${x}</li>`).join('')}${Array.from({length:g.k},(_,i)=>`<li class="lk">${LK}<i style="width:${[70,52,80,60][i%4]}%"></i></li>`).join('')}</ul>
+  <div class="muted" style="font-size:12px">Updated after chapter ${g.n.slice(3)} · ${g.m} mentions so far${g.k?` · ${g.k} more to discover`:''}</div>`}
+ const cycle=()=>{clearInterval(gT);if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;gT=setInterval(()=>{if($('#library').hidden)return;gi=(gi+1)%GROW.length;drawGrow()},3600)};
+ drawGrow();cycle();
+ $('#growPop').onclick=e=>{const b=e.target.closest('[data-gi]');if(b){gi=+b.dataset.gi;drawGrow();cycle()}};
  $('#tour').onclick=e=>{const g=e.target.closest('[data-go]');if(!g)return;if(g.dataset.go==='sample')openSample();else $('#epubIn').click()};
  IDX=null})();
 /* decorative card fan on the library header */
@@ -1400,7 +1421,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.2.0',APP_DATE='2026-12-14 21:27:56';
+const APP_VERSION='2.2.1',APP_DATE='2026-12-14 21:31:31';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
