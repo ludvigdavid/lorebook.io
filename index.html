@@ -39,12 +39,12 @@ h1,h2,h3{line-height:1.1;margin:0}
 .lib-head .row{justify-content:center;gap:12px}
 .lib-head h1{font:600 clamp(36px,6vw,52px)/1.05 Literata,Georgia,serif;letter-spacing:-.01em}
 .lib-head p{font-size:17px;max-width:52ch;color:var(--muted);margin:12px auto 20px}
-.lib-head p.lead{font-size:clamp(17px,2vw,20px);line-height:1.55;max-width:44ch;margin:18px auto 26px;text-wrap:balance}
+.lib-head p.lead{font-size:clamp(17px,2vw,20px);line-height:1.55;max-width:54ch;margin:18px auto 26px;text-wrap:balance}
 .lib-head p.tag{font:600 clamp(26px,4.4vw,40px)/1.15 Literata,Georgia,serif;color:var(--ink);max-width:none;margin:12px auto 0;text-wrap:balance}
 .lib-head h1 .tld{color:var(--muted);font-weight:400}
 .legend{white-space:nowrap;background:linear-gradient(100deg,#5b9bff 0%,#9b7bff 50%,#ff5a72 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 16px rgba(91,155,255,.28)) drop-shadow(0 0 22px rgba(255,90,114,.2));padding-bottom:.06em}
 body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:linear-gradient(100deg,#1c6fd6 0%,#6a4fd8 50%,#d6334a 100%);filter:drop-shadow(0 0 10px rgba(28,111,214,.16))}
-.chips{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:0;margin:0 auto 30px;max-width:640px}
+.chips{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;padding:0;margin:0 auto 30px;max-width:820px}
 .chips li{font-size:14px;font-weight:500;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
 .chips li.more{border-style:dashed;color:var(--muted);background:none}
 .fan{position:relative;height:250px;width:min(100%,420px);margin-bottom:8px}
@@ -182,8 +182,8 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
     <div>
       <h1>Lorebook<span class="tld">.io</span></h1>
       <p class="tag">Fantasy reading, <span class="legend">powered by AI</span>.<br>Zero spoilers.</p>
-      <p class="lead">Your book's own wiki, built by AI as you read. It grows chapter by chapter and never looks ahead.</p>
-      <ul class="chips" aria-label="Features"><li>AI Wikibuilder</li><li>Ask the book</li><li>Chapter recaps</li><li>Cards, XP &amp; levels</li></ul>
+      <p class="lead">Your book's own wiki, built by AI as you read. Tap any name to see what you know so far, ask the book anything, and catch up with a recap when you've been away. It grows chapter by chapter and never looks ahead.</p>
+      <ul class="chips" aria-label="Features"><li>AI Wikibuilder</li><li>Ask the book</li><li>Chapter recaps</li><li>Smart name recognition</li><li>Cards, XP &amp; levels</li></ul>
       <div class="row">
         <button class="pri" id="addBtn">Add an EPUB</button>
         <button id="sampleBtn">Try the sample book</button>
@@ -1543,7 +1543,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.3.5',APP_DATE='2026-12-14 22:34:09';
+const APP_VERSION='2.3.6',APP_DATE='2026-12-14 22:50:51';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
