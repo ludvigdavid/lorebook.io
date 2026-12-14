@@ -89,15 +89,18 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
 .tocdemo .rdc{color:#d6334a}.tocdemo .rdc svg{animation:spin 1.4s linear infinite;width:14px;height:14px}.tocdemo .okc{color:#2f9e44}
 .tocdemo a.flash{animation:flash .7s ease}@keyframes flash{30%{background:color-mix(in srgb,#2f9e44 18%,transparent)}}
 .tocdemo a.unlock .tr{animation:bubble .4s ease}
-#cardDemo{position:relative}#cardDemo .cards{padding:20px 20px 10px}
-.flip{position:relative;perspective:800px;display:grid}.flip>*{grid-area:1/1;backface-visibility:hidden;transition:transform .6s cubic-bezier(.3,.7,.3,1)}.flip .ff{transform:rotateY(180deg)}.flip.on .fb{transform:rotateY(-180deg)}.flip.on .ff{transform:none}
-.tcard.lvup{animation:lvup 1.4s ease}@keyframes lvup{0%{transform:none}25%{transform:scale(1.06);box-shadow:0 0 0 3px var(--r-legendary),0 0 34px var(--r-legendary)}100%{transform:none}}
-.tcard.lvup .pips i.on:nth-child(4){animation:bubble .5s ease}
-.xpf{position:absolute;left:16%;top:28px;font:700 15px var(--ui);color:var(--acc);animation:xpf 1.4s ease forwards;pointer-events:none}@keyframes xpf{from{opacity:0;transform:translateY(14px)}25%{opacity:1}to{opacity:0;transform:translateY(-26px)}}
+#cardDemo{position:relative}#cardDemo .cards{padding:8px 20px 10px}
+.cdhead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:16px 20px 2px;font-size:13px;color:var(--muted);min-height:44px}.cdhead b{color:var(--ink);font-size:15px}
+.lvtag{font:600 12px var(--ui);color:#fff;background:var(--acc);padding:3px 10px;border-radius:999px;animation:bubble .4s ease}
+.tcard.slot{border:2px dashed var(--line);background:none}
+.tcard.deal{animation:deal .55s cubic-bezier(.2,.8,.3,1)}@keyframes deal{from{opacity:0;transform:translateY(22px)}}
+.tcard{overflow:hidden}.tcard.deal::after,.tcard.shine::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.32) 50%,transparent 65%);background-size:250% 100%;animation:sheen 1.1s ease forwards;pointer-events:none}
+@keyframes sheen{from{background-position:120% 0}to{background-position:-30% 0}}
+.tcard.shine .pips i.on:nth-child(4){animation:bubble .5s ease}
 #cardDemo .mtoast{opacity:0;transform:translateY(10px);transition:opacity .35s,transform .35s}#cardDemo .mtoast.in{opacity:1;transform:none}
 #themeDemo .themes div{transition:transform .25s,box-shadow .25s;cursor:default}#themeDemo .themes div.on{transform:translateY(-3px);box-shadow:0 0 0 2px var(--acc),0 8px 18px rgba(0,0,0,.25)}
 .tprev{margin:0 18px 18px;padding:14px 16px;border-radius:12px;border:1px solid rgba(128,128,128,.25);font:15px/1.7 Literata,Georgia,serif;transition:background .5s,color .5s;text-align:left}.feat .tprev p,.tprev p{margin:0;color:inherit;max-width:none}
-.hlx{background-image:linear-gradient(var(--hc),var(--hc));background-repeat:no-repeat;background-size:0% 100%;transition:background-size .5s ease;border-radius:3px;padding:0 2px}.hlx.on{background-size:100% 100%}
+.hlx{background-image:linear-gradient(var(--hc),var(--hc));background-repeat:no-repeat;background-size:0% 100%;transition:background-size .5s ease;border-radius:3px;padding:0;box-decoration-break:clone;-webkit-box-decoration-break:clone}.hlx.on{background-size:100% 100%}
 .fade{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}.fade.seen{opacity:1;transform:none}
 .how li.fade:nth-child(2){transition-delay:.1s}.how li.fade:nth-child(3){transition-delay:.2s}.plan.fade:nth-of-type(2){transition-delay:.1s}.plan.fade:nth-of-type(3){transition-delay:.2s}
 .grow .gsteps{display:flex;gap:4px;align-items:center;margin-bottom:10px;font-size:11px;color:var(--muted)}.grow .gsteps span{margin-left:4px}
@@ -1509,19 +1512,23 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
   st[2]={cls:'cur',r:'100%',p:100};drawToc(st);await wait(500);
   st[2]={r:RRD};drawToc(st);await wait(1700);
   st[2]={r:ROK,cls:'flash'};drawToc(st);await wait(700);
-  st[3]={cls:'cur unlock',r:'0%',p:0};drawToc(st);await wait(3800)},
+  st[3]={cls:'cur unlock',r:'0%',p:0};drawToc(st);await wait(900);
+  for(let p=0;p<=35;p++){st[3]={cls:'cur',r:p+'%',p};drawToc(st);await wait(70)}
+  await wait(2200)},
   ()=>drawToc([{r:ROK},{r:ROK},{cls:'cur',r:'64%',p:64},{cls:'unread',r:RLK},{cls:'unread',r:RLK}]));
 
- /* cards: Frodo levels up, a locked card flips to reveal Strider */
+ /* cards: the collection fills up one card at a time, then Frodo levels up */
  const CI={f:P('Frodo Baggins'),g:P('Gandalf'),s:P('Strider')};
  const card2=(n,img,t,r,lv,x='')=>`<div class="tcard ${x}" data-r="${r}"><img src="${img}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`;
- function drawCards(fl,flip,toast,xp){$('#cardDemo').innerHTML=`<div class="cards">${card2('Frodo Baggins',CI.f,'character','legendary',fl,xp?'lvup':'')}${card2('Gandalf',CI.g,'character','epic',3)}<div class="flip ${flip?'on':''}"><div class="tcard locked fb">?</div>${card2('Strider',CI.s,'character','rare',1,'ff')}</div></div>${xp?'<span class="xpf">+5 XP</span>':''}<div class="mtoast ${toast?'in':''}"><img src="${CI.s}" alt=""><div><b>New character unlocked</b><div class="muted">Strider</div></div></div>`}
- loopDemo($('#cardDemo'),async wait=>{drawCards(3,0,0,0);await wait(1600);drawCards(4,0,0,1);await wait(1500);drawCards(4,0,0,0);await wait(700);drawCards(4,1,0,0);await wait(900);drawCards(4,1,1,0);await wait(4200)},()=>drawCards(4,1,1,0));
+ const DECK=[['Frodo Baggins',CI.f,'legendary'],['Gandalf',CI.g,'epic'],['Strider',CI.s,'rare']];
+ function drawCards(n,flv,lvTag,toast,fresh){$('#cardDemo').innerHTML=`<div class="cdhead"><span><b>${n}</b> character${n===1?'':'s'} met</span>${lvTag?'<span class="lvtag">Frodo reached level 4</span>':''}</div><div class="cards">${DECK.map(([nm,img,r],i)=>i<n?card2(nm,img,'character',r,i===0?flv:i===1?3:1,(i===fresh?'deal ':'')+(i===0&&lvTag?'shine':'')):'<div class="tcard slot"></div>').join('')}</div><div class="mtoast ${toast?'in':''}"><img src="${CI.s}" alt=""><div><b>New character unlocked</b><div class="muted">Strider</div></div></div>`}
+ loopDemo($('#cardDemo'),async wait=>{drawCards(0,3,0,0,-1);await wait(900);for(let i=1;i<=3;i++){drawCards(i,3,0,i===3,i-1);await wait(1100)}
+  await wait(600);drawCards(3,4,1,1,-1);await wait(3600)},()=>drawCards(3,4,0,1,-1));
 
  /* read your way: themes cycle, highlights are drawn in */
  const THEMES=[['Light','#fff','#1b1b1f'],['Sepia','#f4ecd8','#3b2f22'],['Dark','#16171c','#e7e5ec'],['Black','#000','#d9d7df']];
- const HLS=[['Bag End','yellow'],['second breakfast','green'],['the Old Forest','blue'],['a Ranger','pink']];
- $('#themeDemo').innerHTML=`<div class="themes">${THEMES.map(([n,bg,ink],i)=>`<div data-th="${i}" style="background:${bg};color:${ink}">Aa<small>${n}</small></div>`).join('')}</div><div class="tprev" id="tprev"><p>Breakfast at ${'<span class="hlx" data-h="0">Bag End</span>'} ran long, as it always did, and there was talk of <span class="hlx" data-h="1">second breakfast</span> before the road. Beyond the hedge lay <span class="hlx" data-h="2">the Old Forest</span>, and somewhere ahead waited <span class="hlx" data-h="3">a Ranger</span>.</p></div>`;
+ const HLS=[['Bag End','yellow'],['second breakfast','green'],['the Old Forest','blue'],['Ranger','pink']];
+ $('#themeDemo').innerHTML=`<div class="themes">${THEMES.map(([n,bg,ink],i)=>`<div data-th="${i}" style="background:${bg};color:${ink}">Aa<small>${n}</small></div>`).join('')}</div><div class="tprev" id="tprev"><p>Breakfast at ${'<span class="hlx" data-h="0">Bag End</span>'} ran long, as it always did, and there was talk of <span class="hlx" data-h="1">second breakfast</span> before the road. Beyond the hedge lay <span class="hlx" data-h="2">the Old Forest</span>, and somewhere ahead waited a <span class="hlx" data-h="3">Ranger</span>.</p></div>`;
  function setTheme(i,n){const[,bg,ink]=THEMES[i];const pv=$('#tprev');pv.style.background=bg;pv.style.color=ink;$('#themeDemo').querySelectorAll('[data-th]').forEach(d=>d.classList.toggle('on',+d.dataset.th===i));$('#themeDemo').querySelectorAll('.hlx').forEach(s=>{const k=+s.dataset.h;s.classList.toggle('on',k<n);s.style.setProperty('--hc',`var(--h-${HLS[k][1]})`)})}
  loopDemo($('#themeDemo'),async wait=>{for(let i=0;i<4;i++){setTheme(i,i);await wait(600);setTheme(i,i+1);await wait(1500)}await wait(1200)},()=>setTheme(2,4));
 
@@ -1534,7 +1541,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.3.0',APP_DATE='2026-12-14 22:13:14';
+const APP_VERSION='2.3.1',APP_DATE='2026-12-14 22:17:34';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
