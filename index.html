@@ -53,7 +53,8 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
 .book h3{font:600 18px/1.2 Literata,serif}
 .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:8px 0}
 .bar i{display:block;height:100%;background:var(--acc)}
-.book .acts{display:flex;gap:6px;flex-wrap:nowrap;margin-top:8px}
+.book{position:relative}.book h3{padding-right:70px}.book .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.book .acts button{white-space:nowrap}
+.book .tools{position:absolute;top:8px;right:8px;display:flex;gap:2px}.book .tools .bin{width:32px;height:32px;min-height:32px;padding:0;display:grid;place-items:center;border:0;background:none;color:var(--muted);border-radius:8px}.book .tools .bin:hover{color:var(--acc);background:var(--line)}
 .book .acts .bin{width:38px;padding:0;display:grid;place-items:center;flex:none;color:var(--muted)}.book .acts .bin:hover{color:var(--acc)}
 .book .acts button{padding:6px 10px;min-height:38px;font-size:14px}
 @media(max-width:720px){.fan{height:200px}.fan .tcard{width:112px;top:16px}}
@@ -1009,7 +1010,7 @@ Return JSON only, in this shape:
    "portrait_prompt":"one-line image prompt from the description so far, or empty"}],
  "not_names":["names from the codex list above that are not really names or world terms"]}
 Include the characters, places, groups (families, orders, peoples) and world-specific terms (invented words, magic, creatures, titles, objects) that matter in this chapter, at most 15, most important first. For entries already in the codex, use their name and write the updated profile, combining the current profile with this chapter. Use only what the text so far states or clearly shows. Write profiles as in-world notes: do not call anyone a protagonist or main character, and do not mention the book, its author or translators.`;
- const data=await aiCall({task:'chapter',prompt,json:true,max:4000});
+ const g=AQ.gen,data=await aiCall({task:'chapter',prompt,json:true,max:4000});if(g!==AQ.gen||!B)return{skipped:true};
  return mergeAnalysis(c,data);
 }
 function mergeAnalysis(c,data){
@@ -1040,7 +1041,7 @@ function mergeAnalysis(c,data){
  return{added,updated};
 }
 /* queue: chapters are read one at a time in the background while you keep reading */
-const AQ={q:[],running:false,stop:false,now:''};
+const AQ={q:[],running:false,stop:false,now:'',gen:0};
 function aiQueue(cs){for(const c of cs)if(!AQ.q.includes(c)&&!aiDone(c))AQ.q.push(c);AQ.q.sort((a,b)=>a-b);aiRun()}
 async function aiRun(){if(AQ.running||!B)return;AQ.running=true;const bid=B.id;let n=0,add=0,upd=0,err=null;
  while(AQ.q.length&&B&&B.id===bid&&!AQ.stop){const c=AQ.q[0];AQ.now=B.chapters[c].title;aiBusy();
@@ -1121,7 +1122,7 @@ ${wins.join('\n')}
 
 Return JSON only: {"summary":"1-2 sentences: who or what this is, as far as the reader knows","facts":["up to 6 short facts, most important first"],"appearance":"physical description given so far, or empty","relations":[{"to":"name","label":"e.g. brother of"}],"portrait_prompt":"one-line image prompt from the description so far, or empty"}
 Use only these passages. Write it as in-world notes for a reader: do not call anyone a protagonist or main character, and do not mention the book, its author, translators or anything these passages don't say.`;
- const d=await aiCall({task:'profile',prompt,json:true,max:1200});
+ const g=AQ.gen,d=await aiCall({task:'profile',prompt,json:true,max:1200});if(g!==AQ.gen||!B)return;
  const look=new Map;for(const x of L.entities)if(!x.hidden)for(const a of [x.name,...(x.aliases||[])])look.set(a.toLowerCase(),x);
  const rels=(Array.isArray(d.relations)?d.relations:[]).map(r=>{const t=look.get(str(r?.to,60).toLowerCase());return t&&t.id!==id&&r.label?{to:t.id,label:str(r.label,40)}:null}).filter(Boolean).slice(0,6);
  let after=chDone(KF.c,KF)?KF.c:KF.c-1;if(after<B.start)after=null;
@@ -1229,7 +1230,7 @@ function openSettings(){setTimeout(applyS,0);
  ${tog('snippets','Show text snippets of earlier mentions')}
  ${B?`<h3>This book</h3><div class="row"><button id="expL">Export lore file</button><button id="expB">Export backup</button><button id="impL">Import lore or backup</button></div>
  <p class="muted" style="font-size:13px">The lore file holds the character list and profiles. Edit names here, export, then run it through the lore script to add AI profiles and portraits.</p>
- <div class="row"><button id="reDet">Re-detect names</button><button id="resP">Reset progress</button></div>`:''}
+ <div class="row"><button id="reDet">Re-detect names</button><button id="resP">Reset…</button></div>`:''}
  <p class="muted" style="font-size:13px;margin-top:24px">${DB.dead?'Storage is unavailable in this browser view, so books and progress last only until you close the page.':'Books, progress and portraits are stored in this browser only.'}</p>
  </div></div>`);
  const body=$('#pBody');
@@ -1238,12 +1239,43 @@ function openSettings(){setTimeout(applyS,0);
   if(e.target.closest('#setAI'))return openAI();
   if(e.target.id==='expL')exportJSON('lore');if(e.target.id==='expB')exportJSON('backup');if(e.target.id==='impL'){importTarget=B.id;$('#loreIn').click()}
   if(e.target.id==='reDet')confirmBox('Re-detect names? Your edits and any AI profiles will be replaced by a fresh automatic scan.',async()=>{L.entities=userChoices(detect(B.chapters.map((c,i)=>i>=B.start&&i<B.end&&!B.skip.has(i)?c.text:''),B.meta));L.source='auto';L.detector=DETECTOR;L.edited=false;await saveLore();buildIndex();checkLevels(true);saveState();toast('Names re-detected',L.entities.length+' entries')});
-  if(e.target.id==='resP')confirmBox('Reset reading progress, XP, achievements and quotes for this book?',()=>{const keepNotes=ST.notes;ST={...emptyState(),notes:keepNotes};saveState();updateXP();closePanel();render(0)})};
+  if(e.target.id==='resP')openReset(B.id)};
  body.oninput=e=>{const k=e.target.dataset.key;if(k){S[k]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;if(e.target.type==='range')e.target.nextElementSibling.textContent=e.target.value+(e.target.nextElementSibling.textContent.replace(/[\d.\-]+/,''));commit(e.target.type==='checkbox')}
   const ct=e.target.dataset.ct;if(ct){S.clickTypes[ct]=e.target.checked;commit(false)}};
 }
 function commit(rerender){saveS();applyS();if(rerender){const y=$('#pBody').scrollTop;openSettings();$('#pBody').scrollTop=y}}
 function confirmBox(msg,yes){modal(`<p style="margin:0;font-size:17px">${esc(msg)}</p><div class="row"><button class="pri" id="cY">Yes</button><button data-x>Cancel</button></div>`);$('#cY').onclick=()=>{$('#modal').hidden=true;yes()}}
+
+/* reset: works from the library (book closed) and from the reader (book open) */
+async function openReset(id){const rec=await DB.get('books',id);if(!rec)return;const lo=await DB.get('lore',id);
+ const opt=(k,label,sub,on)=>`<label style="display:flex;gap:10px;align-items:flex-start;font-size:15px"><input type="checkbox" data-rs="${k}" ${on?'checked':''} style="width:20px;height:20px;flex:none;margin-top:2px"><span><b>${label}</b><br><span class="muted" style="font-size:13px">${sub}</span></span></label>`;
+ modal(`<h3 style="font:600 22px Literata,serif">Reset “${esc(rec.title)}”</h3><p class="muted" style="margin:0;font-size:14px">Choose what to start over. The book itself stays in your library.</p>
+ ${opt('progress','Reading progress','Back to the first chapter: unlocked cards, levels, XP and achievements start over.',true)}
+ ${opt('ai','AI wiki','Pages, chapter summaries and names the Wikibuilder added, plus Ask history and recaps.'+(lo?.ai?.done?` The AI has read ${Object.keys(lo.ai.done).length} chapter(s).`:''),false)}
+ ${opt('names','Names','Your own additions, removals and edits. Names are found again automatically. Also clears the AI wiki.',false)}
+ ${opt('notes','Notes, highlights, bookmarks and quotes','Everything you wrote or marked in this book.',false)}
+ ${opt('portraits','Portraits','Pictures you uploaded to cards.',false)}
+ <div class="row"><button class="pri" id="rsGo">Reset</button><button data-x>Cancel</button><button class="ghost" id="rsAll" style="margin-left:auto">Select all</button></div>`);
+ $('#rsAll').onclick=()=>$('#mBox').querySelectorAll('[data-rs]').forEach(x=>x.checked=true);
+ $('#mBox').onchange=e=>{if(e.target.dataset.rs==='names'&&e.target.checked)$('[data-rs=ai]').checked=true};
+ $('#rsGo').onclick=async()=>{const o={};$('#mBox').querySelectorAll('[data-rs]').forEach(x=>o[x.dataset.rs]=x.checked);if(!Object.values(o).some(Boolean))return;
+  $('#modal').hidden=true;$('#mBox').onchange=null;await resetBook(id,o);
+  toast('Reset done',[o.progress&&'progress',o.ai&&'AI wiki',o.names&&'names',o.notes&&'notes & highlights',o.portraits&&'portraits'].filter(Boolean).join(', '));
+  if(B&&B.id===id){$('#panel').hidden=true;panelStack=[];closePop();await openBook(id)}else renderLib()}}
+async function resetBook(id,o){
+ const open=B&&B.id===id;if(open){clearTimeout(saveT);AQ.q=[];AQ.stop=true;AQ.gen++;PROFQ.clear()}
+ if(o.names)o.ai=true;
+ let lo=open?L:await DB.get('lore',id),st=open?ST:await DB.get('state',id);
+ if(o.names){await DB.del('lore',id);if(id==='sample-saltmere')await DB.put('lore',id,JSON.parse(JSON.stringify(SAMPLE_LORE)))}
+ else if(o.ai&&lo){lo.entities=lo.entities.filter(x=>!x.ai);for(const x of lo.entities){x.snapshots=(x.snapshots||[]).filter(s=>!s.ai);if(x.aiHidden){x.hidden=false;delete x.aiHidden}}for(const c of lo.ai?.sums||[])delete lo.chapterSummaries?.[c];delete lo.ai;await DB.put('lore',id,lo)}
+ if(st){let ns=o.progress?{...emptyState(),notes:st.notes||{},hl:st.hl||[],bm:st.bm||[],quotes:st.quotes||[]}:{...st};
+  if(o.notes){ns.notes={};ns.hl=[];ns.bm=[];ns.quotes=[]}
+  if(o.ai){ns.chat=[];delete ns.recap;delete ns.aiFrom}
+  if(o.names&&!o.progress){ns.relevel=true}
+  await DB.put('state',id,ns)}
+ if(o.portraits)for(const k of(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|')))await DB.del('portraits',k);
+ if(open)AQ.stop=false;
+}
 
 /* export / import */
 function exportJSON(kind){
@@ -1317,10 +1349,11 @@ async function renderLib(){
  const rows=await Promise.all(books.map(async b=>{const st=await DB.get('state',b.id),lo=await DB.get('lore',b.id);return{b,st,lo}}));
  $('#libEmpty').hidden=books.length>0;renderLibAI();
  $('#books').innerHTML=rows.map(({b,st,lo})=>{const met=st?Object.keys(st.lvl||{}).length:0,pct=st&&lo?.book?.chapters?Math.round((st.chDone||0)/lo.book.chapters*100):0;
-  return`<div class="book"><div class="cov" style="${b.cover?`background-image:url('${b.cover}')`:''}">${b.cover?'':esc(b.title)}</div><div><h3>${esc(b.title)}</h3><div class="muted" style="font-size:14px">${esc(b.author||'')}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="muted" style="font-size:13px">${pct}% of sections · ${met} cards unlocked${lo?.ai?.done?` · <span class="aitag">AI</span> read ${Object.keys(lo.ai.done).length} chapter${Object.keys(lo.ai.done).length===1?'':'s'}`:lo?.source==='auto'?' · auto-detected names':lo?' · lore file loaded':''}</div>
-  <div class="acts"><button class="pri" data-open-b="${esc(b.id)}">${st?'Continue':'Start reading'}</button><button data-lore-b="${esc(b.id)}">Import lore</button><button class="bin" data-del-b="${esc(b.id)}" aria-label="Remove book" title="Remove book"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div></div></div>`}).join('');
+  return`<div class="book"><div class="tools"><button class="bin" data-reset-b="${esc(b.id)}" aria-label="Reset book" title="Reset…"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button><button class="bin" data-del-b="${esc(b.id)}" aria-label="Remove book" title="Remove book"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div><div class="cov" style="${b.cover?`background-image:url('${b.cover}')`:''}">${b.cover?'':esc(b.title)}</div><div><h3>${esc(b.title)}</h3><div class="muted" style="font-size:14px">${esc(b.author||'')}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="muted" style="font-size:13px">${pct}% of sections · ${met} cards unlocked${lo?.ai?.done?` · <span class="aitag">AI</span> read ${Object.keys(lo.ai.done).length} chapter${Object.keys(lo.ai.done).length===1?'':'s'}`:lo?.source==='auto'?' · auto-detected names':lo?' · lore file loaded':''}</div>
+  <div class="acts"><button class="pri" data-open-b="${esc(b.id)}">${st?'Continue':'Start reading'}</button><button data-lore-b="${esc(b.id)}">Import lore</button></div></div></div>`}).join('');
 }
 $('#books').onclick=e=>{const o=e.target.closest('[data-open-b]');if(o)openBook(o.dataset.openB);const l=e.target.closest('[data-lore-b]');if(l){importTarget=l.dataset.loreB;$('#loreIn').click()}
+ const r=e.target.closest('[data-reset-b]');if(r)openReset(r.dataset.resetB);
  const d=e.target.closest('[data-del-b]');if(d)confirmBox('Remove this book and its progress from this browser?',async()=>{const id=d.dataset.delB;for(const s of['books','lore','state'])await DB.del(s,id);for(const k of(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|')))await DB.del('portraits',k);renderLib()})};
 $('#addBtn').onclick=()=>$('#epubIn').click();
 $('#epubIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)addEpub(f)};
@@ -1367,7 +1400,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.1.0',APP_DATE='2026-12-14 21:24:40';
+const APP_VERSION='2.2.0',APP_DATE='2026-12-14 21:27:56';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
