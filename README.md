@@ -14,7 +14,7 @@ python lore.py serve
 ```
 
 3. In Lorebook: **Connect AI → Claude subscription**, paste the pairing code the bridge printed, press **Test connection**.
-4. Read. Each chapter is sent to Claude once (one call), one chapter ahead of you, and the app keeps the wiki ready: pages, chapter summaries and names the rules missed. Use **Ask** in the top bar, **Ask AI** on selected text, **Update with AI** on a card and **Write a recap** in Story so far.
+4. Read. The Wikibuilder reads along a couple of pages ahead of you (one small call per page) and keeps the wiki ready: notes per name, chapter summaries and names the rules missed. With Claude, that's many small calls per book, so mind your limits. Use **Ask** in the top bar, **Ask AI** on selected text, **Update with AI** on a card and **Write a recap** in Story so far.
 
 Keep the bridge window open while you read. Chrome may ask to let the site reach devices on your local network: allow it. Safari may refuse to talk to a local helper at all; use Chrome, Edge or Firefox.
 
@@ -33,13 +33,13 @@ Keep the bridge window open while you read. Chrome may ask to let the site reach
 - **Claude API key** (pay per use, works without a helper): paste a Console key in the app. It is stored only in that browser and sent only to Anthropic. Set a spending limit in the Console.
 - The bridge can front any of them: `python lore.py serve --backend ollama --model qwen2.5:7b`.
 
-### Reading ahead, spoiler-free
+### How the Wikibuilder reads, spoiler-free
 
-The Wikibuilder reads **one chapter ahead of you**: the chapter you're in as soon as you open it, and the next one once you're halfway through. So when you tap a name, its page is usually ready, with no waiting.
+**In the background, page by page.** The Wikibuilder reads about a page of text at a time (≈1,000 characters), a couple of pages ahead of you, and does one small thing: it notes what that page tells us about each name on it, in a few short facts. Each note is saved at the paragraph where the name appears, so it only shows once you've read that far. At the end of a chapter it writes a 2-3 sentence chapter summary from the notes.
 
-It reads in order, with only the earlier chapters as context. Every piece of information is stored with the place in the book where it's revealed: a new character's one-line introduction at their first paragraph, each new fact at the paragraph where you learn it, the full updated page at the end of the chapter. The app only shows what lies before the furthest point you've read, so pages still grow as you read. The prompts tell the model to ignore anything it may know about the book from elsewhere, and names it suggests are only added if they really appear in the chapter text.
+**When you tap a name**, the notes you've reached are turned into one or two plain sentences ("a quick reminder from a friend"). That's one small call, cached until something new comes up, so the next tap is instant. The card shows every note with the chapter it came from.
 
-If you're ahead of the Wikibuilder (for example right after skipping), tapping a name writes its page on the spot from the text you've read, as a fallback. Ask the book is always live, and questions go ahead of background reading.
+Small, simple tasks suit small local models much better than reading a whole chapter at once. If you tap a name on a page the Wikibuilder hasn't reached yet, that page is read first and the popup shows what's known meanwhile. **Prepare wiki** on a book card reads the whole book this way in advance.
 
 ## Files
 

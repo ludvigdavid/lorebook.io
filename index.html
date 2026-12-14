@@ -822,7 +822,11 @@ function known(id,extraP){
   return{c,o,html:(a>0?'…':'')+esc(t.slice(a,o)).trimStart()+'<b>'+esc(t.slice(o,o+l))+'</b>'+esc(t.slice(o+l,b))+(b<t.length?'…':'')}};
  const aliasesKnown=[...new Set(IDX.byCh.flatMap((arr,c)=>arr.filter(m=>m.e===id&&ok(B.base[c]+m.o)).map(m=>m.a)))];
  const factsC=facts.map(t=>({t,c:factC.get(normF(t))??null}));
- return{e,ai,last,summary,facts,factsC,hist,sinceC:last?sc(last):null,lastFull:!!last?.full,rels:[...rels].filter(([to])=>IDX.ents.has(to)&&unlocked(to)),appearance,pp,count:Math.max(pos.length,ST.tapped[id]?1:0),first:pos.length?snip(pos[0]):null,recent:pos.slice(-4).reverse().map(snip),aliases:aliasesKnown};
+ let noteKey=-1;for(const s of snaps)if(s.ai&&s.facts?.length&&s.at!=null&&s.at>noteKey)noteKey=s.at;
+ const dks=Object.keys(e.descs||{}).map(Number).filter(x=>x<=Pk).sort((a,b)=>a-b);let fresh=false,descC=null;
+ if(dks.length){const dk=dks[dks.length-1];summary=e.descs[dk];ai=true;fresh=dk===noteKey;descC=chAt(Math.max(0,dk-1));
+  const hc=[];for(const x of dks){const c=chAt(Math.max(0,x-1));if(hc.length&&hc[hc.length-1].c===c)hc.pop();hc.push({c,t:e.descs[x]})}hist.splice(0,hist.length,...hc)}
+ return{e,ai,last,summary,facts,factsC,hist,noteKey,fresh,descC,sinceC:descC??(last?sc(last):null),lastFull:descC!=null||!!last?.full,rels:[...rels].filter(([to])=>IDX.ents.has(to)&&unlocked(to)),appearance,pp,count:Math.max(pos.length,ST.tapped[id]?1:0),first:pos.length?snip(pos[0]):null,recent:pos.slice(-4).reverse().map(snip),aliases:aliasesKnown};
 }
 const pips=lv=>`<span class="pips" aria-label="Level ${lv} of 5">${[1,2,3,4,5].map(i=>`<i class="${i<=lv?'on':''}"></i>`).join('')}</span>`;
 
@@ -835,17 +839,21 @@ function openPop(span){
  const k=known(id,g),e=k.e,lv=level(id),pop=$('#pop');
  const mode=S.popStyle==='auto'?(innerWidth<640?'sheet':'pop'):S.popStyle;pop.className=mode==='pop'?'':mode;pop.onclick=null;
  const body=k.summary&&S.popSummary?`<div class="pop-sum">${esc(k.summary)}</div>`:(S.snippets&&k.first?`<div class="snip">${k.first.html}</div><div class="muted" style="font-size:12px">First appearance · ${esc(B.chapters[k.first.c].title)}</div>`:'');
- const KC=knowF().c,flc=L.ai?.fail?.[KC],seen=(IDX.pos.get(id)||[]).some(x=>x<=knowP());
- const waitCh=aiReady()&&AIS.onTap&&seen&&readable(KC)&&!aiDone(KC)&&!AQ.paused&&!(flc&&flc.n>=2);
+ const KC=c,flc=L.ai?.fail?.[KC],seen=(IDX.pos.get(id)||[]).some(x=>x<=knowP());
+ /* the page you tapped on hasn't been read by the Wikibuilder yet: read it now (first in line) and show what is known meanwhile */
+ const waitCh=aiReady()&&AIS.onTap&&seen&&readable(KC)&&!pageRead(KC,o)&&!AQ.paused&&!(flc&&flc.n>=2);
  if(waitCh&&!AQ.q.includes(KC))aiQueue([KC],true);
- const writing=!waitCh&&wantPage(id);
- pop.innerHTML=`<div class="ph">${S.popPortrait?`<img src="${portrait(id)}" alt="">`:'<span></span>'}<div><h3>${esc(nm(id))}</h3><div class="row" style="gap:6px;margin-top:4px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}<span class="muted" style="font-size:12px">${k.count} mention${k.count===1?'':'s'} so far</span></div></div></div>${waitCh?`${body}<div class="aiwait" id="popAI">${SPARK}<span>Wikibuilder is preparing this chapter<span class="secs"></span></span></div>`:writing?`<div class="pop-sum aiwrite" id="popAI">${SPARK}<span>${k.summary?'Updating':'Writing'} ${esc(nm(id))}'s wiki page up to where you are…</span></div>${k.summary?`<div class="pop-sum muted">${esc(k.summary)}</div>`:''}`:body}<div class="row" style="margin-top:10px"><button class="pri" data-open="${esc(id)}">Open card</button><button data-rm="${esc(id)}">Remove from codex</button><button class="ghost" id="popX">Close</button></div>`;
+ /* there are notes you haven't seen summed up yet: write the short description */
+ const descr=!waitCh&&aiReady()&&AIS.onTap&&k.noteKey>=0&&!k.fresh;
+ const writing=!waitCh&&!descr&&k.noteKey<0&&!(e.snapshots||[]).some(s=>s.pg!=null)&&wantPage(id);
+ pop.innerHTML=`<div class="ph">${S.popPortrait?`<img src="${portrait(id)}" alt="">`:'<span></span>'}<div><h3>${esc(nm(id))}</h3><div class="row" style="gap:6px;margin-top:4px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}<span class="muted" style="font-size:12px">${k.count} mention${k.count===1?'':'s'} so far</span></div></div></div>${waitCh?`${body}<div class="aiwait" id="popAI">${SPARK}<span>Wikibuilder is reading this page<span class="secs"></span></span></div>`:descr?`${body}<div class="aiwait" id="popAI">${SPARK}<span>${k.summary?'Updating':'Writing'} a short summary…</span></div>`:writing?`${body}<div class="aiwait" id="popAI">${SPARK}<span>Writing a short summary…</span></div>`:body}<div class="row" style="margin-top:10px"><button class="pri" data-open="${esc(id)}">Open card</button><button data-rm="${esc(id)}">Remove from codex</button><button class="ghost" id="popX">Close</button></div>`;
  pop.hidden=false;popEl=span;
  if(mode==='pop'){const r=span.getBoundingClientRect(),h=pop.offsetHeight,w=pop.offsetWidth;let top=r.bottom+8;if(top+h>innerHeight-8)top=Math.max(8,r.top-h-8);pop.style.top=top+'px';pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px'}else{pop.style.top='';pop.style.left=''}
  pop.querySelector('[data-open]').focus({preventScroll:true});
- if(waitCh){const t0=Date.now(),bid=B.id;(async()=>{while(B&&B.id===bid&&AQ.q.includes(KC)&&popEl===span&&!$('#pop').hidden){const s=$('#popAI .secs');if(s)s.textContent=(AQ.running&&AQ.q[0]!==KC&&AQ.now?` · finishing “${AQ.now}” first`:'')+' · '+Math.round((Date.now()-t0)/1000)+' s';await sleep(500)}
+ if(descr)autoDescribe(id).then(()=>{if(popEl===span&&!$('#pop').hidden&&known(id).fresh)openPop(span)}).catch(err=>{const x=$('#popAI');if(x){x.classList.add('err');x.lastChild.textContent='Could not write the summary: '+err.message}});
+ if(waitCh){const t0=Date.now(),bid=B.id;(async()=>{while(B&&B.id===bid&&!pageRead(KC,o)&&(AQ.q.includes(KC)||AQ.running)&&popEl===span&&!$('#pop').hidden){const s=$('#popAI .secs');if(s)s.textContent=(AQ.running&&AQ.q[0]!==KC&&AQ.now?` · finishing “${AQ.now}” first`:'')+' · '+Math.round((Date.now()-t0)/1000)+' s';await sleep(500)}
    if(popEl===span&&!$('#pop').hidden)openPop(span)})()}
- if(writing)autoProfile(id,(()=>{const b=CUR.blocks.find(b=>b.start<=o&&b.end>o);return b?B.base[c]+b.end:g})()).then(()=>{if(popEl===span&&!$('#pop').hidden)openPop(span)}).catch(err=>{const x=$('#popAI');if(x){x.classList.add('err');x.lastChild.textContent='Could not write the page: '+err.message}});
+ if(writing)autoProfile(id,(()=>{const b=CUR.blocks.find(b=>b.start<=o&&b.end>o);return b?B.base[c]+b.end:g})()).then(()=>{if(popEl===span&&!$('#pop').hidden){if(known(id).summary)openPop(span);else{const x=$('#popAI');if(x)x.remove()}}}).catch(err=>{const x=$('#popAI');if(x){x.classList.add('err');x.lastChild.textContent='Could not write the page: '+err.message}});
 }
 $('#page').addEventListener('click',e=>{const s=e.target.closest('.nm');if(s&&S.clickable){e.preventDefault();openPop(s);return}
  const a=e.target.closest('a');if(a&&a.dataset.link){e.preventDefault();const[p,h]=a.dataset.link.split('#');const c=B.chapters.findIndex(x=>x.path===p);if(c>=0){if(locked(c))return confirmSkip(c);render(c);if(h)requestAnimationFrame(()=>{const t=document.getElementById('b-'+h);if(!t)return;if(paged()){showPage(Math.floor((t.getBoundingClientRect().left-$('#content').getBoundingClientRect().left+$('#content').scrollLeft)/CUR.W))}else t.scrollIntoView()})}return}
@@ -940,9 +948,10 @@ function openDetail(id){
  $('#rmP')&&($('#rmP').onclick=async()=>{for(const l of[lv,0]){const key=`${B.id}|${id}|${l}`;if(PORT.has(key)){PORT.delete(key);await DB.del('portraits',key);break}}panelStack.pop();openDetail(id)});
  $('#cpP').onclick=async()=>{const p=k.pp||`Portrait of ${nm(id)}${k.appearance?', '+k.appearance:''}, ${k.summary?k.summary.split('.')[0].toLowerCase()+', ':''}character from the novel "${B.title}". Painterly illustrated ${e.type==='place'?'landscape':'head-and-shoulders portrait'}, soft dramatic light, trading card art, no text.`;try{await navigator.clipboard.writeText(p);toast('Prompt copied','Paste it into any image generator, then upload the result.')}catch(err){modal(`<h3>Image prompt</h3><textarea rows="6" style="width:100%">${esc(p)}</textarea><button class="pri" data-x>Done</button>`)}};
  $('#edE').onclick=()=>editEntity(id);
- if(wantPage(id)&&$('#aiProf'))$('#aiProf').click();
+ if(aiReady()&&AIS.onTap&&k.noteKey>=0&&!k.fresh){const p=$('#aiProf');if(p){p.disabled=true;p.lastChild.textContent='Writing a short summary…'}autoDescribe(id).then(()=>{if($('#pTitle').textContent===nm(id)&&!$('#panel').hidden){panelStack.pop();openDetail(id)}}).catch(()=>{})}
+ else if(wantPage(id)&&$('#aiProf'))$('#aiProf').click();
  $('#askAbout')&&($('#askAbout').onclick=()=>openAsk(`Who is ${nm(id)}?`));
- $('#aiProf')&&($('#aiProf').onclick=async ev=>{const b=ev.currentTarget;b.disabled=true;b.lastChild.textContent='Reading every mention…';try{await autoProfile(id);panelStack.pop();openDetail(id);toast('Wiki page updated',esc(nm(id)))}catch(err){b.disabled=false;b.lastChild.textContent='Try again';toast('AI could not write the profile',esc(err.message))}});
+ $('#aiProf')&&($('#aiProf').onclick=async ev=>{const b=ev.currentTarget;b.disabled=true;b.lastChild.textContent='Writing…';try{if(descKey(id)>=0){const en=L.entities.find(x=>x.id===id);if(en.descs)delete en.descs[descKey(id)];await autoDescribe(id)}else await autoProfile(id);panelStack.pop();openDetail(id);toast('Wiki page updated',esc(nm(id)))}catch(err){b.disabled=false;b.lastChild.textContent='Try again';toast('AI could not write the profile',esc(err.message))}});
 }
 function modal(html){$('#mBox').innerHTML=html;$('#modal').hidden=false;$('#mBox').querySelector('[data-x]')?.addEventListener('click',()=>$('#modal').hidden=true)}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').hidden=true});
@@ -1141,30 +1150,113 @@ function mergeAnalysis(c,data,segs){
 }
 /* where in the book a snapshot becomes visible */
 function snapPos(s){if(s.at!=null)return s.at;if(s.afterChapter==null)return -1;const ch=B.chapters[s.afterChapter];return ch?B.base[s.afterChapter]+ch.len:B.total}
+/* ================= page by page: small notes in the background, a simple description on tap =================
+   The Wikibuilder reads ~1 page (CHUNK characters) at a time, a couple of pages ahead of the reader, and only notes
+   short new facts about the names on that page. Each note is saved at the end of its page, so it only shows once
+   you've read that far. Tapping a name turns the notes you've reached into one or two plain sentences (cached). */
+const CHUNK=1000,AHEAD=2600;
+function chapterChunks(c){B.chunks=B.chunks||{};if(B.chunks[c])return B.chunks[c];const out=[];
+ for(const s of chapterSegs(c)){let a=s.start;while(s.end-a>CHUNK*1.6){out.push({start:a,end:a+CHUNK});a+=CHUNK}const last=out[out.length-1];if(last&&last.end-last.start<CHUNK*.6)last.end=s.end;else out.push({start:a,end:s.end})}
+ return B.chunks[c]=out}
+const ppDone=c=>(L.ai?.pp?.[c]||0);
+const chunkOf=(c,o)=>{const ck=chapterChunks(c);const i=ck.findIndex(k=>k.end>o);return i<0?ck.length-1:i};
+const pageRead=(c,o)=>aiDone(c)||ppDone(c)>chunkOf(c,o);
+async function readChunk(c,k){
+ const ch=B.chapters[c],ck=chapterChunks(c)[k],text=ch.text.slice(ck.start,ck.end),base=B.base[c];
+ const here=[...new Set((IDX.byCh[c]||[]).filter(m=>m.o>=ck.start&&m.o<ck.end).map(m=>m.e))].map(id=>IDX.ents.get(id)).filter(Boolean);
+ const sums=sumsUpTo(c,2500,true);
+ const prompt=`Book: "${B.title}". ${sums?`The story so far, briefly:\n${sums}\n`:''}
+Names already known on this page (name | type): ${here.map(e=>`${e.name} | ${e.type}`).join('; ')||'(none)'}
+
+Passage:
+"""
+${text.replace(/\s+/g,' ').trim()}
+"""
+
+For each person, place, group or special term (invented words, magic, creatures, titles, objects) that this passage tells us something about, list what we learn about it here.
+Return JSON only: {"items":[{"name":"exact name as written in the passage","type":"character|place|group|term","new":["short fact"]}]}
+Rules: only what this passage states or clearly shows; skip names we learn nothing new about; at most 8 names and 3 facts each; each fact under 15 words, in plain words, about the person or thing itself (never about paragraphs or "the text").`;
+ let data;
+ for(let tries=0;;tries++){try{data=await aiCall({task:'page',prompt,json:true,max:900});break}catch(e){if(e.kind!=='model'||tries>=1)throw e}}
+ return mergePage(c,k,data);
+}
+function mergePage(c,k,data){
+ const ck=chapterChunks(c)[k],text=B.chapters[c].text.slice(ck.start,ck.end),endAt=B.base[c]+ck.end,bl=new Set(L.blocked||[]),segs=chapterSegs(c);let added=0,updated=0;
+ const atFor=e=>{let last=-1;for(const a of [e.name,...(e.aliases||[])]){if(!a)continue;let i=text.lastIndexOf(a);if(i<0&&/^\p{Ll}/u.test(a))i=text.lastIndexOf(a[0].toUpperCase()+a.slice(1));if(i>last)last=i}if(last<0)return endAt;const o=ck.start+last,s=segs.find(s=>s.end>o);return Math.min(endAt,B.base[c]+(s?s.end:ck.end))};
+ const look=new Map;for(const e of L.entities)for(const a of [e.name,...(e.aliases||[])])if(a)look.set(a.toLowerCase(),e);
+ for(const x of Array.isArray(data?.items)?data.items.slice(0,10):[]){
+  if(!x||typeof x!=='object')continue;
+  const name=str(x.name,60).replace(/['’]s$/,'');if(name.length<2||bl.has(name))continue;
+  let e=look.get(name.toLowerCase());
+  if(e&&e.hidden)continue;
+  if(!e){if(!text.includes(name))continue; // a new name must really be on this page
+   const type=TYPES.includes(x.type)?x.type:'term';let id=slug(name);while(L.entities.some(y=>y.id===id))id+='-2';e={id,name,type,aliases:[name],snapshots:[],portraits:[],ai:true};L.entities.push(e);look.set(name.toLowerCase(),e);added++}
+  const at=atFor(e);const have=(e.snapshots||[]).filter(s=>snapPos(s)<=endAt&&!(s.pg===c&&s.ck===k)).flatMap(s=>s.facts||[]);
+  const facts=(Array.isArray(x.new)?x.new:[]).map(f=>str(f,160)).filter(f=>f&&!junkText(f)&&!have.some(h=>sameFact(h,f))).slice(0,3);
+  e.snapshots=(e.snapshots||[]).filter(s=>!(s.pg===c&&s.ck===k));
+  if(!facts.length)continue;
+  e.snapshots.push({pg:c,ck:k,at,ai:true,facts});e.snapshots.sort((a,b)=>snapPos(a)-snapPos(b));updated++}
+ L.ai=L.ai||{done:{},sums:[]};L.ai.pp=L.ai.pp||{};L.ai.pp[c]=Math.max(ppDone(c),k+1);L.edited=true;
+ return{added,updated};
+}
+/* a short chapter summary, from the notes of that chapter (for Story so far, recaps and context) */
+async function chapterSummary(c){
+ const lines=[];for(const e of L.entities)for(const s of e.snapshots||[])if(s.pg===c)for(const f of s.facts||[])lines.push([s.at,`${e.name}: ${f}`]);
+ lines.sort((a,b)=>a[0]-b[0]);if(!lines.length)return;
+ const t=await aiCall({task:'summary',prompt:`Notes from chapter "${B.chapters[c].title}" of "${B.title}", in reading order:\n${lines.slice(0,70).map(l=>'- '+l[1]).join('\n')}\n\nWrite what happens in this chapter in 2-3 short, simple sentences. Use only these notes. Write only the sentences.`,max:300});
+ const sum=str(t,600);if(sum){L.chapterSummaries=L.chapterSummaries||{};L.chapterSummaries[c]=sum;L.ai.sums=L.ai.sums||[];if(!L.ai.sums.includes(c))L.ai.sums.push(c)}
+}
+/* read a chapter page by page; in the background only a couple of pages ahead of the reader, when preparing the whole chapter */
+async function readChapter(c){
+ const ck=chapterChunks(c),bid=B.id,g=AQ.gen;let added=0,updated=0,k=ppDone(c),did=0;
+ while(k<ck.length){
+  if(!B||B.id!==bid||AQ.stop||g!==AQ.gen)return{added,updated,partial:true};
+  {const t0=Date.now();while(AQ.hold>0&&Date.now()-t0<120000)await sleep(200)}
+  if(!AQ.full&&B.base[c]+ck[k].start>Fnum()+AHEAD)return{added,updated,partial:true};
+  AQ.now=B.chapters[c].title;AQ.page=`${k+1}/${ck.length}`;aiBusy();
+  const r=await readChunk(c,k);if(!B||B.id!==bid||g!==AQ.gen)return{skipped:true};
+  added+=r.added;updated+=r.updated;k=ppDone(c);did++;await saveLore();if(r.added)buildIndex();
+  if(!$('#library').hidden)renderLib()}
+ if(!aiDone(c)){try{await chapterSummary(c)}catch(e){if(e.kind!=='model')throw e}L.ai.done[c]=Date.now();L.ai.by=aiLabel();await saveLore()}
+ return{added,updated,pages:did};
+}
+/* tap: one or two plain sentences from the notes you've reached; cached per reading point */
+function descKey(id){const e=IDX.ents.get(id),Pk=knowP();let key=-1;for(const s of e.snapshots||[])if(s.ai&&s.facts?.length&&s.at!=null&&s.at<=Pk&&s.at>key)key=s.at;return key}
+async function describe(id){
+ const e=L.entities.find(x=>x.id===id),key=descKey(id);if(key<0)return null;
+ const k=known(id),notes=k.factsC.length>30?[...k.factsC.slice(0,6),...k.factsC.slice(-24)]:k.factsC;
+ const prompt=`Notes about "${nm(id)}" (${TYPE_LABEL[e.type].toLowerCase()}) from the book "${B.title}", in the order the reader learned them:\n${notes.map(f=>'- '+f.t).join('\n')}\n\nWrite a quick reminder for the reader: one or two short sentences in plain, simple words, saying who or what this is and what matters most right now. Use only these notes. Write only the sentences.`;
+ const g=AQ.gen;AQ.hold++;let t;try{t=await aiCall({task:'describe',prompt,max:160})}finally{AQ.hold--}
+ if(g!==AQ.gen)return null;
+ t=str(t,400).replace(/^["“]|["”]$/g,'');if(!t||junkText(t))return null;
+ e.descs=e.descs||{};e.descs[key]=t;const ks=Object.keys(e.descs).map(Number).sort((a,b)=>a-b);while(ks.length>40)delete e.descs[ks.shift()];
+ L.edited=true;await saveLore();return t;
+}
+const DESCQ=new Map;
+function autoDescribe(id){if(!DESCQ.has(id))DESCQ.set(id,describe(id).finally(()=>DESCQ.delete(id)));return DESCQ.get(id)}
+
 /* queue: chapters are read one at a time in the background while you keep reading */
-const AQ={q:[],running:false,stop:false,now:'',gen:0,fails:0,paused:'',hold:0,manual:false};
+const AQ={q:[],running:false,stop:false,now:'',gen:0,fails:0,paused:'',hold:0,manual:false,full:false,page:''};
 function aiQueue(cs,front){const add=cs.filter(c=>!AQ.q.includes(c)&&!aiDone(c));AQ.q=front?[...add,...AQ.q]:[...AQ.q,...add];aiRun()}
 async function aiRun(){if(AQ.running||!B)return;AQ.running=true;const bid=B.id;let n=0,add=0,upd=0,err=null;
  while(AQ.q.length&&B&&B.id===bid&&!AQ.stop){{const t0=Date.now();while(AQ.hold>0&&Date.now()-t0<120000)await sleep(300)}if(!AQ.q.length||!B||B.id!==bid||AQ.stop)break;const c=AQ.q[0];if(aiDone(c)){AQ.q.shift();continue}AQ.now=B.chapters[c].title;aiBusy();
-  try{const r=await analyseChapter(c);AQ.q=AQ.q.filter(x=>x!==c);if(!$('#library').hidden)renderLib();if(L.ai?.fail?.[c])delete L.ai.fail[c];AQ.fails=0;if(B&&B.id===bid&&!r.skipped){n++;add+=r.added;upd+=r.updated;await saveLore();buildIndex()}}
+  try{const r=await readChapter(c);AQ.q=AQ.q.filter(x=>x!==c);if(!$('#library').hidden)renderLib();if(L.ai?.fail?.[c])delete L.ai.fail[c];AQ.fails=0;if(B&&B.id===bid&&!r.skipped){n++;add+=r.added;upd+=r.updated;await saveLore();buildIndex()}}
   catch(e){err=e;L.ai=L.ai||{done:{},sums:[]};L.ai.fail=L.ai.fail||{};const f=L.ai.fail[c]||{n:0};L.ai.fail[c]={n:f.n+1,at:Date.now(),msg:String(e.message).slice(0,160)};saveLore();AQ.fails++;
    if(e.kind==='limit'||e.kind==='setup'||AQ.fails>=3)AQ.paused=e.kind==='limit'?'limit':e.kind==='setup'?'setup':'errors';break}}
- AQ.running=false;AQ.stop=false;AQ.now='';
+ AQ.running=false;AQ.stop=false;AQ.now='';AQ.page='';AQ.full=false;
  const manual=AQ.manual;AQ.manual=false;
  if(B&&B.id===bid){if(n){saveState();updateXP();if(add){if(reading()&&$('#pop').hidden&&!(getSelection()?.toString().trim()))rerenderKeep();else B.redraw=true}checkLevels(!reading())}
   if(err){AQ.q=[];toast(AQ.paused?'Wikibuilder paused':'A chapter could not be read',esc(err.message)+(AQ.paused?' · Auto-reading is off until you reload or press Catch up.':' · It will be tried once more later.'))}else if(n&&manual)toast(`Wiki updated · ${n} chapter${n>1?'s':''}`,`${upd} page${upd===1?'':'s'} updated${add?` · ${add} new page${add>1?'s':''}`:''}`)}
  aiBusy();if($('#pTitle').textContent==='AI'&&!$('#panel').hidden)openAI(true);if(!$('#library').hidden)renderLib();
 }
-function aiBusy(){const b=$('#askBtn');if(b){b.classList.toggle('busy',AQ.running);b.title=AQ.running?`Wikibuilder is reading “${AQ.now}”…`:'Ask the book'}const p=$('#aiProg');if(p)p.textContent=AQ.running?`Wikibuilder is reading “${AQ.now}”… ${AQ.q.length} left`:''}
-/* read ahead: the chapter you're in, and the next one once you're halfway (called on every step forward) */
+function aiBusy(){const b=$('#askBtn');if(b){b.classList.toggle('busy',AQ.running);b.title=AQ.running?`Wikibuilder is reading “${AQ.now}”, page ${AQ.page}`:'Ask the book'}const p=$('#aiProg');if(p)p.textContent=AQ.running?`Wikibuilder is reading “${AQ.now}”, page ${AQ.page}`:''}
+/* read ahead: keep the Wikibuilder a couple of pages ahead of the reader (called on every step forward) */
 function aiAfterAdvance(){if(!AIS.auto||!aiReady()||!B||AQ.paused)return;
  const F=ST.F,fl=L.ai?.fail||{},ok=c=>c>=B.start&&c<B.end&&readable(c)&&!aiDone(c)&&!AQ.q.includes(c)&&c>=(ST.aiFrom||0)&&!(fl[c]&&(fl[c].n>=2||Date.now()-fl[c].at<10*60e3));
- const now=[];if(ok(F.c))now.push(F.c);
- let nx=F.c+1;while(nx<B.end&&!readable(nx))nx++;const half=!readable(F.c)||F.o>=B.chapters[F.c].len*.5;
- const ahead=nx<B.end&&half&&ok(nx)?[nx]:[];
- const back=pendingAI().filter(c=>c!==F.c&&ok(c));
+ const target=Fnum()+AHEAD,now=[];
+ for(let c=F.c;c<B.end&&B.base[c]<=target;c++)if(ok(c))now.push(c);
  if(now.length)aiQueue(now,true);
- if(ahead.length)aiQueue(ahead);
+ const back=pendingAI().filter(c=>c<F.c&&ok(c));
  if(back.length&&back.length<=3)aiQueue(back);else if(back.length&&!B.aiNag){B.aiNag=1;toast(`${back.length} chapters not in your wiki yet`,'Catch up from the AI menu')}}
 /* ---- prepare a whole book from the library: in order, from the first chapter ---- */
 async function prepareBook(id){if(!aiReady())return openAI();
@@ -1173,11 +1265,11 @@ async function prepareBook(id){if(!aiReady())return openAI();
  if(!todo.length){toast('Wiki ready','Every chapter is already prepared');renderLib();return}
  const n=todo.length,free=AIS.provider==='ollama';
  modal(`<h3 style="font:600 22px Literata,serif">${SPARK} Prepare the wiki for “${esc(B.title)}”</h3>
- <p style="margin:0">The Wikibuilder reads the book from the first chapter, in order: ${n} chapter${n>1?'s':''}. Each one builds on what it learned in the chapters before.</p>
+ <p style="margin:0">The Wikibuilder reads the book from the first chapter, page by page: ${n} chapter${n>1?'s':''}. On every page it notes what we learn about the names there, building on what came before.</p>
  <div class="shield" style="margin:0">${SHIELD}<span>Everything is saved with the paragraph where it's revealed, so you only ever see what you've read. Pages still grow as you go.</span></div>
- <p class="muted" style="margin:0;font-size:14px">${free?`Free with Ollama. It runs in the background and may take a while, roughly a minute per chapter on a home graphics card. You can keep reading meanwhile.`:`Uses ${n} AI call${n>1?'s':''} from ${AIS.provider==='bridge'?'your Claude plan':'your API key'}.${AIS.provider==='bridge'?' The bridge stops at its own session limit (60 by default); press Prepare again later to continue.':''}`} You can stop any time and continue later.</p>
+ <p class="muted" style="margin:0;font-size:14px">${free?`Free with Ollama. It runs in the background, one small call per page (a few seconds each on a home graphics card). You can keep reading meanwhile.`:`Uses roughly ${Math.round(B.chapters.filter((c,i)=>todo.includes(i)).reduce((t,c)=>t+c.len,0)/CHUNK)} AI calls (one per page) from ${AIS.provider==='bridge'?'your Claude plan':'your API key'}.${AIS.provider==='bridge'?' The bridge stops at its own session limit (60 by default); press Prepare again later to continue.':''}`} You can stop any time and continue later.</p>
  <div class="row"><button class="up" id="prepGo">${SPARK}Start preparing</button><button data-x>Cancel</button></div>`);
- $('#prepGo').onclick=()=>{$('#modal').hidden=true;AQ.paused='';AQ.fails=0;AQ.stop=false;AQ.manual=true;if(L.ai)L.ai.fail={};aiQueue(todo);renderLib()}}
+ $('#prepGo').onclick=()=>{$('#modal').hidden=true;AQ.paused='';AQ.fails=0;AQ.stop=false;AQ.manual=true;AQ.full=true;if(L.ai)L.ai.fail={};aiQueue(todo);renderLib()}}
 
 /* ---- 2. ask the book ---- */
 function askContext(q,sel){
@@ -1254,7 +1346,7 @@ Use only these passages. Write it as in-world notes for a reader: do not call an
 }
 
 /* a page is stale when there is no page yet, or 3+ mentions have been read since it was written */
-function pageStale(id){if(aiDone(knowF().c))return !known(id).summary&&(IDX.pos.get(id)||[]).some(g=>g<=knowP());const P=knowP(),pos=(IDX.pos.get(id)||[]).filter(g=>g<=P);if(!pos.length)return false;const ai=(IDX.ents.get(id).snapshots||[]).filter(s=>s.ai&&s.upTo!=null&&s.upTo<=P).pop();if(ai&&pos.filter(g=>g>ai.upTo).length<3)return false;const k=known(id);if(!k.summary)return true;const s=k.last;
+function pageStale(id){if(descKey(id)>=0)return false;const P=knowP(),pos=(IDX.pos.get(id)||[]).filter(g=>g<=P);if(!pos.length)return false;const ai=(IDX.ents.get(id).snapshots||[]).filter(s=>s.ai&&s.upTo!=null&&s.upTo<=P).pop();if(ai&&pos.filter(g=>g>ai.upTo).length<3)return false;if(aiDone(knowF().c))return !known(id).summary;const k=known(id);if(!k.summary)return true;const s=k.last;
  if(!s||(s.upTo==null&&s.afterChapter==null))return false;const from=s.upTo??(s.afterChapter+1<B.chapters.length?B.base[s.afterChapter+1]:B.total);return pos.filter(g=>g>from).length>=3}
 const PROFQ=new Map;
 function autoProfile(id,cap){if(!PROFQ.has(id)){AQ.hold++;PROFQ.set(id,aiProfile(id,cap).finally(()=>{PROFQ.delete(id);AQ.hold--}))}return PROFQ.get(id)}
@@ -1275,8 +1367,8 @@ function openAI(keep){panelStack=[()=>openAI(true)];const y=keep?$('#pBody').scr
  const inp=(k,ph,type='text')=>`<input data-ai="${k}" type="${type}" value="${esc(AIS[k]||'')}" placeholder="${esc(ph)}" style="width:100%" autocomplete="off" spellcheck="false">`;
  let bk='';if(B&&!B.bg){const d=doneList(),n=d.filter(aiDone).length,pend=d.length-n;
   const prep=Object.keys(L.ai?.done||{}).length;
-  bk=`<h3>This book's wiki</h3><p style="margin:0">The Wikibuilder has prepared <b>${prep}</b> of <b>${B.end-B.start}</b> chapters. It reads the chapter you're in, and the next one once you're halfway, so pages are ready before you get there.</p>${pend?`<p class="muted" style="margin:6px 0 0;font-size:14px">${pend} finished chapter${pend>1?'s are':' is'} missing from the wiki.</p>`:''}
-  <div class="row" style="margin-top:10px">${pend?`<button class="up" id="aiCatch" ${AQ.running||!aiReady()?'disabled':''}>${SPARK}Catch up · ${pend} chapter${pend>1?'s':''} (${pend} call${pend>1?'s':''})</button>`:''}${AQ.running?'<button id="aiStop">Stop</button>':''}${L.ai?'<button class="ghost" id="aiClear">Remove AI data</button>':''}</div><div class="muted" id="aiProg" style="font-size:14px;margin-top:6px"></div>${Object.keys(L.ai?.fail||{}).length?`<p class="err" style="font-size:13px;margin:6px 0 0">${Object.keys(L.ai.fail).length} chapter(s) could not be read: ${esc(Object.values(L.ai.fail)[0].msg)}. Catch up tries again.</p>`:''}${AQ.paused?'<p class="muted" style="font-size:13px;margin:6px 0 0">Auto-reading is paused after repeated errors. Catch up resumes it.</p>':''}`}
+  bk=`<h3>This book's wiki</h3><p style="margin:0">The Wikibuilder has prepared <b>${prep}</b> of <b>${B.end-B.start}</b> chapters. It reads page by page, a couple of pages ahead of you, and notes what each page reveals about the names on it.</p>${pend?`<p class="muted" style="margin:6px 0 0;font-size:14px">${pend} finished chapter${pend>1?'s are':' is'} missing from the wiki.</p>`:''}
+  <div class="row" style="margin-top:10px">${pend?`<button class="up" id="aiCatch" ${AQ.running||!aiReady()?'disabled':''}>${SPARK}Catch up · ${pend} chapter${pend>1?'s':''}</button>`:''}${AQ.running?'<button id="aiStop">Stop</button>':''}${L.ai?'<button class="ghost" id="aiClear">Remove AI data</button>':''}</div><div class="muted" id="aiProg" style="font-size:14px;margin-top:6px"></div>${Object.keys(L.ai?.fail||{}).length?`<p class="err" style="font-size:13px;margin:6px 0 0">${Object.keys(L.ai.fail).length} chapter(s) could not be read: ${esc(Object.values(L.ai.fail)[0].msg)}. Catch up tries again.</p>`:''}${AQ.paused?'<p class="muted" style="font-size:13px;margin:6px 0 0">Auto-reading is paused after repeated errors. Catch up resumes it.</p>':''}`}
  panel('AI',`<div class="set">
  <div class="aihero">${SPARK}<div><b>${aiReady()?'AI connected':'Connect an AI engine'}</b><div class="muted">${aiReady()?esc(aiLabel()):'Lorebook works without AI. With it, the Wikibuilder reads every chapter you finish and keeps your book\'s wiki up to date: pages, profiles, summaries, new names, and answers to your questions.'}</div></div></div>
  <div class="shield">${SHIELD}<span>The AI only gets chapters you have finished (or the text up to where you are when you ask). Never anything ahead.</span></div>
@@ -1290,8 +1382,8 @@ function openAI(keep){panelStack=[()=>openAI(true)];const y=keep?$('#pBody').scr
  <h3>Limits</h3>
  ${p==='ollama'&&!AIS.capOllama?`<p style="margin:0">No daily limit: Ollama is free and runs on your own computer. <b>${u.calls}</b> calls today.</p>${togAI('capOllama','Set a daily limit anyway','For example if your computer gets hot or slow')}`:`${F('AI calls per day',`<div class="row"><input type="range" data-ai="cap" min="5" max="300" step="5" value="${AIS.cap}" style="flex:1"><span style="width:56px;text-align:right">${AIS.cap}</span></div>`,'Counted in this browser. One finished chapter is one call; each question is one call.')}
  <p style="margin:4px 0 0">Today: <b>${u.calls}</b> of ${AIS.cap} calls${AIS.provider==='bridge'&&AIS.bridgeInfo?` · bridge: ${AIS.bridgeInfo.calls_today??'?'}/${AIS.bridgeInfo.daily||'∞'} today`:''}</p>${p==='ollama'?togAI('capOllama','Set a daily limit anyway',''):''}`}
- ${togAI('auto','Wikibuilder: prepare chapters as I read','Background, one call per chapter, one chapter ahead of you. Off: only when you press Catch up.')}
- ${togAI('onTap','Write wiki pages when I tap a name','If a name has no page yet, or a lot has happened since it was written, the Wikibuilder writes it up to where you are: one call, then saved.')}
+ ${togAI('auto','Wikibuilder: read along as I read','Background, one small call per page, a couple of pages ahead of you. Off: only when you press Catch up or Prepare.')}
+ ${togAI('onTap','Write a short summary when I tap a name','Turns the notes you have reached into one or two plain sentences: one small call, then saved until something new comes up.')}
  ${F('Text sent per chapter',`<select data-ai="maxChars">${[[24000,'Up to 24,000 characters · lightest'],[48000,'Up to 48,000 characters'],[90000,'Up to 90,000 characters · whole long chapters']].map(([v,l])=>`<option value="${v}" ${+AIS.maxChars===v?'selected':''}>${l}</option>`).join('')}</select>`,'Longer chapters are trimmed in the middle')}
  ${bk}
  ${u.log?.length?`<h3>Recent calls</h3><div class="log">${u.log.slice(0,8).map(l=>`<div><span>${new Date(l.t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span><span>${esc(l.task)}</span><span>${Math.round((l.inC+l.outC)/4/100)/10}k tokens est.</span><span>${(l.ms/1000).toFixed(1)} s</span><span>${l.ok?'✓':'✕'}</span></div>`).join('')}</div>`:''}
@@ -1301,7 +1393,7 @@ function openAI(keep){panelStack=[()=>openAI(true)];const y=keep?$('#pBody').scr
  body.onclick=e=>{const b=e.target.closest('[data-v]');if(b&&b.parentElement.dataset.aikey){AIS[b.parentElement.dataset.aikey]=b.dataset.v;saveAI();openAI(true);renderLibAI()}
   const t=e.target.closest('[data-at]');if(t){AIS[t.dataset.at]=!AIS[t.dataset.at];saveAI();openAI(true)}
   if(e.target.id==='aiTest')aiTest();
-  if(e.target.closest('#aiCatch')){AQ.paused='';AQ.fails=0;AQ.manual=true;if(L.ai)L.ai.fail={};aiQueue(pendingAI());aiAfterAdvance();openAI(true)}
+  if(e.target.closest('#aiCatch')){AQ.paused='';AQ.fails=0;AQ.manual=true;AQ.full=true;if(L.ai)L.ai.fail={};aiQueue(pendingAI());aiAfterAdvance();openAI(true)}
   if(e.target.id==='aiStop'){AQ.stop=true;AQ.q=[];e.target.disabled=true}
   if(e.target.id==='aiClear')confirmBox('Remove everything the AI added to this book: its profiles, summaries and the names it found?',async()=>{L.entities=L.entities.filter(x=>!x.ai);for(const x of L.entities){x.snapshots=(x.snapshots||[]).filter(s=>!s.ai);if(x.aiHidden){x.hidden=false;delete x.aiHidden}}for(const c of L.ai?.sums||[])delete L.chapterSummaries[c];delete L.ai;await saveLore();buildIndex();openAI(true)})};
  body.oninput=e=>{const k=e.target.dataset.ai;if(!k)return;let v=e.target.value;if(e.target.type==='range'){v=+v;e.target.nextElementSibling.textContent=v}if(k==='maxChars')v=+v;AIS[k]=v;if(k==='bridgeCode'||k==='bridgeUrl')AIS.bridgeInfo=null;saveAI();renderLibAI()};
@@ -1636,7 +1728,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.6.0',APP_DATE='2026-12-15 00:00:34';
+const APP_VERSION='2.7.0',APP_DATE='2026-12-15 00:10:59';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
