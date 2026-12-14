@@ -2,7 +2,7 @@
 
 Fantasy reading, powered by AI. No spoilers.
 
-An EPUB reader whose AI reads along with you, and only as far as you have. It keeps profiles of every character, place and lore term that grow chapter by chapter, answers questions about the book, writes recaps, and turns everything into collectible cards. It also works without AI, using built-in rules.
+An EPUB reader with an AI Wikibuilder that reads along with you, and only as far as you have. It builds a spoiler-free wiki of the book, with a page for every character, place and lore term that grows chapter by chapter, answers questions about the book, writes recaps, and turns everything into collectible cards. It also works without AI, using built-in rules.
 
 ## AI: quick start with your Claude subscription
 
