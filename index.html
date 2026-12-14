@@ -40,9 +40,8 @@ h1,h2,h3{line-height:1.1;margin:0}
 .lib-head p{font-size:17px;max-width:52ch;color:var(--muted);margin:12px auto 20px}
 .lib-head p.tag{font:600 clamp(24px,4vw,34px)/1.15 Literata,Georgia,serif;color:var(--ink);max-width:28ch;margin:10px auto 0;text-wrap:balance}
 .lib-head h1 .tld{color:var(--muted);font-weight:400}
-.legend{color:#f2c14e;text-shadow:0 0 10px rgba(242,193,78,.55),0 0 26px rgba(242,193,78,.28);animation:legend 3.6s ease-in-out infinite}
-body[data-skin=light] .legend,body[data-skin=sepia] .legend{color:#b97a0a;text-shadow:0 0 12px rgba(232,163,23,.35);animation:none}
-@keyframes legend{50%{text-shadow:0 0 14px rgba(242,193,78,.75),0 0 36px rgba(242,193,78,.38)}}
+.legend{white-space:nowrap;background:linear-gradient(100deg,#5b9bff 0%,#9b7bff 50%,#ff5a72 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 16px rgba(91,155,255,.28)) drop-shadow(0 0 22px rgba(255,90,114,.2));padding-bottom:.06em}
+body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:linear-gradient(100deg,#1c6fd6 0%,#6a4fd8 50%,#d6334a 100%);filter:drop-shadow(0 0 10px rgba(28,111,214,.16))}
 .chips{list-style:none;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:0;margin:0 auto 22px;max-width:640px}
 .chips li{font-size:14px;font-weight:500;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
 .chips li.more{border-style:dashed;color:var(--muted);background:none}
@@ -140,7 +139,7 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{color:#b97a0a;text-s
     <div class="fan" id="fan" aria-hidden="true"></div>
     <div>
       <h1>Lorebook<span class="tld">.io</span></h1>
-      <p class="tag">Fantasy reading, <span class="legend">powered by AI</span>. No spoilers.</p>
+      <p class="tag">Fantasy reading, <span class="legend">powered by AI</span>.<br>No spoilers.</p>
       <p>An AI reading companion that reads along with you, and only as far as you have. Tap any name for a profile that grows chapter by chapter, ask the book anything, and catch up with recaps. It never looks ahead.</p>
       <ul class="chips" aria-label="Features"><li>Ask the book</li><li>Living character profiles</li><li>AI chapter recaps</li><li>Smart name recognition</li><li>Spoiler shield</li><li>Cards, XP &amp; levels</li><li class="more">…and much more</li></ul>
       <div class="row">
@@ -1353,7 +1352,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.0.1',APP_DATE='2026-12-14 20:51:04';
+const APP_VERSION='2.0.2',APP_DATE='2026-12-14 20:54:49';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
