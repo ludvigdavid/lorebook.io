@@ -1019,12 +1019,12 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='1.7.0',APP_DATE='2026-12-13';
+const APP_VERSION='1.7.1',APP_DATE='2026-12-14 19:08:03';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const v=await r.json();
-  if(newer(String(v.version),APP_VERSION)){m.className='new';m.innerHTML=`Version ${esc(v.version)} is available. <button id="verReload">Reload</button>`;$('#verReload').onclick=()=>location.reload()}
+  if(newer(String(v.version),APP_VERSION)){m.className='new';m.innerHTML=`Version ${esc(v.version)} ${v.date?`(${esc(v.date)})`:''} is available. <button id="verReload">Reload</button>`;$('#verReload').onclick=()=>location.reload()}
   else{m.className='';m.textContent=manual?'You have the latest version.':''}}
  catch(e){m.className='';m.textContent=manual?'Could not check here — the check works on the hosted site.':''}}
 $('#verBtn').onclick=()=>checkVersion(true);checkVersion(false);
