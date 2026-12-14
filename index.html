@@ -55,7 +55,9 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
 .book h3{font:600 18px/1.2 Literata,serif}
 .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:8px 0}
 .bar i{display:block;height:100%;background:var(--acc)}
-.book{position:relative}.book h3{padding-right:70px}.book .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.book .acts button{white-space:nowrap}
+.book{position:relative}.prepbtn{margin-top:8px;min-height:36px!important;padding:5px 12px!important;font-size:13px!important}
+.prep{margin-top:8px;font-size:13px}.prep .pl{display:flex;gap:6px;align-items:center}.prep .pl span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prep svg{color:#d6334a;width:14px;height:14px;flex:none}.prep.on svg{animation:spin 1.6s linear infinite}
+.prep .pl button{min-height:28px;padding:2px 8px;font-size:12px}.prep .bar{margin:6px 0 0}.prep.ready{display:flex;gap:6px;align-items:center;color:#2f9e44;font-weight:600}.prep.ready svg{color:#2f9e44}.book h3{padding-right:70px}.book .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.book .acts button{white-space:nowrap}
 .book .tools{position:absolute;top:8px;right:8px;display:flex;gap:2px}.book .tools .bin{width:32px;height:32px;min-height:32px;padding:0;display:grid;place-items:center;border:0;background:none;color:var(--muted);border-radius:8px}.book .tools .bin:hover{color:var(--acc);background:var(--line)}
 .book .acts .bin{width:38px;padding:0;display:grid;place-items:center;flex:none;color:var(--muted)}.book .acts .bin:hover{color:var(--acc)}
 .book .acts button{padding:6px 10px;min-height:38px;font-size:14px}
@@ -584,9 +586,10 @@ async function addEpub(file){
 }
 async function openSample(){const id='sample-saltmere';if(!(await DB.get('books',id)))await DB.put('books',id,{id,title:SAMPLE_LORE.book.title,author:SAMPLE_LORE.book.author,kind:'sample',cover:'',added:Date.now()});if(!(await DB.get('lore',id)))await DB.put('lore',id,JSON.parse(JSON.stringify(SAMPLE_LORE)));openBook(id)}
 
-async function openBook(id){
+async function openBook(id,bg){
  try{
- AQ.q=[];AQ.stop=false;busy('Opening book…');const rec=await DB.get('books',id);if(!rec)throw new Error('Book not found');
+ if(!bg&&B&&B.id===id&&B.bg){B.bg=false;$('#library').hidden=true;$('#reader').hidden=false;render(ST.cur.c,ST.cur.o);updateXP();setTimeout(aiAfterAdvance,400);return}
+ if(!(B&&B.id===id)){AQ.q=[];AQ.stop=false}busy(bg?'Loading book…':'Opening book…');const rec=await DB.get('books',id);if(!rec)throw new Error('Book not found');
  const ep=rec.kind==='sample'?sampleBook():await parseEpub(rec.data);
  B={id,title:rec.title||ep.title,author:rec.author,zip:ep.zip,chapters:[],res:new Map};
  for(let i=0;i<ep.chapters.length;i++){if(i%8===0){busy(`Preparing chapters ${i+1}/${ep.chapters.length}…`);await sleep(0)}const c=ep.chapters[i],p=prepare(c.raw,c.path);B.chapters.push({path:c.path,title:c.title||p.head||'Section '+(i+1),head:p.head,clean:p.clean,text:p.text,len:p.text.length})}
@@ -604,6 +607,8 @@ async function openBook(id){
   if(n)await saveLore()}
  PORT=new Map;const ks=(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|'));for(const k of ks)PORT.set(k,await DB.get('portraits',k));
  buildIndex();if(relevel||ST.relevelSoon){delete ST.relevelSoon;ST.lvl={};checkLevels(true,true);toast('Names updated','Improved detection: fewer false names')}
+ L.ai=L.ai||{done:{},sums:[]};L.ai.total=B.chapters.filter((c,i)=>readable(i)).length;
+ if(bg){B.bg=true;CUR=null;busy(false);return true}
  $('#library').hidden=true;$('#reader').hidden=false;busy(false);
  render(ST.cur.c,ST.cur.o);updateXP();setTimeout(aiAfterAdvance,400);
  }catch(e){busy(false);console.error(e);toast('Could not open the book',esc(e.message||e))}
@@ -1123,14 +1128,14 @@ const AQ={q:[],running:false,stop:false,now:'',gen:0,fails:0,paused:'',hold:0,ma
 function aiQueue(cs,front){const add=cs.filter(c=>!AQ.q.includes(c)&&!aiDone(c));AQ.q=front?[...add,...AQ.q]:[...AQ.q,...add];aiRun()}
 async function aiRun(){if(AQ.running||!B)return;AQ.running=true;const bid=B.id;let n=0,add=0,upd=0,err=null;
  while(AQ.q.length&&B&&B.id===bid&&!AQ.stop){{const t0=Date.now();while(AQ.hold>0&&Date.now()-t0<120000)await sleep(300)}if(!AQ.q.length||!B||B.id!==bid||AQ.stop)break;const c=AQ.q[0];if(aiDone(c)){AQ.q.shift();continue}AQ.now=B.chapters[c].title;aiBusy();
-  try{const r=await analyseChapter(c);AQ.q=AQ.q.filter(x=>x!==c);if(L.ai?.fail?.[c])delete L.ai.fail[c];AQ.fails=0;if(B&&B.id===bid&&!r.skipped){n++;add+=r.added;upd+=r.updated;await saveLore();buildIndex()}}
+  try{const r=await analyseChapter(c);AQ.q=AQ.q.filter(x=>x!==c);if(!$('#library').hidden)renderLib();if(L.ai?.fail?.[c])delete L.ai.fail[c];AQ.fails=0;if(B&&B.id===bid&&!r.skipped){n++;add+=r.added;upd+=r.updated;await saveLore();buildIndex()}}
   catch(e){err=e;L.ai=L.ai||{done:{},sums:[]};L.ai.fail=L.ai.fail||{};const f=L.ai.fail[c]||{n:0};L.ai.fail[c]={n:f.n+1,at:Date.now(),msg:String(e.message).slice(0,160)};saveLore();AQ.fails++;
    if(e.kind==='limit'||e.kind==='setup'||AQ.fails>=3)AQ.paused=e.kind==='limit'?'limit':e.kind==='setup'?'setup':'errors';break}}
  AQ.running=false;AQ.stop=false;AQ.now='';
  const manual=AQ.manual;AQ.manual=false;
- if(B&&B.id===bid){if(n){saveState();updateXP();if(add){if(reading()&&$('#pop').hidden&&!(getSelection()?.toString().trim()))rerenderKeep();else B.redraw=true}checkLevels()}
+ if(B&&B.id===bid){if(n){saveState();updateXP();if(add){if(reading()&&$('#pop').hidden&&!(getSelection()?.toString().trim()))rerenderKeep();else B.redraw=true}checkLevels(!reading())}
   if(err){AQ.q=[];toast(AQ.paused?'Wikibuilder paused':'A chapter could not be read',esc(err.message)+(AQ.paused?' · Auto-reading is off until you reload or press Catch up.':' · It will be tried once more later.'))}else if(n&&manual)toast(`Wiki updated · ${n} chapter${n>1?'s':''}`,`${upd} page${upd===1?'':'s'} updated${add?` · ${add} new page${add>1?'s':''}`:''}`)}
- aiBusy();if($('#pTitle').textContent==='AI'&&!$('#panel').hidden)openAI(true);
+ aiBusy();if($('#pTitle').textContent==='AI'&&!$('#panel').hidden)openAI(true);if(!$('#library').hidden)renderLib();
 }
 function aiBusy(){const b=$('#askBtn');if(b){b.classList.toggle('busy',AQ.running);b.title=AQ.running?`Wikibuilder is reading “${AQ.now}”…`:'Ask the book'}const p=$('#aiProg');if(p)p.textContent=AQ.running?`Wikibuilder is reading “${AQ.now}”… ${AQ.q.length} left`:''}
 /* read ahead: the chapter you're in, and the next one once you're halfway (called on every step forward) */
@@ -1143,6 +1148,40 @@ function aiAfterAdvance(){if(!AIS.auto||!aiReady()||!B||AQ.paused)return;
  if(now.length)aiQueue(now,true);
  if(ahead.length)aiQueue(ahead);
  if(back.length&&back.length<=3)aiQueue(back);else if(back.length&&!B.aiNag){B.aiNag=1;toast(`${back.length} chapters not in your wiki yet`,'Catch up from the AI menu')}}
+/* ---- prepare a whole book from the library: in order, from the first chapter ---- */
+async function prepareBook(id){if(!aiReady())return openAI();
+ if(!(B&&B.id===id)){const ok=await openBook(id,true);if(!ok)return}
+ const todo=[];for(let c=B.start;c<B.end;c++)if(readable(c)&&!aiDone(c))todo.push(c);
+ if(!todo.length){toast('Wiki ready','Every chapter is already prepared');renderLib();return}
+ const n=todo.length,free=AIS.provider==='ollama';
+ modal(`<h3 style="font:600 22px Literata,serif">${SPARK} Prepare the wiki for “${esc(B.title)}”</h3>
+ <p style="margin:0">The Wikibuilder reads the book from the first chapter, in order: ${n} chapter${n>1?'s':''}. Each one builds on what it learned in the chapters before.</p>
+ <div class="shield" style="margin:0">${SHIELD}<span>Everything is saved with the paragraph where it's revealed, so you only ever see what you've read. Pages still grow as you go.</span></div>
+ <p class="muted" style="margin:0;font-size:14px">${free?`Free with Ollama. It runs in the background and may take a while, roughly a minute per chapter on a home graphics card. You can keep reading meanwhile.`:`Uses ${n} AI call${n>1?'s':''} from ${AIS.provider==='bridge'?'your Claude plan':'your API key'}.${AIS.provider==='bridge'?' The bridge stops at its own session limit (60 by default); press Prepare again later to continue.':''}`} You can stop any time and continue later.</p>
+ <div class="row"><button class="up" id="prepGo">${SPARK}Start preparing</button><button data-x>Cancel</button></div>`);
+ $('#prepGo').onclick=()=>{$('#modal').hidden=true;AQ.paused='';AQ.fails=0;AQ.stop=false;AQ.manual=true;if(L.ai)L.ai.fail={};aiQueue(todo);renderLib()}}
+
+/* ---- 2. ask the book ---- */
+function askContext(q,sel){
+ const F=ST.F,ch=B.chapters[F.c];const cur=readable(F.c)?ch.text.slice(Math.max(0,F.o-7000),F.o):'';
+ const ql=(q+' '+(sel||'')).toLowerCase();const ids=new Set;
+ for(const e of IDX.ents.values())if(unlocked(e.id)&&[e.name,...(e.aliases||[])].some(a=>a&&a.length>2&&ql.includes(a.toLowerCase())))ids.add(e.id);
+ const recent=new Map;for(const m of IDX.byCh[F.c]||[])if(m.o<=F.o)recent.set(m.e,(recent.get(m.e)||0)+1);
+ [...recent].sort((a,b)=>b[1]-a[1]).slice(0,8).forEach(([id])=>ids.add(id));
+ const prof=[...ids].slice(0,16).map(id=>{const k=known(id);return`- ${nm(id)} (${TYPE_LABEL[k.e.type].toLowerCase()})${k.summary?': '+k.summary:''}${k.facts.length?' Facts: '+k.facts.slice(0,4).join('; '):''}`});
+ return`Book: "${B.title}"${B.author?' by '+B.author:''}. The reader is in chapter ${F.c-B.start+1}, "${ch.title}" (${Math.round(F.o/Math.max(1,ch.len)*100)}% through it).
+
+Summaries of the chapters they have finished:
+${sumsUpTo(F.c+(chDone(F.c)?1:0))||'(none yet)'}
+
+What the reader knows about relevant names:
+${prof.join('\n')||'(nothing yet)'}
+
+The last text they read:
+"""
+${cur||'(start of the chapter)'}
+"""`+(sel?`\n\nThe passage they selected:\n"""\n${sel.slice(0,1500)}\n"""`:'');
+}
 async function askAI(q,sel){
  const hist=(ST.chat||[]).slice(-3).map(m=>`Reader: ${m.q}\nYou: ${m.a}`).join('\n\n');
  const prompt=askContext(q,sel)+(hist?`\n\nEarlier in this conversation:\n${hist}`:'')+`\n\nAnswer the reader's question in 2-5 sentences, speaking to them as "you" and using only the material above. If the material doesn't answer it, say so in your own words, for example "Nobody called Anders has appeared in what you've read so far." or "The book hasn't explained that yet." Never mention or hint at anything that happens later in the book, and never repeat these instructions.\n\nQUESTION: ${q}`;
@@ -1216,7 +1255,7 @@ async function aiTest(){const o=$('#aiTestOut');o.className='muted';o.textConten
  catch(e){o.className='err';o.textContent=e.message}}
 function openAI(keep){panelStack=[()=>openAI(true)];const y=keep?$('#pBody').scrollTop:0;const u=aiUsage(),p=AIS.provider;
  const inp=(k,ph,type='text')=>`<input data-ai="${k}" type="${type}" value="${esc(AIS[k]||'')}" placeholder="${esc(ph)}" style="width:100%" autocomplete="off" spellcheck="false">`;
- let bk='';if(B){const d=doneList(),n=d.filter(aiDone).length,pend=d.length-n;
+ let bk='';if(B&&!B.bg){const d=doneList(),n=d.filter(aiDone).length,pend=d.length-n;
   const prep=Object.keys(L.ai?.done||{}).length;
   bk=`<h3>This book's wiki</h3><p style="margin:0">The Wikibuilder has prepared <b>${prep}</b> of <b>${B.end-B.start}</b> chapters. It reads the chapter you're in, and the next one once you're halfway, so pages are ready before you get there.</p>${pend?`<p class="muted" style="margin:6px 0 0;font-size:14px">${pend} finished chapter${pend>1?'s are':' is'} missing from the wiki.</p>`:''}
   <div class="row" style="margin-top:10px">${pend?`<button class="up" id="aiCatch" ${AQ.running||!aiReady()?'disabled':''}>${SPARK}Catch up · ${pend} chapter${pend>1?'s':''} (${pend} call${pend>1?'s':''})</button>`:''}${AQ.running?'<button id="aiStop">Stop</button>':''}${L.ai?'<button class="ghost" id="aiClear">Remove AI data</button>':''}</div><div class="muted" id="aiProg" style="font-size:14px;margin-top:6px"></div>${Object.keys(L.ai?.fail||{}).length?`<p class="err" style="font-size:13px;margin:6px 0 0">${Object.keys(L.ai.fail).length} chapter(s) could not be read: ${esc(Object.values(L.ai.fail)[0].msg)}. Catch up tries again.</p>`:''}${AQ.paused?'<p class="muted" style="font-size:13px;margin:6px 0 0">Auto-reading is paused after repeated errors. Catch up resumes it.</p>':''}`}
@@ -1295,7 +1334,7 @@ function openSettings(){setTimeout(applyS,0);
  <h3>Spoilers</h3>
  ${F('Knowledge based on',seg('knowledge',[['furthest','Furthest point read'],['current','Current page']]),'“Current page” hides things when you re-read earlier chapters')}
  ${tog('snippets','Show text snippets of earlier mentions')}
- ${B?`<h3>This book</h3><div class="row"><button id="expL">Export lore file</button><button id="expB">Export backup</button><button id="impL">Import lore or backup</button></div>
+ ${B&&!B.bg?`<h3>This book</h3><div class="row"><button id="expL">Export lore file</button><button id="expB">Export backup</button><button id="impL">Import lore or backup</button></div>
  <p class="muted" style="font-size:13px">The lore file holds the character list and profiles. Edit names here, export, then run it through the lore script to add AI profiles and portraits.</p>
  <div class="row"><button id="reDet">Re-detect names</button><button id="resP">Reset…</button></div>`:''}
  <p class="muted" style="font-size:13px;margin-top:24px">${DB.dead?'Storage is unavailable in this browser view, so books and progress last only until you close the page.':'Books, progress and portraits are stored in this browser only.'}</p>
@@ -1328,7 +1367,7 @@ async function openReset(id){const rec=await DB.get('books',id);if(!rec)return;c
  $('#rsGo').onclick=async()=>{const o={};$('#mBox').querySelectorAll('[data-rs]').forEach(x=>o[x.dataset.rs]=x.checked);if(!Object.values(o).some(Boolean))return;
   $('#modal').hidden=true;$('#mBox').onchange=null;await resetBook(id,o);
   toast('Reset done',[o.progress&&'progress',o.ai&&'AI wiki',o.names&&'names',o.notes&&'notes & highlights',o.portraits&&'portraits'].filter(Boolean).join(', '));
-  if(B&&B.id===id){$('#panel').hidden=true;panelStack=[];closePop();await openBook(id)}else renderLib()}}
+  if(B&&B.id===id&&!B.bg){$('#panel').hidden=true;panelStack=[];closePop();await openBook(id)}else{if(B&&B.id===id)B=null;renderLib()}}}
 async function resetBook(id,o){
  const open=B&&B.id===id;if(open){clearTimeout(saveT);AQ.q=[];AQ.stop=true;AQ.gen++;PROFQ.clear()}
  if(o.names)o.ai=true;
@@ -1408,20 +1447,26 @@ const bmList=()=>(ST.bm||[]).slice().sort((a,b)=>a.c-b.c||a.o-b.o);
 $('#nextCh').onclick=()=>{track();goChapter(CUR.c+1)};
 $('#prevCh').onclick=()=>goChapter(CUR.c-1);
 $('#codexBtn').onclick=()=>{panelStack=[];openCodex()};$('#askBtn').onclick=()=>{track();aiReady()?openAsk():openAI()};$('#tocBtn').onclick=openToc;$('#setBtn').onclick=()=>{panelStack=[];openSettings()};
-$('#backBtn').onclick=()=>{track();saveState();DB.put('state',B.id,ST);for(const u of B.res.values())u&&URL.revokeObjectURL(u);$('#reader').hidden=true;$('#library').hidden=false;closePop();B=null;CUR=null;renderLib()};
+$('#backBtn').onclick=()=>{track();saveState();DB.put('state',B.id,ST);$('#reader').hidden=true;$('#library').hidden=false;closePop();if(AQ.running||AQ.q.length){B.bg=true}else{for(const u of B.res.values())u&&URL.revokeObjectURL(u);B=null}CUR=null;renderLib()};
 
 /* ---------- library ---------- */
+function prepHTML(id,lo){const busyHere=B&&B.id===id&&(AQ.running||AQ.q.length)&&!AQ.stop,done=Object.keys(lo?.ai?.done||{}).length,total=lo?.ai?.total||0;
+ if(busyHere){const tot=B.chapters.filter((c,i)=>readable(i)).length,d=Object.keys(L.ai?.done||{}).length;return`<div class="prep on"><div class="pl">${SPARK}<span>Preparing wiki · ${d}/${tot}${AQ.now?` · “${esc(AQ.now)}”`:''}</span><button class="ghost" data-prep-stop>Stop</button></div><div class="bar"><i style="width:${Math.round(d/Math.max(1,tot)*100)}%"></i></div></div>`}
+ if(total&&done>=total)return`<div class="prep ready">${SPARK}<span>Wiki ready · ${done} chapters</span></div>`;
+ return`<button class="up prepbtn" data-prep-b="${esc(id)}">${SPARK}${done?`Continue preparing · ${done}/${total||'?'}`:'Prepare wiki with AI'}</button>`}
 async function renderLib(){
  const books=(await DB.all('books')).sort((a,b)=>b.added-a.added);
  const rows=await Promise.all(books.map(async b=>{const st=await DB.get('state',b.id),lo=await DB.get('lore',b.id);return{b,st,lo}}));
  $('#libEmpty').hidden=books.length>0;renderLibAI();
  $('#books').innerHTML=rows.map(({b,st,lo})=>{const met=st?Object.keys(st.lvl||{}).length:0,pct=st&&lo?.book?.chapters?Math.round((st.chDone||0)/lo.book.chapters*100):0;
-  return`<div class="book"><div class="tools"><button class="bin" data-reset-b="${esc(b.id)}" aria-label="Reset book" title="Reset…"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button><button class="bin" data-del-b="${esc(b.id)}" aria-label="Remove book" title="Remove book"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div><div class="cov" style="${b.cover?`background-image:url('${b.cover}')`:''}">${b.cover?'':esc(b.title)}</div><div><h3>${esc(b.title)}</h3><div class="muted" style="font-size:14px">${esc(b.author||'')}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="muted" style="font-size:13px">${pct}% of sections · ${met} cards unlocked${lo?.ai?.done?` · <span class="aitag">AI</span> read ${Object.keys(lo.ai.done).length} chapter${Object.keys(lo.ai.done).length===1?'':'s'}`:lo?.source==='auto'?' · auto-detected names':lo?' · lore file loaded':''}</div>
+  return`<div class="book"><div class="tools"><button class="bin" data-reset-b="${esc(b.id)}" aria-label="Reset book" title="Reset…"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button><button class="bin" data-del-b="${esc(b.id)}" aria-label="Remove book" title="Remove book"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div><div class="cov" style="${b.cover?`background-image:url('${b.cover}')`:''}">${b.cover?'':esc(b.title)}</div><div><h3>${esc(b.title)}</h3><div class="muted" style="font-size:14px">${esc(b.author||'')}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="muted" style="font-size:13px">${pct}% of sections · ${met} cards unlocked</div>${prepHTML(b.id,lo)}
   <div class="acts"><button class="pri" data-open-b="${esc(b.id)}">${st?'Continue':'Start reading'}</button></div></div></div>`}).join('');
 }
 $('#books').onclick=e=>{const o=e.target.closest('[data-open-b]');if(o)openBook(o.dataset.openB);
  const r=e.target.closest('[data-reset-b]');if(r)openReset(r.dataset.resetB);
- const d=e.target.closest('[data-del-b]');if(d)confirmBox('Remove this book and its progress from this browser?',async()=>{const id=d.dataset.delB;for(const s of['books','lore','state'])await DB.del(s,id);for(const k of(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|')))await DB.del('portraits',k);renderLib()})};
+ const pr=e.target.closest('[data-prep-b]');if(pr)prepareBook(pr.dataset.prepB);
+ if(e.target.closest('[data-prep-stop]')){AQ.stop=true;AQ.q=[];renderLib()}
+ const d=e.target.closest('[data-del-b]');if(d)confirmBox('Remove this book and its progress from this browser?',async()=>{const id=d.dataset.delB;if(B&&B.id===id){AQ.stop=true;AQ.q=[];AQ.gen++;B=null}for(const s of['books','lore','state'])await DB.del(s,id);for(const k of(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|')))await DB.del('portraits',k);renderLib()})};
 $('#addBtn').onclick=()=>$('#epubIn').click();
 $('#epubIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)addEpub(f)};
 $('#sampleBtn').onclick=openSample;
@@ -1570,7 +1615,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.4.2',APP_DATE='2026-12-14 23:40:28';
+const APP_VERSION='2.5.0',APP_DATE='2026-12-14 23:45:41';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
