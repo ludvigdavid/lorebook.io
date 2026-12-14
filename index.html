@@ -146,6 +146,7 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
 .msgs .q{justify-self:end;max-width:85%;background:var(--acc);color:#fff;padding:8px 12px;border-radius:14px 14px 4px 14px;font-size:15px}
 .msgs .a{justify-self:start;max-width:90%;background:var(--card);border:1px solid var(--line);padding:10px 13px;border-radius:14px 14px 14px 4px;font:16px/1.55 Literata,Georgia,serif}
 .msgs .a.err{font:14px var(--ui);color:#c0263d}
+.aiwait.quiet{display:block;line-height:1.4}.linkb{background:none;border:0;padding:0;color:#d6334a;font:inherit;text-decoration:underline;cursor:pointer}
 .aiwait{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);margin:8px 0 2px}.aiwait svg{color:#d6334a;width:13px;height:13px;flex:none;animation:spin 1.6s linear infinite}
 .aiwrite{display:flex;gap:8px;align-items:flex-start;color:var(--muted)}.aiwrite svg{color:#d6334a;flex:none;margin-top:3px;animation:spin 1.6s linear infinite}.aiwrite.err svg{animation:none}
 .typing{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.typing .wait{font:13px var(--ui);color:var(--muted);margin-left:6px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
@@ -486,7 +487,7 @@ const textOf=root=>textNodes(root).map(n=>n.data).join('');
 /* ---------- automatic name detection (no AI) ---------- */
 const STOP=new Set(('I A An The And But Or So If Then When While Where What Who Why How This That These Those There Here He She It They We You His Her Hers Its Their Our Your My Me Him Them Us Mine Yours Ours Theirs One Two Three Four Five Six Seven Eight Nine Ten First Second Third Last Next Now Yes No Not Oh Ah Well Okay OK Perhaps Maybe Still Even Just After Before Because Although Though Once Yet Nor For With Without From Into Onto Upon About Above Below Under Over Between Through During Each Every All Some Any Many Much Most More Few Both Either Neither Such Only Also Again Already Always Never Sometimes Soon Later Today Tomorrow Tonight Yesterday Monday Tuesday Wednesday Thursday Friday Saturday Sunday January February March April May June July August September October November December Chapter Part Book Prologue Epilogue Contents Mr Mrs Ms Dr Sir Madam Lady Lord St Thank Thanks Please Sorry Hello Goodbye Good Bad Let Come Go Look See Wait Stop Don Did Do Does Was Were Is Are Am Be Been Had Has Have Will Would Could Should Can Cannot Must Might Shall Nothing Something Everything Anything Someone Everyone Anyone Nobody Somebody Everybody Whatever Whoever However Meanwhile Instead Besides Finally Suddenly Slowly Quickly Together Inside Outside Behind Beyond Around Across Along Toward Towards Against Among Out Up Down Off On In At To Of By As Like Than Very Too Quite Rather Really Little Big Old New Long Great Dear Hey Hmm Ha Huh Ugh Oops Wow Mother Father Mum Dad Mom'
  ).split(' '));
-const TITLES=new Set('Mr Mrs Ms Dr St Sir Lady Lord King Queen Prince Princess Captain Uncle Aunt Master Mistress Professor Father Mother Brother Sister Saint General Commander Lieutenant Sergeant Doctor'.split(' '));
+const TITLES=new Set('Mr Mrs Ms Dr St Sir Lady Lord King Queen Prince Princess Captain Uncle Aunt Master Mistress Professor Father Mother Brother Sister Saint General Commander Lieutenant Sergeant Doctor Madame Monsieur Mademoiselle Mme Mlle Miss Señor Señora Señorita Herr Frau Signor Signora'.split(' '));
 const PLACEPREP=new Set('in at to from into toward towards near across through beyond inside outside reached of'.split(' '));
 const SPEECH=new Set('said asked replied whispered shouted nodded smiled laughed answered cried muttered sighed called told turned looked shook frowned grinned'.split(' '));
 const slug=s=>s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'x';
@@ -621,7 +622,7 @@ async function openBook(id,bg){
 }
 
 /* where the story starts: EPUB landmarks first, then skip cover/title/contents-like sections */
-const DETECTOR=4;
+const DETECTOR=5;
 /* a short section full of publishing boilerplate is never story text, wherever it sits */
 const MATTER=[/all rights reserved/i,/\bISBN\b/i,/copyright|©/i,/library of congress|cataloging/i,/published (by|in)|publishers?\b/i,/first (published|edition)|edition\b/i,/printed in|manufactured in/i,/\bInc\.|\bLtd\b|\bLLC\b|\bLimited\b/,/www\.|https?:\/\//i,/translated (from|by)|translation/i,/cover (design|art|illustration)/i];
 function isMatter(c){if(c.len>8000)return false;let n=0;for(const r of MATTER)if(r.test(c.text))n++;return n>=3}
@@ -636,6 +637,9 @@ function storyStart(chs,startPath,navPath){
  for(let i=0;i<lim;i++){const c=chs[i],links=(c.clean.match(/data-link=/g)||[]).length;if(c.path===navPath||links>=4||c.len<500||isMatter(c)||FRONT.test(c.title)||FRONT.test(c.head||''))continue;return i}
  return 0}
 /* mention index: where every known name appears */
+/* "Madame Meursault" is not "Monsieur Meursault": a surname after a different title belongs to someone else */
+function otherTitle(e,a,text,i){const own=(e.name||'').split(' ')[0].replace('.','');if(!TITLES.has(own)||a.split(' ')[0].replace('.','')===own)return false;
+ const pre=(text.slice(Math.max(0,i-16),i).match(/(\p{Lu}[\p{L}]*)\.?\s+$/u)||[])[1];return !!pre&&TITLES.has(pre)&&pre!==own}
 function buildIndex(){
  const ents=new Map;for(const e of L.entities)if(!e.hidden)ents.set(e.id,e);
  const alias=[],seenA=new Set;for(const e of ents.values())for(const a0 of new Set([e.name,...(e.aliases||[])])){const a=(a0||'').trim();if(a.length<2)continue;const vars=[a];if(/^\p{Ll}/u.test(a)){const C=a[0].toUpperCase()+a.slice(1);vars.push(C);if(!/s$/.test(a))vars.push(a+'s',C+'s')}for(const v of vars)if(!seenA.has(v)){seenA.add(v);alias.push([v,e.id])}}
@@ -643,7 +647,7 @@ function buildIndex(){
  const amap=new Map(alias);const reSrc=alias.map(([a])=>a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/'/g,"['’]")).join('|');
  const re=reSrc?new RegExp(`(?<![\\p{L}\\p{N}_])(${reSrc})(?![\\p{L}\\p{N}_])`,'gu'):null;
  const byCh=[],pos=new Map,posA=new Map;for(const id of ents.keys()){pos.set(id,[]);posA.set(id,[])}
- B.chapters.forEach((c,ci)=>{const arr=[];if(re&&ci>=B.start&&ci<B.end&&!B.skip.has(ci))for(const m of c.text.matchAll(re)){const id=amap.get(m[1])||amap.get(m[1].replace(/’/g,"'"));if(!id)continue;arr.push({e:id,o:m.index,l:m[1].length,a:m[1]});pos.get(id).push(B.base[ci]+m.index);posA.get(id).push(m[1])}byCh.push(arr)});
+ B.chapters.forEach((c,ci)=>{const arr=[];if(re&&ci>=B.start&&ci<B.end&&!B.skip.has(ci))for(const m of c.text.matchAll(re)){const id=amap.get(m[1])||amap.get(m[1].replace(/’/g,"'"));if(!id)continue;if(otherTitle(ents.get(id),m[1],c.text,m.index))continue;arr.push({e:id,o:m.index,l:m[1].length,a:m[1]});pos.get(id).push(B.base[ci]+m.index);posA.get(id).push(m[1])}byCh.push(arr)});
  const rar=new Map;for(const t of TYPES){const list=[...ents.values()].filter(e=>e.type===t).sort((a,b)=>pos.get(b.id).length-pos.get(a.id).length);list.forEach((e,i)=>{const q=i/Math.max(1,list.length);rar.set(e.id,e.rarity||(q<.04||i===0?'legendary':q<.12?'epic':q<.28?'rare':q<.5?'uncommon':'common'))})}
  IDX={ents,byCh,pos,posA,rar};
 }
@@ -847,14 +851,18 @@ function openPop(span){
  /* there are notes you haven't seen summed up yet: write the short description */
  const descr=!waitCh&&aiReady()&&AIS.onTap&&k.noteKey>=0&&!k.fresh;
  const writing=!waitCh&&!descr&&k.noteKey<0&&!(e.snapshots||[]).some(s=>s.pg!=null)&&wantPage(id);
- pop.innerHTML=`<div class="ph">${S.popPortrait?`<img src="${portrait(id)}" alt="">`:'<span></span>'}<div><h3>${esc(nm(id))}</h3><div class="row" style="gap:6px;margin-top:4px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}<span class="muted" style="font-size:12px">${k.count} mention${k.count===1?'':'s'} so far</span></div></div></div>${waitCh?`${body}<div class="aiwait" id="popAI">${SPARK}<span>Wikibuilder is reading this page<span class="secs"></span></span></div>`:descr?`${body}<div class="aiwait" id="popAI">${SPARK}<span>${k.summary?'Updating':'Writing'} a short summary…</span></div>`:writing?`${body}<div class="aiwait" id="popAI">${SPARK}<span>Writing a short summary…</span></div>`:body}<div class="row" style="margin-top:10px"><button class="pri" data-open="${esc(id)}">Open card</button><button data-rm="${esc(id)}">Remove from codex</button><button class="ghost" id="popX">Close</button></div>`;
+ const note=waitCh||descr||writing||k.summary?'':!aiReady()?'<div class="aiwait quiet">Turn on the Wikibuilder in Settings to get short descriptions.</div>'
+  :AQ.paused?`<div class="aiwait quiet">The Wikibuilder is paused${AQ.paused==='limit'?' (daily limit reached)':AQ.paused==='errors'?' after errors':''}. <button class="linkb" data-airesume>Resume</button></div>`
+  :flc&&flc.n>=2?'<div class="aiwait quiet">The Wikibuilder couldn’t read this page. <button class="linkb" data-airesume>Try again</button></div>'
+  :!AIS.onTap?'':'<div class="aiwait quiet">Nothing written yet: so far the story hasn’t said anything about them beyond their name.</div>';
+ pop.innerHTML=`<div class="ph">${S.popPortrait?`<img src="${portrait(id)}" alt="">`:'<span></span>'}<div><h3>${esc(nm(id))}</h3><div class="row" style="gap:6px;margin-top:4px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}<span class="muted" style="font-size:12px">${k.count} mention${k.count===1?'':'s'} so far</span></div></div></div>${waitCh?`${body}<div class="aiwait" id="popAI">${SPARK}<span>Wikibuilder is reading this page<span class="secs"></span></span></div>`:descr?`${body}<div class="aiwait" id="popAI">${SPARK}<span>${k.summary?'Updating':'Writing'} a short summary…</span></div>`:writing?`${body}<div class="aiwait" id="popAI">${SPARK}<span>Writing a short summary…</span></div>`:body+note}<div class="row" style="margin-top:10px"><button class="pri" data-open="${esc(id)}">Open card</button><button data-rm="${esc(id)}">Remove from codex</button><button class="ghost" id="popX">Close</button></div>`;
  pop.hidden=false;popEl=span;
  if(mode==='pop'){const r=span.getBoundingClientRect(),h=pop.offsetHeight,w=pop.offsetWidth;let top=r.bottom+8;if(top+h>innerHeight-8)top=Math.max(8,r.top-h-8);pop.style.top=top+'px';pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px'}else{pop.style.top='';pop.style.left=''}
  pop.querySelector('[data-open]').focus({preventScroll:true});
  if(descr)autoDescribe(id).then(()=>{if(popEl===span&&!$('#pop').hidden&&known(id).fresh)openPop(span)}).catch(err=>{const x=$('#popAI');if(x){x.classList.add('err');x.lastChild.textContent='Could not write the summary: '+err.message}});
  if(waitCh){const t0=Date.now(),bid=B.id;(async()=>{while(B&&B.id===bid&&!pageRead(KC,o)&&(AQ.q.includes(KC)||AQ.running)&&popEl===span&&!$('#pop').hidden){const s=$('#popAI .secs');if(s)s.textContent=(AQ.running&&AQ.q[0]!==KC&&AQ.now?` · finishing “${AQ.now}” first`:'')+' · '+Math.round((Date.now()-t0)/1000)+' s';await sleep(500)}
    if(popEl===span&&!$('#pop').hidden)openPop(span)})()}
- if(writing)autoProfile(id,(()=>{const b=CUR.blocks.find(b=>b.start<=o&&b.end>o);return b?B.base[c]+b.end:g})()).then(()=>{if(popEl===span&&!$('#pop').hidden){if(known(id).summary)openPop(span);else{const x=$('#popAI');if(x)x.remove()}}}).catch(err=>{const x=$('#popAI');if(x){x.classList.add('err');x.lastChild.textContent='Could not write the page: '+err.message}});
+ if(writing)autoProfile(id,(()=>{const b=CUR.blocks.find(b=>b.start<=o&&b.end>o);return b?B.base[c]+b.end:g})()).then(()=>{if(popEl===span&&!$('#pop').hidden){if(known(id).summary)openPop(span);else{const x=$('#popAI');if(x)x.outerHTML='<div class="aiwait quiet">Nothing written yet: so far the story hasn’t said anything about them beyond their name.</div>'}}}).catch(err=>{const x=$('#popAI');if(x){x.classList.add('err');x.lastChild.textContent='Could not write the page: '+err.message}});
 }
 $('#page').addEventListener('click',e=>{const s=e.target.closest('.nm');if(s&&S.clickable){e.preventDefault();openPop(s);return}
  const a=e.target.closest('a');if(a&&a.dataset.link){e.preventDefault();const[p,h]=a.dataset.link.split('#');const c=B.chapters.findIndex(x=>x.path===p);if(c>=0){if(locked(c))return confirmSkip(c);render(c);if(h)requestAnimationFrame(()=>{const t=document.getElementById('b-'+h);if(!t)return;if(paged()){showPage(Math.floor((t.getBoundingClientRect().left-$('#content').getBoundingClientRect().left+$('#content').scrollLeft)/CUR.W))}else t.scrollIntoView()})}return}
@@ -869,7 +877,8 @@ $('#page').addEventListener('touchend',e=>{if(!tx||!paged())return;const t=e.cha
 $('#pfoot').addEventListener('click',e=>{if(e.target.closest('#tickBtn')){clearTimeout(tickT);tick=[];tickT=null;$('#pfoot').classList.remove('ticking');updateFoot();panelStack=[];openCodex();return}if(e.target.id==='retBtn')render(ST.F.c,ST.F.o);if(e.target.id==='pPrev')prevPage();if(e.target.id==='pNext')nextPage()});
 $('#content').addEventListener('keydown',e=>{const s=e.target.closest('.nm');if(s&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPop(s)}});
 let hovT;$('#content').addEventListener('mouseover',e=>{if(!S.hover||!S.clickable||matchMedia('(hover: none)').matches)return;const s=e.target.closest('.nm');clearTimeout(hovT);if(s&&s!==popEl)hovT=setTimeout(()=>openPop(s),350)});
-$('#pop').addEventListener('click',e=>{if(e.target.id==='popX')closePop();const o=e.target.closest('[data-open]');if(o){closePop();openCodex(o.dataset.open)}const r=e.target.closest('[data-rm]');if(r){closePop();removeEnt(r.dataset.rm)}});
+$('#pop').addEventListener('click',e=>{if(e.target.id==='popX')closePop();const o=e.target.closest('[data-open]');if(o){closePop();openCodex(o.dataset.open)}const r=e.target.closest('[data-rm]');if(r){closePop();removeEnt(r.dataset.rm)}
+ if(e.target.closest('[data-airesume]')&&popEl){const s=popEl;AQ.paused='';AQ.fails=0;AQ.stop=false;if(L.ai)L.ai.fail={};aiAfterAdvance();openPop(s)}});
 document.addEventListener('click',e=>{if(!$('#pop').hidden&&!e.target.closest('#pop,.nm,#selbar,mark.uh'))closePop()});
 
 /* ---------- toasts ---------- */
@@ -1740,7 +1749,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.7.1',APP_DATE='2026-12-15 00:15:40';
+const APP_VERSION='2.7.2',APP_DATE='2026-12-15 00:20:48';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
