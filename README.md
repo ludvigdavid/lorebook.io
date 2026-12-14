@@ -1,6 +1,41 @@
-# Lorebook reader
+# Lorebook
 
-A personal EPUB reader that tracks characters, places and lore without spoilers, and turns them into collectible cards.
+Fantasy reading, powered by AI. No spoilers.
+
+An EPUB reader whose AI reads along with you, and only as far as you have. It keeps profiles of every character, place and lore term that grow chapter by chapter, answers questions about the book, writes recaps, and turns everything into collectible cards. It also works without AI, using built-in rules.
+
+## AI: quick start with your Claude subscription
+
+1. Install [Claude Code](https://code.claude.com), run `claude` once and log in with your Claude account (Pro or Max).
+2. Download `lore.py` and run it (Python 3.9+, nothing else to install):
+
+```
+python lore.py serve
+```
+
+3. In Lorebook: **Connect AI → Claude subscription**, paste the pairing code the bridge printed, press **Test connection**.
+4. Read. Every chapter you finish is sent to Claude once (one call), and the app updates profiles, adds a chapter summary and finds names it missed. Use **Ask** in the top bar, **Ask AI** on selected text, **Update with AI** on a card and **Write a recap** in Story so far.
+
+Keep the bridge window open while you read. Chrome may ask to let the site reach devices on your local network: allow it. Safari may refuse to talk to a local helper at all; use Chrome, Edge or Firefox.
+
+### Staying inside your plan's limits
+
+- Everything goes through `claude -p`, which counts against the same 5-hour and weekly limits as your Claude chats. There is no extra cost.
+- Three limits stop it first: the app's own daily call limit (AI settings, default 60), the bridge's session limit (`--max-calls`, default 60) and its daily limit (`--daily`, default 120, shared with batch runs).
+- If Claude reports a usage limit, the bridge stops answering and the app pauses. Later, **Catch up** in the AI menu continues where it stopped.
+- The bridge removes `ANTHROPIC_API_KEY` from the environment, so Claude Code can never bill an API key by mistake.
+- Keep *extra usage* / usage credits switched off in your Claude settings, so reaching a limit means a pause, not a bill.
+- The model is chosen on the bridge: `--model haiku` (default, lightest on your limits) or `--model sonnet` (better, uses more).
+
+### Other engines
+
+- **Ollama** (free, on your computer): start Ollama with `OLLAMA_ORIGINS="*"`, then choose Ollama in the app and give the model name.
+- **Claude API key** (pay per use, works without a helper): paste a Console key in the app. It is stored only in that browser and sent only to Anthropic. Set a spending limit in the Console.
+- The bridge can front any of them: `python lore.py serve --backend ollama --model qwen2.5:7b`.
+
+### Spoiler safety
+
+The AI only receives chapters you have finished, or for a question, the text up to the furthest point you've read. Each AI profile is saved as "known after chapter N" and is only shown once you've finished chapter N. The prompts tell the model to ignore anything it may know about the book from elsewhere. Names the AI suggests are only added if they really appear in the chapter text.
 
 ## Files
 
@@ -23,19 +58,20 @@ Spoiler rules:
 
 - **Highlight:** select text, then pick one of four colours. Tap a highlight to change its colour or remove it.
 - **Save quote / Copy / Look up:** in the same toolbar. Look up shows an English dictionary entry, with a Wikipedia summary one tap away (it can spoil fictional names, so it's never shown automatically).
-- **Story so far:** in Contents. Finished chapters show a short written summary (from a lore file made with `--ollama`), plus who and what each chapter introduced and your highlights. Unfinished chapters never show a summary.
+- **Story so far:** in Contents. Finished chapters show a short written summary (written by the AI as you read, or from a lore file), plus who and what each chapter introduced and your highlights. Unfinished chapters never show a summary.
 - **Bookmarks:** the bookmark button in the top bar. Bookmarks, highlights and quotes are listed in the Codex, and bookmarks also at the top of Contents.
 - **Turning pages:** tap blank space at the sides, use the ‹ › buttons under the page, swipe on a phone, or use the arrow keys. Tapping text never turns the page.
 
-## Adding AI profiles (free, local)
+## Whole-book lore files (batch)
 
-1. Install [Ollama](https://ollama.com) and pull a model, e.g. `ollama pull qwen2.5:7b` (llama3.1:8b also works).
-2. Optional but recommended: in the app, clean up the names, then Settings → *Export lore file*.
-3. Run:
+Instead of reading along, `lore.py` can process a whole book up front and write a lore file to import:
 
 ```
-python lore.py "My Book.epub" --entities my-book.lore.json --ollama qwen2.5:7b
+python lore.py "My Book.epub" --backend claude --cleanup --max-calls 20   # Claude subscription, 20 calls per run
+python lore.py "My Book.epub" --entities my-book.lore.json --ollama qwen2.5:7b   # local model
 ```
+
+With `--backend claude`, each run stops after `--max-calls` (default 25) or when Claude reports a limit, saves its progress, and continues where it left off the next time you run the same command.
 
    Without `--entities` it detects names itself (with spaCy if installed, otherwise the same method as the app).
 

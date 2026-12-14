@@ -1,29 +1,39 @@
 #!/usr/bin/env python3
 """
-lore.py - build a spoiler-free "lore file" for Lorebook reader from an EPUB.
+lore.py - AI for Lorebook: build spoiler-free lore files from an EPUB, or run a local bridge so the
+app can use your Claude subscription while you read.
 
-  python lore.py book.epub                         # names only (fast, no AI)
-  python lore.py book.epub --ollama qwen2.5:7b     # + AI profiles per chapter (local, free)
-  python lore.py book.epub --ollama qwen2.5:7b --cleanup
-                                                   # + let the model merge duplicates, fix types, hide
-                                                   #   false hits and add lore terms (also lowercase ones)
-  python lore.py book.epub --entities my.lore.json --ollama qwen2.5:7b
-                                                   # reuse a name list you cleaned up in the app
-  python lore.py book.epub --ollama qwen2.5:7b --sd http://127.0.0.1:7860
-                                                   # + portraits from a local Stable Diffusion
-                                                   #   (AUTOMATIC1111 / Forge API)
+THE BRIDGE (recommended): the app talks to this script, this script talks to Claude Code.
+  python lore.py serve                             # uses your Claude subscription via "claude -p"
+  python lore.py serve --model sonnet --daily 80   # better model, at most 80 calls a day
+  python lore.py serve --backend ollama --model qwen2.5:7b   # free, local
+  Then in the app: AI -> "Claude subscription (bridge)" -> paste the pairing code it prints.
 
-Then in the app: Library -> "Import lore" on that book (or Settings -> Import).
+BATCH LORE FILES:
+  python lore.py book.epub                                   # names only (fast, no AI)
+  python lore.py book.epub --backend claude --cleanup        # Claude subscription: clean the name list + profiles
+  python lore.py book.epub --backend claude --max-calls 15   # stop after 15 calls; run again later to continue
+  python lore.py book.epub --ollama qwen2.5:7b               # local Ollama model (same as --backend ollama --model ...)
+  python lore.py book.epub --backend api                     # Claude API, needs ANTHROPIC_API_KEY (billed per use)
+  python lore.py book.epub --entities my.lore.json --backend claude   # reuse a name list you cleaned up in the app
+  python lore.py book.epub --sd http://127.0.0.1:7860        # + portraits from a local Stable Diffusion (A1111/Forge)
+  Then in the app: Library -> "Import lore" on that book.
 
-Spoiler safety: the book is processed chapter by chapter. Each profile update is
-saved as a snapshot tagged "afterChapter": N, built only from chapters 0..N, and the
-app only shows it once you have finished chapter N.
+Staying inside your Claude plan's limits (backend "claude"):
+  * every call counts against the same 5-hour and weekly limits as your normal Claude chats;
+  * --max-calls (per run) and --daily (per day, shared with the bridge) stop the script cleanly first;
+  * if Claude reports that a usage limit is reached, the script stops, saves its progress and resumes next run;
+  * ANTHROPIC_API_KEY is removed from the environment for "claude -p", so it can never bill an API key;
+  * keep "extra usage"/usage credits switched off in your Claude settings so a limit means a pause, not a bill.
+
+Spoiler safety: the book is processed chapter by chapter. Each profile update is saved as a snapshot
+tagged "afterChapter": N, built only from chapters 0..N, and the app only shows it once you finish chapter N.
 
 Only the Python standard library is required. Optional extras:
   pip install spacy && python -m spacy download en_core_web_sm   (better name detection)
   pip install pillow                                              (smaller JPEG portraits)
 """
-import argparse, base64, html, json, os, re, sys, time, urllib.request, zipfile
+import argparse, base64, html, json, os, re, sys, time, urllib.error, urllib.request, zipfile
 from html.parser import HTMLParser
 from posixpath import dirname, join, normpath
 from urllib.parse import unquote
@@ -274,11 +284,111 @@ def mentions(text, rx, amap):
 
 LEVELS = [1, 5, 15, 40, 100]
 
-# ---------------------------------------------------------------- local AI (Ollama)
-def post_json(url, payload, timeout=900):
-    req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={'Content-Type': 'application/json'})
+# ---------------------------------------------------------------- AI backends
+# ollama : a local model, free (needs Ollama running)
+# claude : your Claude subscription through Claude Code ("claude -p"); counts against your plan's limits, no extra cost
+# api    : the Claude API with ANTHROPIC_API_KEY; billed per use
+def post_json(url, payload, timeout=900, headers=None):
+    req = urllib.request.Request(url, data=json.dumps(payload).encode(), headers={'Content-Type': 'application/json', **(headers or {})})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode())
+
+class LimitReached(Exception):
+    """The call budget for this run, the daily budget or the plan's usage limit was reached. Stop cleanly, resume later."""
+
+SYSTEM = ("You are Lorebook, a spoiler-free reading companion. You only know what is in the text you are given. "
+          "Never use outside knowledge of this book, its sequels, adaptations or author, even if you recognise it, "
+          "and never hint at anything that has not happened yet in the given text. Reply with JSON only when asked for JSON.")
+LIMIT_WORDS = re.compile(r'usage limit|rate limit|limit reached|hit your limit|out of (extra )?usage|quota|resets? (at|in)|too many requests|credit balance', re.I)
+DEFAULT_MODEL = {'ollama': 'qwen2.5:7b', 'claude': 'haiku', 'api': 'claude-haiku-5-5'}
+USAGE_FILE = os.path.join(os.path.expanduser('~'), '.lorebook-usage.json')
+
+def parse_json(text):
+    """The model's reply as a dict: tolerant of code fences and text around the object."""
+    if isinstance(text, dict): return text
+    t = re.sub(r'^\s*```(?:json)?\s*|\s*```\s*$', '', str(text or '').strip())
+    try: return json.loads(t)
+    except Exception: pass
+    a, b = t.find('{'), t.rfind('}')
+    if a >= 0 and b > a:
+        try: return json.loads(t[a:b + 1])
+        except Exception: pass
+    return {}
+
+def usage_today(add=0, cost=0.0):
+    """Calls made today by lore.py (batch runs and the bridge share this count)."""
+    day = time.strftime('%Y-%m-%d')
+    try: u = json.load(open(USAGE_FILE, encoding='utf-8'))
+    except Exception: u = {}
+    if u.get('day') != day: u = {'day': day, 'calls': 0, 'cost_est': 0.0}
+    if add or cost:
+        u['calls'] += add; u['cost_est'] = round(u.get('cost_est', 0) + cost, 4)
+        try: json.dump(u, open(USAGE_FILE, 'w', encoding='utf-8'))
+        except Exception: pass
+    return u
+
+class Budget:
+    def __init__(self, per_run, per_day, label='this run'):
+        self.per_run, self.per_day, self.used, self.label = per_run, per_day, 0, label
+    def check(self):
+        if self.per_run and self.used >= self.per_run:
+            raise LimitReached(f'{self.label}\'s budget of {self.per_run} AI calls is used up')
+        if self.per_day and usage_today()['calls'] >= self.per_day:
+            raise LimitReached(f'today\'s budget of {self.per_day} AI calls is used up')
+    def spend(self, cost=0.0):
+        self.used += 1; usage_today(1, cost)
+
+def claude_cli(prompt, system, model, timeout=900):
+    """One call through Claude Code with your subscription. Runs in an empty folder with tools denied, so it only reads the prompt."""
+    import shutil, subprocess, tempfile
+    exe = shutil.which('claude') or shutil.which('claude.cmd')
+    if not exe:
+        raise SystemExit('Claude Code was not found. Install it (https://code.claude.com), run "claude" once and log in with your Claude account.')
+    env = {k: v for k, v in os.environ.items() if k not in ('ANTHROPIC_API_KEY', 'ANTHROPIC_AUTH_TOKEN')}  # never bill an API key by accident
+    cmd = [exe, '-p', 'Follow the instructions in the input exactly.', '--output-format', 'json',
+           '--model', model, '--permission-mode', 'dontAsk', '--system-prompt', system]
+    with tempfile.TemporaryDirectory(prefix='lorebook-') as cwd:
+        p = subprocess.run(cmd, input=prompt, capture_output=True, text=True, encoding='utf-8', timeout=timeout, cwd=cwd, env=env)
+    out = (p.stdout or '').strip()
+    try: res = json.loads(out)
+    except Exception: res = {'is_error': True, 'result': out or p.stderr}
+    text = str(res.get('result') or '')
+    if res.get('is_error') or p.returncode != 0:
+        msg = (text or p.stderr or 'unknown error').strip()[:300]
+        if LIMIT_WORDS.search(msg): raise LimitReached('Claude usage limit reached: ' + msg)
+        raise RuntimeError('claude -p failed: ' + msg)
+    return text, float(res.get('total_cost_usd') or 0)
+
+def anthropic_api(prompt, system, model, max_tokens=4096):
+    key = os.environ.get('ANTHROPIC_API_KEY')
+    if not key: raise SystemExit('--backend api needs the ANTHROPIC_API_KEY environment variable (a Claude Console key; billed per use).')
+    try:
+        res = post_json('https://api.anthropic.com/v1/messages',
+                        {'model': model, 'max_tokens': max_tokens, 'system': system, 'messages': [{'role': 'user', 'content': prompt}]},
+                        headers={'x-api-key': key, 'anthropic-version': '2023-06-01'})
+    except urllib.error.HTTPError as ex:
+        body = ex.read().decode(errors='replace')[:300]
+        if ex.code == 429 or LIMIT_WORDS.search(body): raise LimitReached('API limit: ' + body)
+        raise RuntimeError(f'API error {ex.code}: {body}')
+    return ''.join(b.get('text', '') for b in res.get('content', []) if b.get('type') == 'text'), 0.0
+
+def llm(args, prompt, system=SYSTEM, want_json=True, max_tokens=4096):
+    """Send one prompt to the chosen backend. Returns (text, cost_estimate). Raises LimitReached when a budget is hit."""
+    args.budget.check()
+    if args.backend == 'ollama':
+        res = post_json(args.ollama_url.rstrip('/') + '/api/generate',
+                        {'model': args.model, 'system': system, 'prompt': prompt, 'stream': False, **({'format': 'json'} if want_json else {}),
+                         'options': {'temperature': 0.2, 'num_ctx': args.ctx}})
+        text, cost = res.get('response') or '', 0.0
+    elif args.backend == 'claude':
+        text, cost = claude_cli(prompt, system, args.model)
+    else:
+        text, cost = anthropic_api(prompt, system, args.model, max_tokens)
+    args.budget.spend(cost)
+    return text, cost
+
+def llm_json(args, prompt):
+    return parse_json(llm(args, prompt)[0])
 
 def excerpt(text, spans, limit):
     if len(text) <= limit: return text
@@ -326,8 +436,17 @@ def ollama_profiles(args, title, chapters, entities):
                 state = c; print(f'Resuming from chapter {state["next"]+1} (cache: {cache_path})')
         except Exception:
             pass
-    url = args.ollama_url.rstrip('/') + '/api/generate'
     last = min(len(chapters), args.max_chapters or len(chapters))
+    try:
+        profile_loop(args, title, chapters, ents, rx, amap, state, cache_path, last)
+    except LimitReached as ex:
+        print(f'\nStopped: {ex}.\nEverything so far is saved. Run the same command again later to continue from chapter {state["next"]+1}.')
+        args.stopped = True
+    for i, snaps in state['snaps'].items():
+        ents[i]['snapshots'] = snaps
+    return state.get('sums', {})
+
+def profile_loop(args, title, chapters, ents, rx, amap, state, cache_path, last):
     for ci in range(state['next'], last):
         ch = chapters[ci]
         ms = mentions(ch['text'], rx, amap)
@@ -346,9 +465,9 @@ def ollama_profiles(args, title, chapters, entities):
                                text=excerpt(ch['text'], [m for m in ms if m[0] in top], args.max_chars))
         t0 = time.time()
         try:
-            res = post_json(url, {'model': args.ollama, 'prompt': prompt, 'stream': False, 'format': 'json',
-                                  'options': {'temperature': 0.2, 'num_ctx': args.ctx}})
-            data = json.loads(res.get('response') or '{}')
+            data = llm_json(args, prompt)
+        except LimitReached:
+            raise
         except Exception as ex:
             print(f'  ! chapter {ci+1}: {ex}', file=sys.stderr); data = {}
         got = (data.get('profiles') if isinstance(data, dict) else None) or {}
@@ -372,10 +491,7 @@ def ollama_profiles(args, title, chapters, entities):
         state['next'] = ci + 1
         state.update(chapters=len(chapters), ids=sorted(ents))
         json.dump(state, open(cache_path, 'w', encoding='utf-8'), ensure_ascii=False)
-        print(f'  chapter {ci+1}/{last}: {n} profiles updated ({time.time()-t0:.0f}s)')
-    for i, snaps in state['snaps'].items():
-        ents[i]['snapshots'] = snaps
-    return state.get('sums', {})
+        print(f'  chapter {ci+1}/{last}: {n} profiles updated ({time.time()-t0:.0f}s, {args.budget.used} calls this run)')
 
 # ---------------------------------------------------------------- AI cleanup of the name list
 TYPES = ('character', 'place', 'group', 'term')
@@ -407,14 +523,6 @@ Decide:
 {only_merge}
 Return JSON only: {{"drop": ["id"], "types": {{"id": "type"}}, "merge": [["keep_id", "other_id"]]}}"""
 
-def ollama_json(args, prompt):
-    res = post_json(args.ollama_url.rstrip('/') + '/api/generate',
-                    {'model': args.ollama, 'prompt': prompt, 'stream': False, 'format': 'json',
-                     'options': {'temperature': 0.1, 'num_ctx': args.ctx}})
-    try:
-        return json.loads(res.get('response') or '{}')
-    except Exception:
-        return {}
 
 def count_name(full, name):
     rx = re.compile(r'(?<![^\W_])(' + '|'.join(re.escape(v) for v in sorted(variants(name), key=len, reverse=True)) + r')(?![^\W_])')
@@ -445,7 +553,9 @@ def cleanup(args, title, chapters, entities, blocked=frozenset()):
         if key not in cache:
             t0 = time.time()
             try:
-                data = ollama_json(args, DISCOVER.format(title=title, text=text[:args.discover_chars]))
+                data = llm_json(args, DISCOVER.format(title=title, text=text[:args.discover_chars]))
+            except LimitReached:
+                raise
             except Exception as ex:
                 print(f'  ! discover chapter {ci+1}: {ex}', file=sys.stderr); data = {}
             cache[key] = [it for it in (data.get('items') or []) if isinstance(it, dict)] if isinstance(data, dict) else []
@@ -498,8 +608,10 @@ def cleanup(args, title, chapters, entities, blocked=frozenset()):
                                           'type': e['type'], 'count': count_name(full, e['name']) or sum(count_name(full, a) for a in e.get('aliases', [])),
                                           'example': example(full, e)}, ensure_ascii=False) for e in batch)
             try:
-                data = ollama_json(args, REVIEW.format(title=title, entries=lines,
+                data = llm_json(args, REVIEW.format(title=title, entries=lines,
                                    only_merge='This pass is ONLY for merges: leave "drop" and "types" empty.' if only_merge else ''))
+            except LimitReached:
+                raise
             except Exception as ex:
                 print(f'  ! review: {ex}', file=sys.stderr); continue
             if isinstance(data, dict):
@@ -569,15 +681,15 @@ def main():
     ap.add_argument('-o', '--out', help='output file (default: <book>.lore.json)')
     ap.add_argument('--entities', help='start from a lore file exported from the app (keeps your name edits)')
     ap.add_argument('--detector', choices=['auto', 'heuristic', 'spacy'], default='auto')
-    ap.add_argument('--ollama', metavar='MODEL', help='write AI profiles with this local Ollama model, e.g. qwen2.5:7b')
-    ap.add_argument('--ollama-url', default='http://127.0.0.1:11434')
+    add_ai_args(ap)
+    ap.add_argument('--ai', action='store_true', help='write AI profiles and chapter summaries (implied by --backend/--ollama)')
+    ap.add_argument('--max-calls', type=int, default=None, help='stop after this many AI calls in this run (default: 25 for claude, none otherwise)')
     ap.add_argument('--cleanup', action='store_true', help='let the model fix the name list: merge duplicates, fix types, '
-                    'hide false hits and add lore terms (needs --ollama)')
+                    'hide false hits and add lore terms')
     ap.add_argument('--no-profiles', action='store_true', help='with --cleanup: only clean the list, skip the profiles')
     ap.add_argument('--discover-chars', type=int, default=9000, help='characters per chapter the model scans for terms')
     ap.add_argument('--min-mentions', type=int, default=3, help='a discovered term must appear at least this often')
     ap.add_argument('--review-batch', type=int, default=60, help='entries per review call')
-    ap.add_argument('--ctx', type=int, default=16384, help='model context size in tokens')
     ap.add_argument('--max-chars', type=int, default=40000, help='max chapter characters sent per call')
     ap.add_argument('--per-chapter', type=int, default=12, help='max entries updated per chapter')
     ap.add_argument('--max-chapters', type=int, help='stop after N chapters (for testing)')
@@ -589,6 +701,14 @@ def main():
     ap.add_argument('--steps', type=int, default=25)
     args = ap.parse_args()
     args.out = args.out or re.sub(r'\.epub$', '', args.epub, flags=re.I) + '.lore.json'
+    use_ai = setup_ai(args) or args.ai
+    if (args.ai or args.cleanup) and not args.backend:
+        sys.exit('Choose an AI backend: --backend claude (your subscription), --backend api or --ollama MODEL')
+    if args.backend == 'claude' and args.max_calls is None: args.max_calls = 25
+    args.budget = Budget(args.max_calls, args.daily)
+    args.stopped = False
+    if use_ai: print(f'AI: {args.backend} · model {args.model} · budget {args.max_calls or "unlimited"} calls this run, '
+                     f'{args.daily or "unlimited"} a day ({usage_today()["calls"]} used today)')
 
     title, author, publisher, all_chapters = read_epub(args.epub)
     start = args.start if args.start is not None else story_start(all_chapters)
@@ -604,7 +724,7 @@ def main():
         user_blocked, user_added = src.get('blocked', []), src.get('added', [])
         entities = [{k: v for k, v in e.items() if k in ('id', 'name', 'type', 'aliases', 'hidden', 'rarity', 'snapshots', 'portraits')}
                     for e in src['entities']]
-        if args.ollama:
+        if use_ai and not args.no_profiles:
             for e in entities: e['snapshots'] = []
         print(f'Using {len(entities)} entries from {args.entities}')
     else:
@@ -621,23 +741,142 @@ def main():
         user_blocked, user_added = [], []
     summaries = {}
     if args.cleanup:
-        if not args.ollama:
-            sys.exit('--cleanup needs a model: add --ollama MODEL, e.g. --ollama qwen2.5:7b')
-        print(f'Cleaning up the name list with {args.ollama} …')
-        entities = cleanup(args, title, chapters, entities, set(user_blocked))
-    if args.ollama and not args.no_profiles:
-        print(f'Writing profiles with {args.ollama} …')
+        print(f'Cleaning up the name list with {args.model} …')
+        try:
+            entities = cleanup(args, title, chapters, entities, set(user_blocked))
+        except LimitReached as ex:
+            print(f'\nStopped during cleanup: {ex}.\nProgress is cached. Run the same command again later to continue.')
+            args.stopped = True
+    if use_ai and not args.no_profiles and not args.stopped:
+        print(f'Writing profiles with {args.model} …')
         summaries = ollama_profiles(args, title, chapters, entities)
     if args.sd:
         print('Generating portraits …')
         sd_portraits(args, title, chapters, entities)
 
-    lore = {'format': 'lorebook', 'version': 1, 'source': 'lore.py' + (f' + {args.ollama}' if args.ollama else ''),
+    lore = {'format': 'lorebook', 'version': 1, 'source': 'lore.py' + (f' + {args.backend}:{args.model}' if use_ai else ''),
             'book': {'title': title, 'author': author, 'chapters': len(chapters), 'chapterTitles': [c['title'] for c in chapters]},
             'entities': entities, 'chapterSummaries': summaries, 'blocked': user_blocked, 'added': user_added}
     with open(args.out, 'w', encoding='utf-8') as f:
         json.dump(lore, f, ensure_ascii=False, indent=1)
-    print(f'Wrote {args.out}')
+    print(f'Wrote {args.out}' + (' (partial: run again later to continue)' if args.stopped else ''))
+    if use_ai: print(f'AI calls this run: {args.budget.used} · today: {usage_today()["calls"]}')
+
+def add_ai_args(ap):
+    ap.add_argument('--backend', choices=['claude', 'api', 'ollama'], help='claude = your Claude subscription via Claude Code; '
+                    'api = Claude API (ANTHROPIC_API_KEY, billed); ollama = local model')
+    ap.add_argument('--model', help='model: claude backend haiku|sonnet|opus (default haiku), api e.g. claude-haiku-5-5, ollama e.g. qwen2.5:7b')
+    ap.add_argument('--ollama', metavar='MODEL', help='shortcut for --backend ollama --model MODEL')
+    ap.add_argument('--ollama-url', default='http://127.0.0.1:11434')
+    ap.add_argument('--daily', type=int, default=None, help='max AI calls per day, shared by batch runs and the bridge (default: 120 for claude)')
+    ap.add_argument('--ctx', type=int, default=16384, help='Ollama context size in tokens')
+
+def setup_ai(args):
+    if args.ollama: args.backend, args.model = 'ollama', args.model or args.ollama
+    if not args.backend: return False
+    args.model = args.model or DEFAULT_MODEL[args.backend]
+    if args.daily is None and args.backend == 'claude': args.daily = 120
+    if args.backend == 'claude' and os.environ.get('ANTHROPIC_API_KEY'):
+        print('Note: ANTHROPIC_API_KEY is set, but it is ignored for --backend claude so your subscription is used, not the API.')
+    return True
+
+# ---------------------------------------------------------------- bridge: the app's AI goes through here
+def serve(argv):
+    import secrets, threading
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    ap = argparse.ArgumentParser(prog='lore.py serve', description='Local AI bridge for the Lorebook app.')
+    add_ai_args(ap)
+    ap.add_argument('--port', type=int, default=8787)
+    ap.add_argument('--max-calls', type=int, default=None, help='stop answering after this many calls in this session (default: 60 for claude)')
+    ap.add_argument('--max-chars', type=int, default=120000, help='refuse prompts longer than this')
+    ap.add_argument('--new-code', action='store_true', help='make a new pairing code')
+    args = ap.parse_args(argv)
+    if not args.backend: args.backend = 'claude'
+    setup_ai(args)
+    if args.backend == 'claude' and args.max_calls is None: args.max_calls = 60
+    args.budget = Budget(args.max_calls, args.daily, 'this bridge session')
+    cfg_path = os.path.join(os.path.expanduser('~'), '.lorebook-bridge.json')
+    try: cfg = json.load(open(cfg_path, encoding='utf-8'))
+    except Exception: cfg = {}
+    if args.new_code or not cfg.get('code'):
+        cfg['code'] = '-'.join(secrets.token_hex(2) for _ in range(3))
+        json.dump(cfg, open(cfg_path, 'w', encoding='utf-8'))
+    code, lock = cfg['code'], threading.Lock()
+    if args.backend == 'claude':
+        import shutil
+        if not (shutil.which('claude') or shutil.which('claude.cmd')):
+            sys.exit('Claude Code was not found. Install it (https://code.claude.com), run "claude" once and log in with your Claude account.')
+
+    def status():
+        u = usage_today()
+        return {'ok': True, 'app': 'lorebook-bridge', 'version': 2, 'backend': args.backend, 'model': args.model,
+                'calls_run': args.budget.used, 'max_calls': args.max_calls, 'calls_today': u['calls'], 'daily': args.daily}
+
+    class H(BaseHTTPRequestHandler):
+        def log_message(self, *a): pass
+        def cors(self):
+            self.send_header('Access-Control-Allow-Origin', self.headers.get('Origin') or '*')
+            self.send_header('Vary', 'Origin')
+            self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+            self.send_header('Access-Control-Allow-Headers', 'Content-Type, X-Lorebook-Code')
+            self.send_header('Access-Control-Allow-Private-Network', 'true')
+        def reply(self, code_, obj):
+            b = json.dumps(obj).encode()
+            self.send_response(code_); self.cors()
+            self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(b)))
+            self.end_headers(); self.wfile.write(b)
+        def do_OPTIONS(self):
+            self.send_response(204); self.cors(); self.send_header('Content-Length', '0'); self.end_headers()
+        def authed(self):
+            if self.headers.get('X-Lorebook-Code', '').strip().lower() == code: return True
+            self.reply(401, {'ok': False, 'error': 'code', 'message': 'Wrong or missing pairing code. Copy it from the bridge window.'})
+            return False
+        def do_GET(self):
+            if self.path.startswith('/health'):
+                if not self.authed(): return
+                return self.reply(200, status())
+            self.reply(404, {'ok': False})
+        def do_POST(self):
+            if not self.path.startswith('/llm'): return self.reply(404, {'ok': False})
+            if not self.authed(): return
+            try:
+                n = int(self.headers.get('Content-Length') or 0)
+                req = json.loads(self.rfile.read(n).decode('utf-8'))
+                prompt, system = str(req.get('prompt') or ''), str(req.get('system') or SYSTEM)
+            except Exception:
+                return self.reply(400, {'ok': False, 'error': 'bad', 'message': 'Bad request'})
+            if not prompt or len(prompt) + len(system) > args.max_chars:
+                return self.reply(413, {'ok': False, 'error': 'size', 'message': f'Prompt is empty or longer than {args.max_chars} characters'})
+            task = str(req.get('task') or 'call')[:30]
+            with lock:  # one call at a time: kinder to your limits
+                t0 = time.time()
+                try:
+                    text, cost = llm(args, prompt, system, bool(req.get('json')), int(req.get('max_tokens') or 4096))
+                except LimitReached as ex:
+                    print(f'  limit: {ex}')
+                    return self.reply(429, {**status(), 'ok': False, 'error': 'limit', 'message': str(ex)})
+                except SystemExit as ex:
+                    return self.reply(500, {'ok': False, 'error': 'setup', 'message': str(ex)})
+                except Exception as ex:
+                    print(f'  error: {ex}')
+                    return self.reply(502, {'ok': False, 'error': 'model', 'message': str(ex)[:300]})
+            print(f'  {time.strftime("%H:%M:%S")} {task}: {time.time()-t0:.0f}s · {args.budget.used}/{args.max_calls or "∞"} this session · {usage_today()["calls"]}/{args.daily or "∞"} today')
+            self.reply(200, {**status(), 'ok': True, 'text': text, 'cost_est': cost})
+
+    srv = ThreadingHTTPServer(('127.0.0.1', args.port), H)
+    print(f'''
+Lorebook AI bridge is running.
+  Backend : {args.backend} · model {args.model}
+  Budget  : {args.max_calls or "unlimited"} calls this session, {args.daily or "unlimited"} a day ({usage_today()["calls"]} used today)
+  Address : http://127.0.0.1:{args.port}
+
+  Pairing code:  {code}
+
+In Lorebook: AI -> Claude subscription (bridge) -> paste the code. Keep this window open while you read.
+Press Ctrl+C to stop.''')
+    try: srv.serve_forever()
+    except KeyboardInterrupt: print('\nBridge stopped.')
 
 if __name__ == '__main__':
-    main()
+    if len(sys.argv) > 1 and sys.argv[1] == 'serve': serve(sys.argv[2:])
+    else: main()

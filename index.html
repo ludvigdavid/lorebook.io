@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lorebook reader</title>
-<meta name="claude:search" content="A personal EPUB reading app that keeps track of characters, places and terms as you read, without spoilers. Tap a name in the text to see what you know about them so far; characters unlock as collectible cards that level up, with XP and achievements. Reading settings cover fonts, text size, themes including dark mode, highlighting and popup style. Similar to Kindle X-Ray combined with a trading-card collection.">
+<title>Lorebook — fantasy reading, powered by AI</title>
+<meta name="claude:search" content="Lorebook: AI-powered, spoiler-free fantasy reading. An EPUB reader whose AI reads along with you, only as far as you have read: it writes character profiles that grow chapter by chapter, answers questions about the book, recaps the story and finds names, places and lore terms. Tap a name in the text to see what you know about them so far; characters unlock as collectible cards that level up, with XP and achievements. Reading settings cover fonts, text size, themes including dark mode, highlighting and popup style. Similar to Kindle X-Ray combined with a trading-card collection.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -94,8 +94,39 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{color:#b97a0a;text-s
 .plan .foot{margin-top:auto;padding-top:6px}
 .aiteaser{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;padding:10px 12px;border:1px dashed color-mix(in srgb,#d6334a 55%,var(--line));border-radius:12px;font-size:14px;color:var(--muted)}
 .aiteaser b{color:var(--ink)}.aiteaser button{min-height:34px;padding:4px 12px;font-size:13px}
-@media(max-width:820px){.plans{grid-template-columns:1fr}}
-@media(max-width:600px){#upBtn{display:none!important}}
+.aistate{display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;color:var(--muted);margin-top:14px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--line);display:inline-block;flex:none}.dot.on{background:#2f9e44;box-shadow:0 0 0 3px rgba(47,158,68,.18)}
+.up.on{background:var(--card)!important;color:var(--ink)!important;border-color:color-mix(in srgb,#d6334a 50%,var(--line))!important;box-shadow:none}.up.on svg{color:#d6334a}
+.up[disabled]{opacity:.55;cursor:default}
+.aitag{display:inline-block;font:700 10px/1 var(--ui);letter-spacing:.04em;padding:3px 6px;border-radius:6px;background:#d6334a;color:#fff;vertical-align:2px}
+.shield{display:flex;gap:8px;align-items:center;font-size:13px;color:#2f9e44;background:color-mix(in srgb,#2f9e44 9%,transparent);border:1px solid color-mix(in srgb,#2f9e44 30%,transparent);border-radius:10px;padding:7px 10px;margin:4px 0 14px;text-align:left}
+.ask{max-width:720px;margin:0 auto;display:grid;gap:10px;text-align:left}
+.msgs{display:grid;gap:8px;max-height:52vh;overflow:auto;padding:2px}
+.msgs .q{justify-self:end;max-width:85%;background:var(--acc);color:#fff;padding:8px 12px;border-radius:14px 14px 4px 14px;font-size:15px}
+.msgs .a{justify-self:start;max-width:90%;background:var(--card);border:1px solid var(--line);padding:10px 13px;border-radius:14px 14px 14px 4px;font:16px/1.55 Literata,Georgia,serif}
+.msgs .a.err{font:14px var(--ui);color:#c0263d}
+.typing{display:flex;gap:4px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes blink{50%{opacity:.25}}
+.sugg{display:flex;flex-wrap:wrap;gap:6px}.sugg button{min-height:34px;padding:4px 12px;font-size:13px;border-radius:999px}
+.askrow{display:flex;gap:8px;align-items:flex-end}.askrow textarea{flex:1;resize:vertical;min-height:48px}
+.aicard,.aihero{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px;border:2px solid #d6334a;border-radius:14px;background:color-mix(in srgb,#d6334a 6%,var(--bg))}
+.aihero{grid-template-columns:auto minmax(0,1fr);margin-bottom:10px}.aicard svg,.aihero svg{color:#d6334a;width:22px;height:22px}
+.steps{padding-left:20px;display:grid;gap:6px;margin:12px 0}.steps code,.set code{font:13px ui-monospace,Menlo,monospace;background:var(--card);border:1px solid var(--line);border-radius:5px;padding:1px 5px}
+.okmsg{color:#2f9e44;font-weight:600}.err{color:#c0263d}
+.log{display:grid;gap:2px;font-size:13px}.log div{display:grid;grid-template-columns:52px minmax(0,1fr) 120px 50px 20px;gap:8px;padding:5px 0;border-bottom:1px solid var(--line)}
+.recap{border:1px solid color-mix(in srgb,#d6334a 40%,var(--line));border-radius:14px;padding:14px 16px;margin-bottom:16px;background:color-mix(in srgb,#d6334a 4%,var(--bg))}.recap b svg{color:#d6334a;vertical-align:-2px}.recap p{margin:8px 0 0;font:16px/1.6 Literata,Georgia,serif}
+.recap .up{min-height:34px;padding:4px 12px;font-size:13px}
+#askBtn.busy svg{animation:spin 1.6s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+#selbar .askai{background:color-mix(in srgb,#d6334a 12%,var(--card));border-color:color-mix(in srgb,#d6334a 45%,var(--line));display:inline-flex;gap:5px;align-items:center}#selbar .askai svg{color:#d6334a}
+.how{padding:8px 0 40px;text-align:center}.how h2{font:600 clamp(26px,3.4vw,36px)/1.1 Literata,Georgia,serif;margin-bottom:20px}
+.how ol{list-style:none;counter-reset:s;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;text-align:left}
+.how li{counter-increment:s;border:1px solid var(--line);border-radius:16px;padding:18px;background:var(--card);display:grid;gap:6px}
+.how li::before{content:counter(s);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font-weight:700}
+.how li b{font:600 18px Literata,serif}.how li span{color:var(--muted);font-size:15px}
+.plan .soon.muted2{background:var(--line);color:var(--ink)}
+.plans{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:900px){.plans{grid-template-columns:1fr}.how ol{grid-template-columns:1fr}}
+@media(max-width:600px){#askBtn .lbl{display:none}#askBtn{padding:6px 9px!important}}
 .cta{text-align:center;padding:56px 18px;margin-top:8px;border-radius:24px;background:color-mix(in srgb,var(--acc) 9%,var(--card))}
 .cta h2{font:600 clamp(26px,3.4vw,36px)/1.1 Literata,serif;margin-bottom:10px}
 .cta .row{justify-content:center;margin-top:18px}
@@ -109,15 +140,16 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{color:#b97a0a;text-s
     <div class="fan" id="fan" aria-hidden="true"></div>
     <div>
       <h1>Lorebook<span class="tld">.io</span></h1>
-      <p class="tag">Fantasy reading, <span class="legend">levelled</span> up.</p>
-      <p>Every character gets a profile that grows as you read and learn more about them. Earn XP, level up your cards and unlock achievements — all without a single spoiler.</p>
-      <ul class="chips" aria-label="Features"><li>Growing character profiles</li><li>XP &amp; levels</li><li>Collectible cards</li><li>Achievements</li><li>Story recaps</li><li>Spoiler-free</li><li class="more">…and much more</li></ul>
+      <p class="tag">Fantasy reading, <span class="legend">powered by AI</span>. No spoilers.</p>
+      <p>An AI reading companion that reads along with you, and only as far as you have. Tap any name for a profile that grows chapter by chapter, ask the book anything, and catch up with recaps. It never looks ahead.</p>
+      <ul class="chips" aria-label="Features"><li>Ask the book</li><li>Living character profiles</li><li>AI chapter recaps</li><li>Smart name recognition</li><li>Spoiler shield</li><li>Cards, XP &amp; levels</li><li class="more">…and much more</li></ul>
       <div class="row">
         <button class="pri" id="addBtn">Add an EPUB</button>
         <button id="sampleBtn">Try the sample book</button>
-        <button class="up" data-upgrade><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex:none"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" opacity=".7"/></svg>Upgrade to AI</button>
+        <button class="up" id="aiBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex:none"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" opacity=".7"/></svg>Connect AI</button>
         <button class="ghost" id="libSettings">Settings</button>
       </div>
+      <div class="aistate" id="aiState" role="status"></div>
       <input type="file" id="epubIn" accept=".epub,application/epub+zip" hidden>
       <input type="file" id="loreIn" accept=".json,application/json" hidden>
     </div>
@@ -192,7 +224,7 @@ mark.uh{color:inherit!important;border-radius:2px;padding:0;cursor:pointer}
     <div class="ttl" id="rTitle"></div>
     <div class="xp" id="xpChip" title="Reader level and XP"><span class="ring" id="xpRing" style="--p:0"><i></i></span><span id="xpTxt">Lv 1</span></div>
     <button id="tocBtn" aria-label="Contents">Contents</button>
-    <button class="up" id="upBtn" data-upgrade title="Lorebook AI"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex:none"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" opacity=".7"/></svg>Upgrade</button>
+    <button class="up" id="askBtn" title="Ask the book"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex:none"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" opacity=".7"/></svg><span class="lbl">Ask</span></button>
     <button id="codexBtn" class="pri" aria-label="Codex">Codex</button>
     <button id="setBtn" aria-label="Settings" title="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <button id="bmBtn" aria-label="Bookmark this page" title="Bookmark this page"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
@@ -200,7 +232,7 @@ mark.uh{color:inherit!important;border-radius:2px;padding:0;cursor:pointer}
   <div id="prog"><i></i></div>
   <div id="page"><article class="content" id="content"></article><div class="chfoot"><button id="prevCh">← Previous</button><button id="nextCh" class="pri">Next chapter →</button></div></div>
   <div id="pfoot"><span id="pfL"></span><span id="pfC"></span><span id="pfR"></span></div>
-  <div id="selbar" hidden role="toolbar" aria-label="Selected text"><button class="hc sw-yellow" data-hc="yellow" aria-label="Highlight yellow"></button><button class="hc sw-green" data-hc="green" aria-label="Highlight green"></button><button class="hc sw-blue" data-hc="blue" aria-label="Highlight blue"></button><button class="hc sw-pink" data-hc="pink" aria-label="Highlight pink"></button><button data-act="quote">Save quote</button><button data-act="add">Add to codex</button><button data-act="look">Look up</button><button data-act="copy">Copy</button></div>
+  <div id="selbar" hidden role="toolbar" aria-label="Selected text"><button class="hc sw-yellow" data-hc="yellow" aria-label="Highlight yellow"></button><button class="hc sw-green" data-hc="green" aria-label="Highlight green"></button><button class="hc sw-blue" data-hc="blue" aria-label="Highlight blue"></button><button class="hc sw-pink" data-hc="pink" aria-label="Highlight pink"></button><button data-act="quote">Save quote</button><button data-act="add">Add to codex</button><button data-act="ask" class="askai"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex:none"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" opacity=".7"/></svg>Ask AI</button><button data-act="look">Look up</button><button data-act="copy">Copy</button></div>
 </section>
 
 <style>
@@ -512,7 +544,7 @@ async function openSample(){const id='sample-saltmere';if(!(await DB.get('books'
 
 async function openBook(id){
  try{
- busy('Opening book…');const rec=await DB.get('books',id);if(!rec)throw new Error('Book not found');
+ AQ.q=[];AQ.stop=false;busy('Opening book…');const rec=await DB.get('books',id);if(!rec)throw new Error('Book not found');
  const ep=rec.kind==='sample'?sampleBook():await parseEpub(rec.data);
  B={id,title:rec.title||ep.title,author:rec.author,zip:ep.zip,chapters:[],res:new Map};
  for(let i=0;i<ep.chapters.length;i++){if(i%8===0){busy(`Preparing chapters ${i+1}/${ep.chapters.length}…`);await sleep(0)}const c=ep.chapters[i],p=prepare(c.raw,c.path);B.chapters.push({path:c.path,title:c.title||p.head||'Section '+(i+1),head:p.head,clean:p.clean,text:p.text,len:p.text.length})}
@@ -576,7 +608,7 @@ function chooseType(name,off){if(!name||name.length<2)return;modal(`<h3 style="f
 function addEnt(name,type,off){L.blocked=(L.blocked||[]).filter(b=>b!==name);let e=L.entities.find(x=>x.name===name||(x.aliases||[]).includes(name));
  if(e){e.hidden=false;e.type=type;L.blocked=(L.blocked||[]).filter(b=>b!==e.name&&!(e.aliases||[]).includes(b))}
  else{let id=slug(name);while(L.entities.some(x=>x.id===id))id+='-2';e={id,name,type,aliases:[name],snapshots:[],portraits:[]};L.entities.push(e)}
- L.added=[...new Set([...(L.added||[]),name])];L.edited=true;saveLore();buildIndex();ST.tapped[e.id]=1;checkLevels(true);saveState();rerenderKeep();toast('Added to codex',`<b>${esc(name)}</b> · ${TYPE_LABEL[type]}`)}
+ e.manual=true;L.added=[...new Set([...(L.added||[]),name])];L.edited=true;saveLore();buildIndex();ST.tapped[e.id]=1;checkLevels(true);saveState();rerenderKeep();toast('Added to codex',`<b>${esc(name)}</b> · ${TYPE_LABEL[type]}`)}
 /* the name to show: the entry's main name once the reader has met it, otherwise the first name they met (avoids revealing later names) */
 function nm(id){const e=IDX.ents.get(id);if(!e)return'';const a=IDX.posA.get(id)||[],p=IDX.pos.get(id)||[];if(!a.includes(e.name))return e.name;const P=Fnum();let first='';for(let i=0;i<p.length&&p[i]<=P;i++){if(a[i]===e.name)return e.name;if(!first)first=a[i]}return first||e.name}
 function knowP(){if(S.knowledge==='current'&&CUR)return B.base[CUR.c]+CUR.read;return Fnum()}
@@ -665,6 +697,7 @@ function advance(F,silent){
  let done=0;for(let c=B.start;c<B.end;c++)if(chDone(c))done++;
  if(done>ST.chDone){ST.xp+=(done-ST.chDone)*25;ST.chDone=done}
  checkAch(silent);updateXP();saveState();
+ aiAfterAdvance();
 }
 function checkLevels(silent,noXP){
  const ups=[];for(const id of IDX.ents.keys()){const lv=level(id),was=ST.lvl[id]||0;if(lv>was){ST.lvl[id]=lv;if(!noXP)ST.xp+=was===0?10:5*lv;ups.push([id,lv,was])}}
@@ -714,13 +747,13 @@ function known(id,extraP){
  const e=IDX.ents.get(id),F=knowF(),Pk=knowP();const ok=g=>g<=Pk||(extraP!=null&&CUR&&g>=B.base[CUR.c]&&g<=extraP);
  const snaps=(e.snapshots||[]).filter(s=>s.afterChapter==null||chDone(s.afterChapter,F));
  let summary='',facts=[],rels=new Map,appearance='',pp='';
- for(const s of snaps){if(s.summary)summary=s.summary;if(s.full){if(s.facts)facts=[];if(s.relations)rels=new Map}if(s.facts)for(const f of s.facts)if(!facts.includes(f))facts.push(f);if(s.relations)for(const r of s.relations)rels.set(r.to,r.label);if(s.appearance)appearance=s.appearance;if(s.portraitPrompt)pp=s.portraitPrompt}
+ let ai=false;for(const s of snaps){if(s.summary){summary=s.summary;ai=!!s.ai}if(s.full){if(s.facts)facts=[];if(s.relations)rels=new Map}if(s.facts)for(const f of s.facts)if(!facts.includes(f))facts.push(f);if(s.relations)for(const r of s.relations)rels.set(r.to,r.label);if(s.appearance)appearance=s.appearance;if(s.portraitPrompt)pp=s.portraitPrompt}
  const pos=(IDX.pos.get(id)||[]).filter(ok);
  const snip=g=>{let c=0;while(c+1<B.chapters.length&&B.base[c+1]<=g)c++;const o=g-B.base[c],t=B.chapters[c].text;const m=IDX.byCh[c].find(x=>x.o===o);const l=m?m.l:0;
   let a=Math.max(0,t.lastIndexOf(' ',Math.max(0,o-90))),b=t.indexOf(' ',Math.min(t.length,o+l+110));if(b<0)b=t.length;
   return{c,o,html:(a>0?'…':'')+esc(t.slice(a,o)).trimStart()+'<b>'+esc(t.slice(o,o+l))+'</b>'+esc(t.slice(o+l,b))+(b<t.length?'…':'')}};
  const aliasesKnown=[...new Set(IDX.byCh.flatMap((arr,c)=>arr.filter(m=>m.e===id&&ok(B.base[c]+m.o)).map(m=>m.a)))];
- return{e,summary,facts,rels:[...rels].filter(([to])=>IDX.ents.has(to)&&unlocked(to)),appearance,pp,count:Math.max(pos.length,ST.tapped[id]?1:0),first:pos.length?snip(pos[0]):null,recent:pos.slice(-4).reverse().map(snip),aliases:aliasesKnown};
+ return{e,ai,summary,facts,rels:[...rels].filter(([to])=>IDX.ents.has(to)&&unlocked(to)),appearance,pp,count:Math.max(pos.length,ST.tapped[id]?1:0),first:pos.length?snip(pos[0]):null,recent:pos.slice(-4).reverse().map(snip),aliases:aliasesKnown};
 }
 const pips=lv=>`<span class="pips" aria-label="Level ${lv} of 5">${[1,2,3,4,5].map(i=>`<i class="${i<=lv?'on':''}"></i>`).join('')}</span>`;
 
@@ -814,7 +847,8 @@ function openDetail(id){
  <div><div class="row" style="gap:6px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game&&S.rarity?`<span class="chip" style="color:var(--r-${r})">${r}</span>`:''}</div><h2>${esc(nm(id))}</h2>
  ${k.aliases.filter(a=>a!==nm(id)).length?`<div class="muted">Also called ${k.aliases.filter(a=>a!==nm(id)).map(esc).join(', ')}</div>`:''}
  ${S.game?`<div class="lvlbar" style="margin-top:14px"><b>Level ${lv}</b><div class="bar"><i style="width:${next?Math.round((n-prev)/(next-prev)*100):100}%"></i></div><span class="muted">${next?`${n}/${next} mentions`:'Max level'}</span></div>`:`<div class="muted" style="margin-top:10px">${n} mentions so far</div>`}
- <h3>What you know so far</h3>${k.summary?`<p style="font-size:17px;margin:0">${esc(k.summary)}</p>`:'<p class="muted" style="margin:0">No written profile yet. Keep your own notes below, or import a lore file.</p><div class="aiteaser"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" style=\"flex:none\"><path d=\"M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z\"/><path d=\"M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z\" opacity=\".7\"/></svg><span><b>AI-written profiles</b> that grow as you read come with Lorebook AI.</span><button class="up" data-upgrade>Upgrade</button></div>'}
+ <h3>What you know so far${k.ai?' <span class="aitag">AI</span>':''}</h3>${k.summary?`<p style="font-size:17px;margin:0">${esc(k.summary)}</p>`:'<p class="muted" style="margin:0">No written profile yet.</p>'}
+ ${aiReady()?`<div class="row" style="margin-top:10px;gap:6px"><button class="up" id="aiProf">${SPARK}${k.summary?'Update with AI':'Write profile with AI'}</button><button id="askAbout">Ask about ${esc(nm(id))}</button></div>`:k.summary?'':`<div class="aiteaser">${SPARK}<span><b>AI profiles</b> that grow as you read: connect an AI engine.</span><button class="up" data-upgrade>Connect AI</button></div>`}
  ${k.facts.length?`<ul class="facts">${k.facts.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:''}${relHTML}
  ${k.first&&S.snippets?`<h3>First appearance · ${esc(B.chapters[k.first.c].title)}</h3><div class="snip">${k.first.html}</div>`:''}
  ${k.recent.length>1&&S.snippets?`<h3>Latest mentions</h3>${k.recent.map(s=>`<div class="snip" data-go="${s.c}|${s.o}" style="cursor:pointer" title="Go to this place">${s.html}</div>`).join('')}`:''}
@@ -829,6 +863,8 @@ function openDetail(id){
  $('#rmP')&&($('#rmP').onclick=async()=>{for(const l of[lv,0]){const key=`${B.id}|${id}|${l}`;if(PORT.has(key)){PORT.delete(key);await DB.del('portraits',key);break}}panelStack.pop();openDetail(id)});
  $('#cpP').onclick=async()=>{const p=k.pp||`Portrait of ${nm(id)}${k.appearance?', '+k.appearance:''}, ${k.summary?k.summary.split('.')[0].toLowerCase()+', ':''}character from the novel "${B.title}". Painterly illustrated ${e.type==='place'?'landscape':'head-and-shoulders portrait'}, soft dramatic light, trading card art, no text.`;try{await navigator.clipboard.writeText(p);toast('Prompt copied','Paste it into any image generator, then upload the result.')}catch(err){modal(`<h3>Image prompt</h3><textarea rows="6" style="width:100%">${esc(p)}</textarea><button class="pri" data-x>Done</button>`)}};
  $('#edE').onclick=()=>editEntity(id);
+ $('#askAbout')&&($('#askAbout').onclick=()=>openAsk(`Who is ${nm(id)}?`));
+ $('#aiProf')&&($('#aiProf').onclick=async ev=>{const b=ev.currentTarget;b.disabled=true;b.lastChild.textContent='Reading every mention…';try{await aiProfile(id);panelStack.pop();openDetail(id);toast('Profile updated',esc(nm(id)))}catch(err){b.disabled=false;b.lastChild.textContent='Try again';toast('AI could not write the profile',esc(err.message))}});
 }
 function modal(html){$('#mBox').innerHTML=html;$('#modal').hidden=false;$('#mBox').querySelector('[data-x]')?.addEventListener('click',()=>$('#modal').hidden=true)}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#modal').hidden=true});
@@ -844,8 +880,8 @@ function editEntity(id){
  <p class="muted" style="font-size:13px;margin:0">Names are matched case-sensitively, as whole words.</p>
  <div class="row"><button class="pri" id="eS">Save</button><button data-x>Cancel</button></div>`);
  $('#eS').onclick=()=>{const name=$('#eN').value.trim();if(!name)return;const al=$('#eA').value.split(',').map(s=>s.trim()).filter(Boolean);
-  if(!id){let nid=slug(name);while(L.entities.some(x=>x.id===nid))nid+='-2';L.entities.push({...e,id:nid,name,type:$('#eT').value,aliases:[name,...al]})}
-  else{const old=e.name;e.name=name;e.type=$('#eT').value;e.aliases=[...new Set([name,...al,...(old&&old!==name?[old]:[])])];const m=$('#eM').value;
+  if(!id){let nid=slug(name);while(L.entities.some(x=>x.id===nid))nid+='-2';L.entities.push({...e,id:nid,name,type:$('#eT').value,aliases:[name,...al],manual:true})}
+  else{const old=e.name;e.name=name;e.type=$('#eT').value;e.manual=true;e.aliases=[...new Set([name,...al,...(old&&old!==name?[old]:[])])];const m=$('#eM').value;
    if(m){const t=L.entities.find(x=>x.id===m);t.aliases=[...new Set([...(t.aliases||[]),...e.aliases])];t.snapshots=[...(t.snapshots||[]),...(e.snapshots||[])].sort((a,b)=>(a.afterChapter??-1)-(b.afterChapter??-1));L.entities=L.entities.filter(x=>x.id!==id);if(ST.notes[id])ST.notes[m]=((ST.notes[m]||'')+'\n'+ST.notes[id]).trim();if(ST.tapped[id])ST.tapped[m]=1;delete ST.lvl[id]}
    if($('#eH').checked){e.hidden=true;block([e.name,...e.aliases])}}
   L.edited=true;saveLore();buildIndex();checkLevels(true);saveState();$('#modal').hidden=true;panelStack=[];cTab=$('#eT').value;openCodex()};
@@ -881,16 +917,259 @@ function openRecap(){const F=ST.F,sums=L.chapterSummaries||{},anySum=Object.keys
   const hl=hls.length?`<div style="margin-top:6px">${hls.map(h=>`<div class="snip" style="border-left-color:${{yellow:'#facc15',green:'#4ade80',blue:'#60a5fa',pink:'#f472b6'}[h.color]}">${esc(h.text.length>200?h.text.slice(0,200)+'…':h.text)}</div>`).join('')}</div>`:'';
   items.push(`<div style="padding:14px 0;border-bottom:1px solid var(--line)"><h3 style="font:600 19px Literata,serif;margin:0">${esc(ch.title)}</h3>${sum}${who?'<div class="muted" style="font-size:13px;margin-top:8px">New in this chapter</div>'+who:''}${hl}</div>`)}
  panelStack=[()=>openToc()];panelStack.push(()=>openRecap());
- panel('Story so far',`<div style="max-width:760px;margin:0 auto">${anySum?'':'<div class="aiteaser" style="margin:0 0 14px"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\" style=\"flex:none\"><path d=\"M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z\"/><path d=\"M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z\" opacity=\".7\"/></svg><span><b>AI chapter summaries</b> come with Lorebook AI. For now you see who and what each chapter introduced, and your highlights.</span><button class="up" data-upgrade>Upgrade</button></div>'}<p class="muted" style="font-size:13px">Most recent first · only chapters you have read</p>${items.join('')||'<p class="muted">Nothing read yet.</p>'}</div>`,true);
- $('#pBody').onclick=e=>{const c=e.target.closest('[data-card]');if(c)openDetail(c.dataset.card)}}
+ panel('Story so far',`<div style="max-width:760px;margin:0 auto">${aiReady()?`<div class="recap"><div class="row" style="justify-content:space-between"><b>${SPARK} Previously…</b><button class="up" id="recapAI">${ST.recap?.F===Fnum()?'Write again':'Write a recap'}</button></div><div id="recapTxt">${ST.recap?`<p>${esc(ST.recap.text)}</p>${ST.recap.F!==Fnum()?'<p class="muted" style="font-size:13px">Written before your latest reading. Write again to catch up.</p>':''}`:`<p class="muted">A short AI recap of everything you've read so far.${pendingAI().length?` The AI hasn't read ${pendingAI().length} of your finished chapters yet: <button class="ghost" id="recapCatch" style="min-height:30px;padding:2px 6px">catch up first</button>`:''}</p>`}</div></div>`:anySum?'':`<div class="aiteaser" style="margin:0 0 14px">${SPARK}<span><b>AI chapter summaries and recaps</b>: connect an AI engine. For now you see who and what each chapter introduced, and your highlights.</span><button class="up" data-upgrade>Connect AI</button></div>`}<p class="muted" style="font-size:13px">Most recent first · only chapters you have read</p>${items.join('')||'<p class="muted">Nothing read yet.</p>'}</div>`,true);
+ $('#pBody').onclick=async e=>{const c=e.target.closest('[data-card]');if(c)openDetail(c.dataset.card);
+  if(e.target.id==='recapCatch'){aiQueue(pendingAI());openAI()}
+  const r=e.target.closest('#recapAI');if(r){r.disabled=true;$('#recapTxt').innerHTML='<p class="muted">Writing your recap…</p>';try{const t=await aiRecap();ST.recap={F:Fnum(),text:t};saveState();panelStack.pop();openRecap()}catch(err){r.disabled=false;$('#recapTxt').innerHTML=`<p class="err">${esc(err.message)}</p>`}}}}
 
-/* Lorebook AI: a preview of the paid tier — no payment exists yet, so it says so */
-function openUpgrade(){modal(`<div style="display:flex;align-items:center;gap:10px;color:#d6334a"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex:none"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L26 18l2.1-.9z" opacity=".7"/></svg><h3 style="font:600 26px Literata,serif;color:var(--ink)">Lorebook AI</h3><span class="soon" style="font:600 12px var(--ui);padding:3px 10px;border-radius:999px;background:#d6334a;color:#fff">Coming soon</span></div>
- <p style="margin:0;font-size:17px">Your books, completely upgraded with AI — and still never a spoiler.</p>
- <ul style="margin:0;padding-left:20px;display:grid;gap:6px;font-size:15px"><li><b>AI recognition</b> of names, places, nicknames and lore terms</li><li><b>Living character profiles</b> written by AI as you read</li><li><b>Chapter summaries</b> for Story so far</li><li><b>Ask the book</b> about anything you've already read</li><li><b>AI portraits</b> that evolve with each character</li></ul>
- <p class="muted" style="margin:0;font-size:14px">Lorebook AI isn't available yet, and nothing can be bought here. Everything in the free version keeps working.</p>
- <div class="row"><button class="pri" data-x>Got it</button></div>`)}
-document.addEventListener('click',e=>{if(e.target.closest('[data-upgrade]')){e.preventDefault();e.stopPropagation();openUpgrade()}},true);
+/* ================= AI: spoiler-free by construction =================
+   The AI only ever receives chapters the reader has finished (or the text up to their furthest point).
+   Providers: the local bridge (lore.py serve -> Claude Code -> your Claude subscription), Ollama, or a Claude API key.
+   Every call is counted against a daily limit kept in this browser; the bridge keeps its own limits too. */
+const SPARK='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex:none"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" opacity=".7"/></svg>';
+const AID={provider:'off',bridgeUrl:'http://127.0.0.1:8787',bridgeCode:'',bridgeInfo:null,ollamaUrl:'http://127.0.0.1:11434',ollamaModel:'qwen2.5:7b',apiKey:'',apiModel:'claude-haiku-5-5',cap:60,auto:true,maxChars:48000};
+let AIS={...AID};try{AIS={...AID,...JSON.parse(localStorage.getItem('lorebook.ai')||'{}')}}catch(e){}
+const saveAI=()=>{try{localStorage.setItem('lorebook.ai',JSON.stringify(AIS))}catch(e){}};
+const PROV={off:'Off',bridge:'Claude subscription',ollama:'Ollama',anthropic:'Claude API key'};
+const AI_SYS="You are Lorebook, a spoiler-free reading companion. You only know what is in the text you are given. Never use outside knowledge of this book, its sequels, adaptations or author, even if you recognise it, and never hint at anything that has not happened yet in the given text. Reply with JSON only when asked for JSON.";
+class AIErr extends Error{constructor(m,kind){super(m);this.kind=kind}}
+const dayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function aiReady(){const p=AIS.provider;return p==='bridge'?!!AIS.bridgeCode.trim():p==='anthropic'?!!AIS.apiKey.trim():p==='ollama'}
+function aiLabel(){if(!aiReady())return'';const p=AIS.provider;return p==='bridge'?'Claude'+(AIS.bridgeInfo?.model?' · '+AIS.bridgeInfo.model:''):p==='ollama'?'Ollama · '+AIS.ollamaModel:'Claude API · '+AIS.apiModel.replace(/^claude-/,'')}
+function aiUsage(){let u;try{u=JSON.parse(localStorage.getItem('lorebook.aiusage')||'{}')}catch(e){u={}}if(u.day!==dayStr())u={day:dayStr(),calls:0,chars:0,log:u.log||[]};return u}
+function aiLog(task,ms,inC,outC,ok){const u=aiUsage();u.calls++;u.chars+=inC+outC;u.log=[{t:Date.now(),task,ms,inC,outC,ok},...(u.log||[])].slice(0,20);try{localStorage.setItem('lorebook.aiusage',JSON.stringify(u))}catch(e){}}
+function parseJ(t){t=String(t||'').trim().replace(/^```(?:json)?\s*|\s*```$/g,'');try{return JSON.parse(t)}catch(e){}const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>=0&&b>a){try{return JSON.parse(t.slice(a,b+1))}catch(e){}}throw new AIErr('The AI answer could not be read. Try again.','model')}
+const str=(x,n=600)=>String(x??'').replace(/\s+/g,' ').trim().slice(0,n);
+async function aiCall({task,system=AI_SYS,prompt,json=false,max=3000}){
+ if(!aiReady())throw new AIErr('AI is not connected. Choose an AI engine first.','setup');
+ if(aiUsage().calls>=AIS.cap)throw new AIErr(`Today's AI limit of ${AIS.cap} calls is reached. It resets tomorrow, or raise it in AI settings.`,'limit');
+ const t0=Date.now();let text='',sent=false;
+ const net=m=>e=>{throw new AIErr(m,'net')};
+ try{
+  if(AIS.provider==='bridge'){
+   const r=await fetch(AIS.bridgeUrl.replace(/\/$/,'')+'/llm',{method:'POST',headers:{'Content-Type':'application/json','X-Lorebook-Code':AIS.bridgeCode.trim()},body:JSON.stringify({task,system,prompt,json,max_tokens:max})}).catch(net('Could not reach the bridge. Is “python lore.py serve” still running on your computer?'));
+   sent=true;const j=await r.json().catch(()=>({}));
+   if(j.backend){AIS.bridgeInfo={backend:j.backend,model:j.model,calls_today:j.calls_today,daily:j.daily,calls_run:j.calls_run,max_calls:j.max_calls};saveAI()}
+   if(!r.ok||!j.ok)throw new AIErr(j.message||('Bridge error '+r.status),j.error==='limit'?'limit':j.error==='code'?'setup':'model');
+   text=j.text||'';
+  }else if(AIS.provider==='ollama'){
+   const r=await fetch(AIS.ollamaUrl.replace(/\/$/,'')+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:AIS.ollamaModel,stream:false,messages:[{role:'system',content:system},{role:'user',content:prompt}],...(json?{format:'json'}:{}),options:{temperature:.2,num_ctx:16384}})}).catch(net('Could not reach Ollama. Is it running, and was it started with OLLAMA_ORIGINS="*"?'));
+   sent=true;const j=await r.json().catch(()=>({}));if(!r.ok)throw new AIErr(j.error||('Ollama error '+r.status),'model');text=j.message?.content||'';
+  }else{
+   const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':AIS.apiKey.trim(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:AIS.apiModel,max_tokens:max,system,messages:[{role:'user',content:prompt}]})}).catch(net('Could not reach the Claude API.'));
+   sent=true;const j=await r.json().catch(()=>({}));
+   if(!r.ok)throw new AIErr(j.error?.message||('API error '+r.status),r.status===429?'limit':r.status===401||r.status===403?'setup':'model');
+   text=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
+  }
+ }finally{if(sent)aiLog(task,Date.now()-t0,prompt.length+system.length,text.length,!!text)}
+ if(!text.trim())throw new AIErr('The AI returned an empty answer. Try again.','model');
+ return json?parseJ(text):text.trim();
+}
+
+/* ---- what the AI may see ---- */
+const readable=c=>c>=B.start&&c<B.end&&!B.skip.has(c)&&B.chapters[c].len>=300;
+const doneList=()=>{const a=[];for(let c=B.start;c<B.end;c++)if(readable(c)&&chDone(c))a.push(c);return a};
+const aiDone=c=>!!L.ai?.done?.[c];
+const pendingAI=()=>doneList().filter(c=>!aiDone(c));
+function sumsUpTo(c,limit=14000){const out=[];for(let i=B.start;i<c;i++){const s=L.chapterSummaries?.[i];if(s&&chDone(i))out.push(`${i-B.start+1}. ${B.chapters[i].title}: ${s}`)}let t=out.join('\n');if(t.length>limit)t='…\n'+t.slice(-limit);return t}
+function profileBefore(e,c){let s='';for(const x of e.snapshots||[])if(x.afterChapter==null||x.afterChapter<c)s=x.summary||s;return s}
+function clip(t,mx){return t.length>mx?t.slice(0,Math.round(mx*.65))+'\n[…]\n'+t.slice(-Math.round(mx*.35)):t}
+function addSnap(e,snap){e.snapshots=(e.snapshots||[]).filter(s=>!(s.ai&&s.afterChapter===snap.afterChapter));e.snapshots.push(snap);e.snapshots.sort((a,b)=>(a.afterChapter??-1)-(b.afterChapter??-1))}
+
+/* ---- 1. read a finished chapter: summary, names (incl. new ones), profiles ---- */
+async function analyseChapter(c){
+ if(!readable(c)||!chDone(c))return{skipped:true};
+ const ch=B.chapters[c];
+ const ids=[...new Set((IDX.byCh[c]||[]).map(m=>m.e))].sort((a,b)=>IDX.byCh[c].filter(m=>m.e===b).length-IDX.byCh[c].filter(m=>m.e===a).length).slice(0,40);
+ const known=ids.map(id=>{const e=IDX.ents.get(id),p=profileBefore(e,c),al=(e.aliases||[]).filter(a=>a!==e.name).slice(0,4);return`- ${e.name} | ${e.type}${al.length?' | also: '+al.join(', '):''}${p?' | '+p.slice(0,240):''}`});
+ const prompt=`Book: "${B.title}"${B.author?' by '+B.author:''}.
+The reader has just finished chapter ${c-B.start+1}, "${ch.title}". Earlier chapters, summarised:
+${sumsUpTo(c)||'(this is the first chapter)'}
+
+Entries already in the reader's codex that this chapter mentions (name | type | other names | current profile):
+${known.join('\n')||'(none yet)'}
+
+Chapter text:
+"""
+${clip(ch.text,AIS.maxChars)}
+"""
+
+Return JSON only, in this shape:
+{"chapter_summary":"2-3 sentences: what happens in this chapter only",
+ "entities":[{"name":"exact name as written in the text","type":"character|place|group|term","aliases":["other exact forms used for it in the text"],
+   "summary":"1-2 sentences: who or what this is, as of the end of this chapter","facts":["up to 6 short facts known so far, most important first"],
+   "appearance":"physical description given so far, or empty","relations":[{"to":"name of another entry","label":"e.g. sister of"}],
+   "portrait_prompt":"one-line image prompt from the description so far, or empty"}],
+ "not_names":["names from the codex list above that are not really names or world terms"]}
+Include the characters, places, groups (families, orders, peoples) and world-specific terms (invented words, magic, creatures, titles, objects) that matter in this chapter, at most 15, most important first. For entries already in the codex, use their name and write the updated profile, combining the current profile with this chapter. Use only what the text so far states or clearly shows.`;
+ const data=await aiCall({task:'chapter',prompt,json:true,max:4000});
+ return mergeAnalysis(c,data);
+}
+function mergeAnalysis(c,data){
+ const text=B.chapters[c].text,bl=new Set(L.blocked||[]);let added=0,updated=0;
+ const look=new Map;for(const e of L.entities)for(const a of [e.name,...(e.aliases||[])])if(a)look.set(a.toLowerCase(),e);
+ const pend=[];
+ for(const x of Array.isArray(data.entities)?data.entities.slice(0,20):[]){
+  if(!x||typeof x!=='object')continue;
+  const forms=[str(x.name,60),...(Array.isArray(x.aliases)?x.aliases:[]).map(a=>str(a,60))].map(a=>a.replace(/['’]s$/,'')).filter(a=>a.length>=2&&!bl.has(a));
+  const inText=forms.filter(a=>text.includes(a));if(!inText.length)continue; // never trust a name that is not in the chapter
+  const type=TYPES.includes(x.type)?x.type:'term';
+  let e=null;for(const f of forms){e=look.get(f.toLowerCase());if(e)break}
+  if(e&&e.hidden)continue; // removed by the reader or earlier
+  if(!e){let id=slug(inText[0]);while(L.entities.some(y=>y.id===id))id+='-2';e={id,name:inText[0],type,aliases:[...new Set(inText)],snapshots:[],portraits:[],ai:true};L.entities.push(e);added++}
+  else{e.aliases=[...new Set([...(e.aliases||[e.name]),...inText])];if(!e.manual&&e.type!==type)e.type=type;updated++}
+  for(const f of inText)look.set(f.toLowerCase(),e);
+  const prev=(e.snapshots||[]).filter(s=>s.afterChapter==null||s.afterChapter<c).pop()||{};
+  const facts=(Array.isArray(x.facts)?x.facts:[]).map(f=>str(f,200)).filter(Boolean).slice(0,6);
+  pend.push([e,{afterChapter:c,full:true,ai:true,summary:str(x.summary,500)||prev.summary||'',facts:facts.length?facts:(prev.facts||[]),appearance:str(x.appearance,300)||prev.appearance||'',portraitPrompt:str(x.portrait_prompt,300)||prev.portraitPrompt||'',rel:Array.isArray(x.relations)?x.relations:[],prevRel:prev.relations||[]}]);
+ }
+ for(const[e,s]of pend){const rels=[];for(const r of s.rel.slice(0,6)){const t=look.get(str(r?.to,60).toLowerCase());if(t&&t!==e&&!t.hidden&&r.label)rels.push({to:t.id,label:str(r.label,40)})}
+  s.relations=rels.length?rels:s.prevRel;delete s.rel;delete s.prevRel;addSnap(e,s)}
+ for(const n of Array.isArray(data.not_names)?data.not_names:[]){const e=look.get(str(n,60).toLowerCase());if(e&&!e.manual&&!e.ai&&!(e.snapshots||[]).some(s=>!s.ai)&&!(L.added||[]).includes(e.name)){e.hidden=true;e.aiHidden=true}}
+ const sum=str(data.chapter_summary,900);L.chapterSummaries=L.chapterSummaries||{};
+ L.ai=L.ai||{done:{},sums:[]};L.ai.done=L.ai.done||{};L.ai.sums=L.ai.sums||[];
+ if(sum){L.chapterSummaries[c]=sum;if(!L.ai.sums.includes(c))L.ai.sums.push(c)}
+ L.ai.done[c]=Date.now();L.ai.by=aiLabel();L.edited=true;
+ return{added,updated};
+}
+/* queue: chapters are read one at a time in the background while you keep reading */
+const AQ={q:[],running:false,stop:false,now:''};
+function aiQueue(cs){for(const c of cs)if(!AQ.q.includes(c)&&!aiDone(c))AQ.q.push(c);AQ.q.sort((a,b)=>a-b);aiRun()}
+async function aiRun(){if(AQ.running||!B)return;AQ.running=true;const bid=B.id;let n=0,add=0,upd=0,err=null;
+ while(AQ.q.length&&B&&B.id===bid&&!AQ.stop){const c=AQ.q[0];AQ.now=B.chapters[c].title;aiBusy();
+  try{const r=await analyseChapter(c);AQ.q.shift();if(B&&B.id===bid&&!r.skipped){n++;add+=r.added;upd+=r.updated;await saveLore();buildIndex()}}
+  catch(e){err=e;break}}
+ AQ.running=false;AQ.stop=false;AQ.now='';
+ if(B&&B.id===bid){if(n){saveState();updateXP();if(reading()&&!(getSelection()?.toString().trim()))rerenderKeep();checkLevels()}
+  if(err){AQ.q=[];toast('AI paused',esc(err.message))}else if(n)toast(`AI read ${n} chapter${n>1?'s':''}`,`${upd} profile${upd===1?'':'s'} updated${add?` · ${add} new name${add>1?'s':''}`:''}`)}
+ aiBusy();if($('#pTitle').textContent==='AI'&&!$('#panel').hidden)openAI(true);
+}
+function aiBusy(){const b=$('#askBtn');if(b){b.classList.toggle('busy',AQ.running);b.title=AQ.running?`AI is reading “${AQ.now}”…`:'Ask the book'}const p=$('#aiProg');if(p)p.textContent=AQ.running?`Reading “${AQ.now}”… ${AQ.q.length} left`:''}
+/* after each finished chapter (called from advance) */
+function aiAfterAdvance(){if(!AIS.auto||!aiReady()||!B)return;const p=pendingAI().filter(c=>!AQ.q.includes(c));if(!p.length)return;
+ if(p.length<=3)aiQueue(p);else if(!B.aiNag){B.aiNag=1;toast(`${p.length} chapters not read by the AI yet`,'Catch up from the AI menu')}}
+
+/* ---- 2. ask the book ---- */
+function askContext(q,sel){
+ const F=ST.F,ch=B.chapters[F.c];const cur=readable(F.c)?ch.text.slice(Math.max(0,F.o-7000),F.o):'';
+ const ql=(q+' '+(sel||'')).toLowerCase();const ids=new Set;
+ for(const e of IDX.ents.values())if(unlocked(e.id)&&[e.name,...(e.aliases||[])].some(a=>a&&a.length>2&&ql.includes(a.toLowerCase())))ids.add(e.id);
+ const recent=new Map;for(const m of IDX.byCh[F.c]||[])if(m.o<=F.o)recent.set(m.e,(recent.get(m.e)||0)+1);
+ [...recent].sort((a,b)=>b[1]-a[1]).slice(0,8).forEach(([id])=>ids.add(id));
+ const prof=[...ids].slice(0,16).map(id=>{const k=known(id);return`- ${nm(id)} (${TYPE_LABEL[k.e.type].toLowerCase()})${k.summary?': '+k.summary:''}${k.facts.length?' Facts: '+k.facts.slice(0,4).join('; '):''}`});
+ return`Book: "${B.title}"${B.author?' by '+B.author:''}. The reader is in chapter ${F.c-B.start+1}, "${ch.title}" (${Math.round(F.o/Math.max(1,ch.len)*100)}% through it).
+
+Summaries of the chapters they have finished:
+${sumsUpTo(F.c+(chDone(F.c)?1:0))||'(none yet)'}
+
+What the reader knows about relevant names:
+${prof.join('\n')||'(nothing yet)'}
+
+The last text they read:
+"""
+${cur||'(start of the chapter)'}
+"""`+(sel?`\n\nThe passage they selected:\n"""\n${sel.slice(0,1500)}\n"""`:'');
+}
+async function askAI(q,sel){
+ const hist=(ST.chat||[]).slice(-3).map(m=>`Reader: ${m.q}\nYou: ${m.a}`).join('\n\n');
+ const prompt=askContext(q,sel)+(hist?`\n\nEarlier in this conversation:\n${hist}`:'')+`\n\nAnswer the reader's question in 2-5 sentences, using only the material above. If the answer is not there, say the book hasn't told them that yet; do not guess. Never mention or hint at anything that happens later in the book.\n\nQUESTION: ${q}`;
+ return aiCall({task:'ask',prompt,max:700});
+}
+let askSel='';
+function openAsk(pre,sel){panelStack=[];askSel=sel||'';renderAsk(pre)}
+function renderAsk(pre){
+ panelStack=[()=>renderAsk()];const chat=ST.chat||[],F=ST.F;
+ const ents=[...IDX.ents.values()].filter(e=>e.type==='character'&&unlocked(e.id)).sort((a,b)=>seenCount(b.id)-seenCount(a.id)).slice(0,2);
+ const sugg=[...ents.map(e=>`Who is ${nm(e.id)}?`),'What just happened?','Remind me where the story is'];
+ const md=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+ panel('Ask the book',`<div class="ask">
+ ${aiReady()?'':`<div class="aicard">${SPARK}<div><b>Connect an AI first</b><div class="muted">Use your Claude subscription, a free local model or an API key.</div></div><button class="up" data-ai>Connect AI</button></div>`}
+ <div class="shield">${SHIELD}<span>Answers use only the ${F.c-B.start+1} chapter${F.c-B.start?'s':''} you've reached${chDone(F.c)?'':' (up to where you are)'}. Nothing ahead.</span></div>
+ <div class="msgs" id="msgs">${chat.length?chat.map(m=>`<div class="q">${esc(m.q)}</div><div class="a">${md(m.a)}</div>`).join(''):'<p class="muted" style="text-align:center">Ask about a character, a place, a word, or what just happened.</p>'}</div>
+ ${askSel?`<div class="snip" style="margin:8px 0">“${esc(askSel.length>220?askSel.slice(0,220)+'…':askSel)}”</div>`:''}
+ <div class="sugg">${sugg.map(s=>`<button data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+ <form id="askF" class="askrow"><textarea id="askIn" rows="2" placeholder="Ask anything about what you've read…" aria-label="Your question">${esc(pre||'')}</textarea><button class="pri" id="askGo">Ask</button></form>
+ ${chat.length?'<div style="text-align:center"><button class="ghost" id="askClr" style="font-size:13px;min-height:32px">Clear conversation</button></div>':''}
+ <p class="muted" style="font-size:12px;text-align:center">${aiReady()?esc(aiLabel())+' · ':''}${aiUsage().calls}/${AIS.cap} AI calls today</p></div>`,false);
+ const m=$('#msgs');m.scrollTop=m.scrollHeight;const inp=$('#askIn');if(pre){inp.focus();inp.setSelectionRange(pre.length,pre.length)}
+ inp.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#askF').requestSubmit()}};
+ $('#askF').onsubmit=async e=>{e.preventDefault();const q=inp.value.trim();if(!q)return;if(!aiReady())return openAI();
+  m.insertAdjacentHTML('beforeend',`<div class="q">${esc(q)}</div><div class="a typing"><i></i><i></i><i></i></div>`);m.scrollTop=m.scrollHeight;inp.value='';$('#askGo').disabled=true;
+  try{const a=await askAI(q,askSel);ST.chat=[...(ST.chat||[]),{q,a,at:Date.now(),F:Fnum()}].slice(-30);askSel='';saveState();renderAsk()}
+  catch(err){m.lastElementChild.outerHTML=`<div class="a err">${esc(err.message)}${err.kind==='setup'?' <button data-ai>AI settings</button>':''}</div>`;$('#askGo').disabled=false}};
+ $('#pBody').onclick=e=>{const s=e.target.closest('[data-q]');if(s){inp.value=s.dataset.q;$('#askF').requestSubmit()}if(e.target.id==='askClr'){ST.chat=[];saveState();renderAsk()}if(e.target.closest('[data-ai]'))openAI()};
+}
+
+/* ---- 3. a card profile written from every mention you've read ---- */
+async function aiProfile(id){
+ const e=IDX.ents.get(id),P=Fnum(),pos=(IDX.pos.get(id)||[]).filter(g=>g<=P);if(!pos.length)throw new AIErr('Nothing read about this yet.','model');
+ const pick=pos.length<=22?pos:Array.from({length:22},(_,i)=>pos[Math.round(i*(pos.length-1)/21)]);
+ const wins=pick.map(g=>{let c=B.start;while(c+1<B.chapters.length&&B.base[c+1]<=g)c++;const o=g-B.base[c],t=B.chapters[c].text,lim=c===ST.F.c?ST.F.o:t.length;return`[${B.chapters[c].title}] …${t.slice(Math.max(0,o-320),Math.min(lim,o+320)).replace(/\s+/g,' ')}…`});
+ const k=known(id);
+ const prompt=`Book: "${B.title}". Write the profile of a single entry for a reader's codex: "${e.name}" (${e.type}${(e.aliases||[]).length>1?', also called '+e.aliases.filter(a=>a!==e.name).join(', '):''}).
+Current profile: ${k.summary||'(none)'}
+Every passage the reader has read that mentions it, in order:
+${wins.join('\n')}
+
+Return JSON only: {"summary":"1-2 sentences: who or what this is, as far as the reader knows","facts":["up to 6 short facts, most important first"],"appearance":"physical description given so far, or empty","relations":[{"to":"name","label":"e.g. brother of"}],"portrait_prompt":"one-line image prompt from the description so far, or empty"}
+Use only these passages.`;
+ const d=await aiCall({task:'profile',prompt,json:true,max:1200});
+ const look=new Map;for(const x of L.entities)if(!x.hidden)for(const a of [x.name,...(x.aliases||[])])look.set(a.toLowerCase(),x);
+ const rels=(Array.isArray(d.relations)?d.relations:[]).map(r=>{const t=look.get(str(r?.to,60).toLowerCase());return t&&t.id!==id&&r.label?{to:t.id,label:str(r.label,40)}:null}).filter(Boolean).slice(0,6);
+ let after=chDone(ST.F.c)?ST.F.c:ST.F.c-1;if(after<B.start)after=null;
+ const ent=L.entities.find(x=>x.id===id);addSnap(ent,{afterChapter:after,full:true,ai:true,summary:str(d.summary,500),facts:(Array.isArray(d.facts)?d.facts:[]).map(f=>str(f,200)).filter(Boolean).slice(0,6),appearance:str(d.appearance,300),relations:rels,portraitPrompt:str(d.portrait_prompt,300)});
+ L.edited=true;await saveLore();buildIndex();
+}
+
+/* ---- 4. "previously on…" ---- */
+async function aiRecap(){const s=sumsUpTo(ST.F.c+(chDone(ST.F.c)?1:0),20000);if(!s)throw new AIErr('No chapter summaries yet. Let the AI read your finished chapters first.','model');
+ return aiCall({task:'recap',prompt:`Book: "${B.title}". Here are summaries of the chapters the reader has finished:\n${s}\n\nWrite a "Previously…" recap in 4-7 sentences that helps them pick the story back up: where things stand, who matters right now and what is unresolved. Use only these summaries; never hint at what comes next.`,max:700})}
+
+/* ---- setup panel ---- */
+async function aiTest(){const o=$('#aiTestOut');o.className='muted';o.textContent='Testing…';
+ try{if(AIS.provider==='bridge'){const r=await fetch(AIS.bridgeUrl.replace(/\/$/,'')+'/health',{headers:{'X-Lorebook-Code':AIS.bridgeCode.trim()}}).catch(()=>{throw new AIErr('Could not reach the bridge at '+AIS.bridgeUrl+'. Start it with “python lore.py serve” and keep the window open.')});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new AIErr(j.message||'Bridge error '+r.status);AIS.bridgeInfo=j;saveAI();o.className='okmsg';o.textContent=`Connected: ${j.backend==='claude'?'Claude subscription':j.backend} · model ${j.model} · ${j.calls_today}/${j.daily||'∞'} bridge calls today`}
+  else if(AIS.provider==='ollama'){const r=await fetch(AIS.ollamaUrl.replace(/\/$/,'')+'/api/tags').catch(()=>{throw new AIErr('Could not reach Ollama. Start it with OLLAMA_ORIGINS="*" set so this page may talk to it.')});const j=await r.json();const ms=(j.models||[]).map(m=>m.name);o.className=ms.includes(AIS.ollamaModel)?'okmsg':'';o.textContent=ms.includes(AIS.ollamaModel)?`Connected · ${AIS.ollamaModel} is installed`:`Connected, but “${AIS.ollamaModel}” isn't installed. Installed: ${ms.join(', ')||'none'}`}
+  else{const t=await aiCall({task:'test',prompt:'Reply with the single word OK.',max:5});o.className='okmsg';o.textContent='Connected · the API answered: '+t.slice(0,20)}
+  renderLibAI()}
+ catch(e){o.className='err';o.textContent=e.message}}
+function openAI(keep){panelStack=[()=>openAI(true)];const y=keep?$('#pBody').scrollTop:0;const u=aiUsage(),p=AIS.provider;
+ const inp=(k,ph,type='text')=>`<input data-ai="${k}" type="${type}" value="${esc(AIS[k]||'')}" placeholder="${esc(ph)}" style="width:100%" autocomplete="off" spellcheck="false">`;
+ let bk='';if(B){const d=doneList(),n=d.filter(aiDone).length,pend=d.length-n;
+  bk=`<h3>This book</h3><p style="margin:0">The AI has read <b>${n}</b> of the <b>${d.length}</b> chapter${d.length===1?'':'s'} you've finished${B.end-B.start>d.length?` (out of ${B.end-B.start})`:''}.</p>
+  <div class="row" style="margin-top:10px">${pend?`<button class="up" id="aiCatch" ${AQ.running||!aiReady()?'disabled':''}>${SPARK}Catch up · ${pend} chapter${pend>1?'s':''} (${pend} call${pend>1?'s':''})</button>`:''}${AQ.running?'<button id="aiStop">Stop</button>':''}${L.ai?'<button class="ghost" id="aiClear">Remove AI data</button>':''}</div><div class="muted" id="aiProg" style="font-size:14px;margin-top:6px"></div>`}
+ panel('AI',`<div class="set">
+ <div class="aihero">${SPARK}<div><b>${aiReady()?'AI connected':'Connect an AI engine'}</b><div class="muted">${aiReady()?esc(aiLabel()):'Lorebook works without AI. With it, every chapter you finish is read by the AI too: profiles, summaries, new names, and answers to your questions.'}</div></div></div>
+ <div class="shield">${SHIELD}<span>The AI only gets chapters you have finished (or the text up to where you are when you ask). Never anything ahead.</span></div>
+ <h3>AI engine</h3>${seg2('provider',[['off','Off'],['bridge','Claude subscription'],['ollama','Ollama (free, local)'],['anthropic','Claude API key']])}
+ ${p==='bridge'?`<ol class="steps"><li>Install <a href="https://code.claude.com" target="_blank" rel="noopener">Claude Code</a>, run <code>claude</code> once and log in with your Claude account.</li><li>Download <a href="https://raw.githubusercontent.com/ludvigdavid/lorebook.io/main/lore.py" target="_blank" rel="noopener">lore.py</a> and run <code>python lore.py serve</code>. Keep the window open while you read.</li><li>Paste the pairing code it prints below, then press Test.</li></ol>
+  ${F('Pairing code',inp('bridgeCode','e.g. 1a2b-3c4d-5e6f'))}${F('Bridge address',inp('bridgeUrl','http://127.0.0.1:8787'))}
+  <p class="muted" style="font-size:13px">Uses your plan's usage, at no extra cost. The bridge has its own limits (60 calls a session, 120 a day by default; change them with --max-calls and --daily) and stops cleanly if Claude says a limit is reached. Keep extra usage turned off in your Claude settings so a limit only means a pause. Choose the model on the bridge: <code>--model haiku</code> (default, lightest) or <code>sonnet</code>. Your browser may ask to allow access to devices on your local network: allow it.</p>`:''}
+ ${p==='ollama'?`${F('Ollama address',inp('ollamaUrl','http://127.0.0.1:11434'))}${F('Model',inp('ollamaModel','qwen2.5:7b'))}<p class="muted" style="font-size:13px">Free and private: runs on your computer. Start Ollama with the environment variable <code>OLLAMA_ORIGINS="*"</code> so this page may talk to it. Smaller models are weaker at long chapters.</p>`:''}
+ ${p==='anthropic'?`${F('API key',inp('apiKey','sk-ant-…','password'))}${F('Model',`<select data-ai="apiModel">${[['claude-haiku-5-5','Haiku 5.5 · cheapest'],['claude-sonnet-5-5','Sonnet 5.5 · best value'],['claude-opus-5-5','Opus 5.5 · strongest']].map(([v,l])=>`<option value="${v}" ${AIS.apiModel===v?'selected':''}>${l}</option>`).join('')}</select>`)}<p class="muted" style="font-size:13px">A key from the Claude Console, billed per use, separate from a Claude subscription. It is stored only in this browser and sent only to Anthropic. Set a spending limit in the Console.</p>`:''}
+ ${p!=='off'?`<div class="row"><button id="aiTest">Test connection</button><span id="aiTestOut" class="muted" aria-live="polite"></span></div>`:''}
+ <h3>Limits</h3>
+ ${F('AI calls per day',`<div class="row"><input type="range" data-ai="cap" min="5" max="300" step="5" value="${AIS.cap}" style="flex:1"><span style="width:56px;text-align:right">${AIS.cap}</span></div>`,'Counted in this browser. One finished chapter is one call; each question is one call.')}
+ <p style="margin:4px 0 0">Today: <b>${u.calls}</b> of ${AIS.cap} calls${AIS.provider==='bridge'&&AIS.bridgeInfo?` · bridge: ${AIS.bridgeInfo.calls_today??'?'}/${AIS.bridgeInfo.daily||'∞'} today`:''}</p>
+ ${togAI('auto','Read each chapter when I finish it','Background, one call per chapter. Off: only when you press Catch up.')}
+ ${F('Text sent per chapter',`<select data-ai="maxChars">${[[24000,'Up to 24,000 characters · lightest'],[48000,'Up to 48,000 characters'],[90000,'Up to 90,000 characters · whole long chapters']].map(([v,l])=>`<option value="${v}" ${+AIS.maxChars===v?'selected':''}>${l}</option>`).join('')}</select>`,'Longer chapters are trimmed in the middle')}
+ ${bk}
+ ${u.log?.length?`<h3>Recent calls</h3><div class="log">${u.log.slice(0,8).map(l=>`<div><span>${new Date(l.t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span><span>${esc(l.task)}</span><span>${Math.round((l.inC+l.outC)/4/100)/10}k tokens est.</span><span>${(l.ms/1000).toFixed(1)} s</span><span>${l.ok?'✓':'✕'}</span></div>`).join('')}</div>`:''}
+ <p class="muted" style="font-size:13px;margin-top:20px">Text from your book is sent to the engine you choose: your own computer (bridge, Ollama) and from there to Claude, or Anthropic directly with an API key. Nothing goes to Lorebook.</p></div>`,false);
+ $('#pBody').scrollTop=y;aiBusy();
+ const body=$('#pBody');
+ body.onclick=e=>{const b=e.target.closest('[data-v]');if(b&&b.parentElement.dataset.aikey){AIS[b.parentElement.dataset.aikey]=b.dataset.v;saveAI();openAI(true);renderLibAI()}
+  const t=e.target.closest('[data-at]');if(t){AIS[t.dataset.at]=!AIS[t.dataset.at];saveAI();openAI(true)}
+  if(e.target.id==='aiTest')aiTest();
+  if(e.target.closest('#aiCatch')){aiQueue(pendingAI());openAI(true)}
+  if(e.target.id==='aiStop'){AQ.stop=true;AQ.q=[];e.target.disabled=true}
+  if(e.target.id==='aiClear')confirmBox('Remove everything the AI added to this book: its profiles, summaries and the names it found?',async()=>{L.entities=L.entities.filter(x=>!x.ai);for(const x of L.entities){x.snapshots=(x.snapshots||[]).filter(s=>!s.ai);if(x.aiHidden){x.hidden=false;delete x.aiHidden}}for(const c of L.ai?.sums||[])delete L.chapterSummaries[c];delete L.ai;await saveLore();buildIndex();openAI(true)})};
+ body.oninput=e=>{const k=e.target.dataset.ai;if(!k)return;let v=e.target.value;if(e.target.type==='range'){v=+v;e.target.nextElementSibling.textContent=v}if(k==='maxChars')v=+v;AIS[k]=v;if(k==='bridgeCode'||k==='bridgeUrl')AIS.bridgeInfo=null;saveAI();renderLibAI()};
+}
+const seg2=(k,opts)=>`<div class="seg" data-aikey="${k}">${opts.map(([v,l])=>`<button data-v="${v}" class="${AIS[k]===v?'on':''}">${l}</button>`).join('')}</div>`;
+const togAI=(k,label,sub)=>`<label class="f" style="grid-template-columns:auto minmax(0,1fr);justify-content:start"><input type="checkbox" data-at="${k}" ${AIS[k]?'checked':''} style="width:22px;height:22px"><span>${label}${sub?`<small>${sub}</small>`:''}</span></label>`;
+const SHIELD='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>';
+function renderLibAI(){const b=$('#aiBtn');if(!b)return;const on=aiReady();b.innerHTML=`${SPARK}${on?'AI on':'Connect AI'}`;b.classList.toggle('on',on);const s=$('#aiState');if(s)s.innerHTML=on?`<i class="dot on"></i>AI engine: <b>${esc(aiLabel())}</b> · ${aiUsage().calls}/${AIS.cap} calls today`:`<i class="dot"></i>No AI connected · Lorebook still works with smart rules`}
+document.addEventListener('click',e=>{if(e.target.closest('[data-upgrade]')){e.preventDefault();e.stopPropagation();openAI()}},true);
 
 /* settings */
 function seg(key,opts){return`<div class="seg" data-key="${key}">${opts.map(([v,l])=>`<button data-v="${esc(String(v))}" class="${String(S[key])===String(v)?'on':''}">${l}</button>`).join('')}</div>`}
@@ -901,6 +1180,7 @@ function openSettings(){setTimeout(applyS,0);
  const sw=['#d6334a','#e8590c','#e8a317','#2f9e44','#0c8599','#1c7ed6','#5f3dc4','#c2255c','#495057'];
  panel('Settings',`<div class="setwrap"><div class="pv"><small>Preview — updates as you change settings. The first “Frodo” is a first appearance, the second a later mention.</small><div class="frame" id="pvFrame"><div class="content" id="pv"><h3>The road east</h3><p><span class="nm first" data-t="character">Frodo</span> watched the road wind east from <span class="nm first" data-t="place">Bag End</span>, past the last hedges of the <span class="nm first" data-t="place">Shire</span>, with <span class="nm first" data-t="term">the Ring</span> heavy in his pocket. Somewhere behind him a lamp was still burning, and the evening smelled of rain.</p><p>By morning <span class="nm first" data-t="character">Gandalf</span> would be gone again on some errand of his own, and <span class="nm" data-t="character">Frodo</span> would be left wondering how far the <span class="nm" data-t="place">Shire</span> really reached.</p></div></div></div>
  <div class="set">
+ <button class="up" id="setAI" style="margin-top:4px">${SPARK}AI engine${aiReady()?' · '+esc(aiLabel()):': not connected'}</button>
  <h3>Text</h3>
  ${F('Layout',seg('layout',[['pages','Pages'],['scroll','Scroll']]),'Pages: tap the right half for next, left half for previous')}
  ${F('Font',`<select data-key="font">${Object.keys(FONTS).map(f=>`<option ${S.font===f?'selected':''}>${f}</option>`).join('')}</select>`,'Atkinson Hyperlegible is designed for low vision')}
@@ -939,6 +1219,7 @@ function openSettings(){setTimeout(applyS,0);
  const body=$('#pBody');
  body.onclick=e=>{const b=e.target.closest('[data-v]');if(b){const k=b.parentElement.dataset.key;let v=b.dataset.v;if(v==='true'||v==='false')v=v==='true';S[k]=v;commit(true)}
   const s=e.target.closest('[data-c]');if(s&&s.closest('[data-acc]')){S.acc=s.dataset.c;commit(true)}
+  if(e.target.closest('#setAI'))return openAI();
   if(e.target.id==='expL')exportJSON('lore');if(e.target.id==='expB')exportJSON('backup');if(e.target.id==='impL'){importTarget=B.id;$('#loreIn').click()}
   if(e.target.id==='reDet')confirmBox('Re-detect names? Your edits and any AI profiles will be replaced by a fresh automatic scan.',async()=>{L.entities=userChoices(detect(B.chapters.map((c,i)=>i>=B.start&&i<B.end&&!B.skip.has(i)?c.text:''),B.meta));L.source='auto';L.detector=DETECTOR;L.edited=false;await saveLore();buildIndex();checkLevels(true);saveState();toast('Names re-detected',L.entities.length+' entries')});
   if(e.target.id==='resP')confirmBox('Reset reading progress, XP, achievements and quotes for this book?',()=>{const keepNotes=ST.notes;ST={...emptyState(),notes:keepNotes};saveState();updateXP();closePanel();render(0)})};
@@ -979,6 +1260,7 @@ $('#selbar').addEventListener('click',async e=>{const b=e.target.closest('button
  if(b.dataset.act==='quote'){ST.quotes.push({text:i.text.slice(0,1200),c:CUR.c,o:i.s,at:Date.now()});ST.xp+=5;checkAch();updateXP();saveState();getSelection().removeAllRanges();$('#selbar').hidden=true;toast('Quote saved','+5 XP')}
  if(b.dataset.act==='copy'){try{await navigator.clipboard.writeText(i.text);toast('Copied','')}catch(err){toast('Copy was blocked','Use your device\'s copy instead')}}
  if(b.dataset.act==='add'){const nm2=i.text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}.'’-]+$/gu,'').replace(/['’]s$/,'');getSelection().removeAllRanges();$('#selbar').hidden=true;chooseType(nm2,i.s)}
+ if(b.dataset.act==='ask'){getSelection().removeAllRanges();$('#selbar').hidden=true;const w=i.text.split(' ').length;openAsk(w<=6?`What does “${i.text}” mean here?`:'Explain this passage.',i.text)}
  if(b.dataset.act==='look'){getSelection().removeAllRanges();$('#selbar').hidden=true;lookup(i.text.replace(/^[^\p{L}]+|[^\p{L}'’-]+$/gu,''))}});
 function rerenderKeep(){const p=CUR.page,o=ST.cur.o;const el=$('#content'),sl=el.scrollLeft;render(CUR.c,o);if(paged()&&CUR.page!==p)showPage(p)}
 function openHlPop(mk){const h=(ST.hl||[]).find(x=>x.id===mk.dataset.h);if(!h)return;const pop=$('#pop');pop.className='';
@@ -1010,16 +1292,16 @@ const bmList=()=>(ST.bm||[]).slice().sort((a,b)=>a.c-b.c||a.o-b.o);
 /* reader buttons */
 $('#nextCh').onclick=()=>{track();goChapter(CUR.c+1)};
 $('#prevCh').onclick=()=>goChapter(CUR.c-1);
-$('#codexBtn').onclick=()=>{panelStack=[];openCodex()};$('#tocBtn').onclick=openToc;$('#setBtn').onclick=()=>{panelStack=[];openSettings()};
+$('#codexBtn').onclick=()=>{panelStack=[];openCodex()};$('#askBtn').onclick=()=>{track();aiReady()?openAsk():openAI()};$('#tocBtn').onclick=openToc;$('#setBtn').onclick=()=>{panelStack=[];openSettings()};
 $('#backBtn').onclick=()=>{track();saveState();DB.put('state',B.id,ST);for(const u of B.res.values())u&&URL.revokeObjectURL(u);$('#reader').hidden=true;$('#library').hidden=false;closePop();B=null;CUR=null;renderLib()};
 
 /* ---------- library ---------- */
 async function renderLib(){
  const books=(await DB.all('books')).sort((a,b)=>b.added-a.added);
  const rows=await Promise.all(books.map(async b=>{const st=await DB.get('state',b.id),lo=await DB.get('lore',b.id);return{b,st,lo}}));
- $('#libEmpty').hidden=books.length>0;
+ $('#libEmpty').hidden=books.length>0;renderLibAI();
  $('#books').innerHTML=rows.map(({b,st,lo})=>{const met=st?Object.keys(st.lvl||{}).length:0,pct=st&&lo?.book?.chapters?Math.round((st.chDone||0)/lo.book.chapters*100):0;
-  return`<div class="book"><div class="cov" style="${b.cover?`background-image:url('${b.cover}')`:''}">${b.cover?'':esc(b.title)}</div><div><h3>${esc(b.title)}</h3><div class="muted" style="font-size:14px">${esc(b.author||'')}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="muted" style="font-size:13px">${pct}% of sections · ${met} cards unlocked${lo?.source==='auto'?' · auto-detected names':lo?' · lore file loaded':''}</div>
+  return`<div class="book"><div class="cov" style="${b.cover?`background-image:url('${b.cover}')`:''}">${b.cover?'':esc(b.title)}</div><div><h3>${esc(b.title)}</h3><div class="muted" style="font-size:14px">${esc(b.author||'')}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="muted" style="font-size:13px">${pct}% of sections · ${met} cards unlocked${lo?.ai?.done?` · <span class="aitag">AI</span> read ${Object.keys(lo.ai.done).length} chapter${Object.keys(lo.ai.done).length===1?'':'s'}`:lo?.source==='auto'?' · auto-detected names':lo?' · lore file loaded':''}</div>
   <div class="acts"><button class="pri" data-open-b="${esc(b.id)}">${st?'Continue':'Start reading'}</button><button data-lore-b="${esc(b.id)}">Import lore</button><button class="bin" data-del-b="${esc(b.id)}" aria-label="Remove book" title="Remove book"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div></div></div>`}).join('');
 }
 $('#books').onclick=e=>{const o=e.target.closest('[data-open-b]');if(o)openBook(o.dataset.openB);const l=e.target.closest('[data-lore-b]');if(l){importTarget=l.dataset.loreB;$('#loreIn').click()}
@@ -1028,6 +1310,7 @@ $('#addBtn').onclick=()=>$('#epubIn').click();
 $('#epubIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)addEpub(f)};
 $('#sampleBtn').onclick=openSample;
 $('#libSettings').onclick=()=>{panelStack=[];openSettings()};
+$('#aiBtn').onclick=()=>openAI();
 /* dropping an .epub anywhere on the front page still adds it */
 ['dragenter','dragover'].forEach(t=>addEventListener(t,e=>{if($('#library').hidden)return;e.preventDefault()}));
 addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();const f=[...e.dataTransfer.files].find(f=>/\.epub$/i.test(f.name));if(f)addEpub(f)});
@@ -1038,23 +1321,29 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  const card=(n,t,r,lv)=>`<div class="tcard" data-r="${r}"><img src="${P(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`;
  const N=(t,txt,f)=>`<span class="nm${f?' first':''}" data-t="${t}">${txt}</span>`;
  const LK='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+ const ASKM=(q,a)=>`<div class="q">${q}</div><div class="a">${a}</div>`;
  const feats=[
- ['Tap a name, get a reminder','Forgot who someone is? Tap their name. You see what the book has told you so far — and nothing it hasn\'t.',['Works with any DRM-free EPUB','Names are found automatically','Profiles can grow chapter by chapter'],
-  `<div class="mk"><div class="bar2"><i></i><i></i><i></i><span style="margin-left:6px">The Inn at Bree · 3 / 12</span></div><div class="pg"><p>That evening ${N('character','Sam')} kept close to the fire. The common room of the inn at ${N('place','Bree',1)} was louder than any tavern in the ${N('place','Shire')}, and every face in it seemed to turn their way.</p><p>In the corner sat a tall man in a weathered cloak, his hood drawn low. The innkeeper called him ${N('character','Strider',1)}.</p><p>${N('character','Frodo')} felt ${N('term','the Ring')} in his pocket and wished, not for the first time, that ${N('character','Gandalf')} were there.</p></div>
-  <div class="mpop"><div class="ph"><img src="${P('Strider')}" alt=""><div><h3>Strider</h3><div class="row" style="gap:6px;margin-top:3px"><span class="chip t-character">Character</span>${pips(1)}</div></div></div><div class="pop-sum" style="font-size:14px">A weathered Ranger who sits alone at the inn in Bree. He seems to know far more about the hobbits than he should.</div><div class="muted" style="font-size:12px">3 mentions so far</div></div></div>`],
- ['Every character becomes a card','Cards unlock the first time someone appears and level up the more you read about them. The people who matter most get the rarest cards.',['Characters, places, lore and groups','Levels, XP and achievements','Add your own portraits'],
+ ['The AI only knows what you\'ve read','Every time you finish a chapter, the AI reads it too, and nothing more. It never sees the pages ahead, so it can\'t spoil them, even for books it might know.',['Chapters ahead stay locked, for you and the AI','Profiles appear only after the chapter they come from','Cover, contents and copyright pages never count'],
+  `<div class="mk"><div class="toc">${[['Leaving the Shire','✓ AI read'],['The Old Forest Road','✓ AI read'],['The Inn at Bree','64%'],['Weathertop',LK+' AI can\'t see this'],['The Ford',LK+' AI can\'t see this']].map(([t,v],i)=>`<a class="${i===2?'cur':i>2?'unread':''}"><span>${t}</span><span style="display:inline-flex;gap:5px;align-items:center;font-size:13px">${v}</span></a>`).join('')}</div></div>`],
+ ['Ask the book anything','Who was that again? What does that word mean? What just happened? Ask in plain words and get an answer built only from the chapters you\'ve read.',['Characters, places, words and plot','Select any passage and tap Ask AI','Says so when the book hasn\'t told you yet'],
+  `<div class="mk"><div class="ask" style="padding:18px"><div class="shield" style="margin:0 0 12px">${SHIELD}<span>Answers use only the 3 chapters you've reached.</span></div><div class="msgs" style="max-height:none">${ASKM('Who is Strider again?','A weathered Ranger who sat alone in the corner of the inn at Bree. The innkeeper said he is one of the wandering folk, and he seemed to know far more about the hobbits than he should.')}${ASKM('Is he a friend?','The book hasn\'t told you that yet. So far Frodo doesn\'t know whether to trust him.')}</div></div></div>`],
+ ['Profiles that grow with you','Tap a name and see what you know about them right now. After each chapter the AI updates the profile: who they are, what they\'ve done, how they look, who they\'re connected to.',['Written by AI, chapter by chapter','Names show as you first met them','Your own notes on every card'],
+  `<div class="mk"><div class="bar2"><i></i><i></i><i></i><span style="margin-left:6px">The Inn at Bree · 3 / 12</span></div><div class="pg"><p>That evening ${N('character','Sam')} kept close to the fire. The common room of the inn at ${N('place','Bree',1)} was louder than any tavern in the ${N('place','Shire')}, and every face in it seemed to turn their way.</p><p>In the corner sat a tall man in a weathered cloak, his hood drawn low. The innkeeper called him ${N('character','Strider',1)}.</p><p>${N('character','Frodo')} felt ${N('term','the Ring')} in his pocket and wished that ${N('character','Gandalf')} were there.</p></div>
+  <div class="mpop"><div class="ph"><img src="${P('Gandalf')}" alt=""><div><h3>Gandalf <span class="aitag">AI</span></h3><div class="row" style="gap:6px;margin-top:3px"><span class="chip t-character">Character</span>${pips(3)}</div></div></div><div class="pop-sum" style="font-size:14px">An old wizard and friend of Bilbo who left the Shire on urgent business, warning Frodo to keep the Ring secret and safe.</div><div class="muted" style="font-size:12px">Updated after chapter 2 · 41 mentions so far</div></div></div>`],
+ ['Never lose the thread','Back after a week? Get a short "previously" written from everything you\'ve read, plus a summary of every chapter and who you met in it.',['AI recap of the story so far','Summaries for every finished chapter','Your highlights in context'],
+  `<div class="mk" style="padding:20px 22px;text-align:left"><div class="recap" style="margin:0"><b style="display:flex;gap:6px;align-items:center">${SPARK} Previously…</b><p>Frodo has left the Shire with Sam, Merry and Pippin, carrying the Ring Bilbo left him. Black Riders are hunting them. Gandalf never came back as promised, and at the inn in Bree a stranger called Strider seems to know exactly who they are.</p></div><h3 style="font:600 19px Literata,serif;margin:16px 0 4px">The Inn at Bree</h3><p style="margin:0;font-size:15px">The hobbits reach Bree and take rooms at the inn, where Frodo's song goes wrong in front of the whole common room.</p></div>`],
+ ['Every character becomes a card','Cards unlock the first time someone appears and level up as you read more about them. The people who matter most get the rarest cards.',['Characters, places, lore and groups','Levels, XP and achievements','Add your own portraits, or copy an AI image prompt'],
   `<div class="mk"><div class="cards">${card('Frodo Baggins','character','legendary',4)}${card('Gandalf','character','epic',3)}${card('The One Ring','term','rare',1)}</div><div class="mtoast"><img src="${P('Strider')}" alt=""><div><b>New character unlocked</b><div class="muted">Strider</div></div></div></div>`],
- ['Spoiler-safe by design','Everything you see is limited to what you have actually read. Chapters ahead stay locked, and skipping forward always asks first.',['Profiles appear only after the chapter they come from','Names show as you first met them','Cover, contents and copyright pages never count'],
-  `<div class="mk"><div class="toc">${[['Leaving the Shire','✓'],['The Old Forest Road','✓'],['The Inn at Bree','64%'],['Weathertop',LK],['The Ford',LK]].map(([t,v],i)=>`<a class="${i===2?'cur':i>2?'unread':''}"><span>${t}</span><span>${v}</span></a>`).join('')}</div></div>`],
- ['Pick up where you left off','Been away for a week? Story so far recaps every chapter you have finished, with who you met and the lines you highlighted.',['Short summaries per chapter','New characters and places per chapter','Your highlights in context'],
-  `<div class="mk" style="padding:20px 22px;text-align:left"><div class="muted" style="font-size:13px">Story so far · most recent first</div><h3 style="font:600 19px Literata,serif;margin:12px 0 4px">The Inn at Bree</h3><p style="margin:0;font-size:15px">Frodo and his companions reach Bree and take rooms at the inn, where a Ranger called Strider seems to know far too much about them.</p><div class="muted" style="font-size:13px;margin-top:10px">New in this chapter</div><div style="font-size:14px;margin-top:4px"><span class="muted">Characters:</span> <span style="color:var(--c-character)">Strider</span> · <span class="muted">Places:</span> <span style="color:var(--c-place)">Bree</span></div><div class="snip" style="border-left-color:#facc15;margin-top:12px">a lamp still burning in a window at Bree</div></div>`],
- ['Read your way','Pages or scrolling, four themes, fonts and spacing you choose. Highlight in four colours, bookmark pages and look up any word.',['Light, sepia, dark and black','Highlights, bookmarks and quotes','Built-in dictionary'],
+ ['Read your way','Pages or scrolling, four themes, fonts and spacing you choose. Highlight in four colours, bookmark pages and look up any word.',['Light, sepia, dark and black','Highlights, bookmarks and quotes','Dictionary, or ask the AI'],
   `<div class="mk"><div class="themes"><div style="background:#fff;color:#1b1b1f">Aa<small>Light</small></div><div style="background:#f4ecd8;color:#3b2f22">Aa<small>Sepia</small></div><div style="background:#16171c;color:#e7e5ec">Aa<small>Dark</small></div><div style="background:#000;color:#d9d7df">Aa<small>Black</small></div></div><div class="hlrow"><span style="background:var(--h-yellow)">Bag End</span><span style="background:var(--h-green)">second breakfast</span><span style="background:var(--h-blue)">the Old Forest</span><span style="background:var(--h-pink)">a Ranger</span></div></div>`]];
- $('#tour').innerHTML=feats.map(([h,p,li,mk])=>`<div class="feat"><div><h2>${h}</h2><p>${p}</p><ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="fx">${mk}</div></div>`).join('')+
-  `<section class="plans" aria-label="Plans"><h2>Free to read. Legendary with AI.</h2><p>Everything you need is free. Lorebook AI upgrades every part of it.</p>
-   <div class="plan"><h3>Free</h3><div class="muted">Smart rules, no AI</div><ul><li>Automatic names, places and lore</li><li>Add or remove names yourself</li><li>Cards, levels, XP and achievements</li><li>First appearances and latest mentions</li><li>Highlights, bookmarks, quotes and dictionary</li><li>Story so far with who you met</li></ul><div class="foot"><button class="pri" data-go="sample">Start reading free</button></div></div>
-   <div class="plan ai"><h3>Lorebook AI <span class="soon">Coming soon</span></h3><div class="muted">AI-powered, everything upgraded</div><ul><li>AI name recognition that understands nicknames, titles and invented words</li><li>Character profiles written by AI that grow with every chapter</li><li>AI chapter summaries in Story so far</li><li>Ask the book — spoiler-safe answers about anything you've read</li><li>AI-generated portraits that change as characters develop</li><li>Relationship maps and smarter lore entries</li></ul><div class="foot"><button class="up" data-upgrade><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex:none"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" opacity=".7"/></svg>Upgrade to AI</button></div></div></section>`+
-  `<div class="cta"><h2>See it in ten seconds</h2><p class="muted" style="font-size:17px;margin:0">Open the sample book and tap a name. Free, runs in your browser, and your books never leave your device.</p><div class="row"><button class="pri" data-go="sample">Try the sample book</button><button data-go="add">Add your own EPUB</button></div></div>`;
+ const UP=`<button class="up" data-upgrade>${SPARK}Connect AI</button>`;
+ $('#tour').innerHTML=`<section class="how" aria-label="How it works"><h2>How it works</h2><ol><li><b>Add any EPUB</b><span>DRM-free books from your own library. They stay on your device.</span></li><li><b>Just read</b><span>Tap names, highlight, bookmark. Your codex fills up as you go.</span></li><li><b>The AI reads along</b><span>After every chapter it updates profiles, writes a summary and finds new names. Never ahead.</span></li></ol></section>`+
+  feats.map(([h,p,li,mk])=>`<div class="feat"><div><h2>${h}</h2><p>${p}</p><ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="fx">${mk}</div></div>`).join('')+
+  `<section class="plans" aria-label="AI engines"><h2>Choose your AI engine</h2><p>Use the AI you already have. Switch any time.</p>
+   <div class="plan"><h3>Without AI</h3><div class="muted">Free · smart rules</div><ul><li>Automatic names, places and lore</li><li>Cards, levels, XP and achievements</li><li>Story so far with who you met</li><li>Highlights, bookmarks, quotes and dictionary</li></ul><div class="foot"><button class="pri" data-go="sample">Start reading free</button></div></div>
+   <div class="plan ai"><h3>Your own AI <span class="soon">Available now</span></h3><div class="muted">Everything, powered by AI</div><ul><li><span><b>Claude subscription</b>: through a small helper on your computer, inside your plan's limits, no extra cost</span></li><li><span><b>Ollama</b>: free and private, runs on your computer</span></li><li><span><b>Claude API key</b>: pay per use, works anywhere</span></li><li>Daily limits you choose, so you never go over</li></ul><div class="foot">${UP}</div></div>
+   <div class="plan"><h3>Lorebook AI <span class="soon muted2">Coming soon</span></h3><div class="muted">Hosted · nothing to set up</div><ul><li>Works on your phone, no helper needed</li><li>Books analysed once, ready instantly</li><li>AI portraits that change as characters develop</li><li>Relationship maps</li></ul><div class="foot"><button disabled>Coming soon</button></div></div></section>`+
+  `<div class="cta"><h2>See it in ten seconds</h2><p class="muted" style="font-size:17px;margin:0">Open the sample book and tap a name. Free, runs in your browser, and your books never leave your device unless you connect an AI.</p><div class="row"><button class="pri" data-go="sample">Try the sample book</button><button data-go="add">Add your own EPUB</button></div></div>`;
  $('#tour').onclick=e=>{const g=e.target.closest('[data-go]');if(!g)return;if(g.dataset.go==='sample')openSample();else $('#epubIn').click()};
  IDX=null})();
 /* decorative card fan on the library header */
@@ -1062,7 +1351,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='1.9.0',APP_DATE='2026-12-14 19:16:36';
+const APP_VERSION='2.0.0',APP_DATE='2026-12-14 20:24:00';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
