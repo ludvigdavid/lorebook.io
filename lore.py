@@ -17,7 +17,7 @@ BATCH LORE FILES:
   python lore.py book.epub --backend api                     # Claude API, needs ANTHROPIC_API_KEY (billed per use)
   python lore.py book.epub --entities my.lore.json --backend claude   # reuse a name list you cleaned up in the app
   python lore.py book.epub --sd http://127.0.0.1:7860        # + portraits from a local Stable Diffusion (A1111/Forge)
-  Then in the app: Library -> "Import lore" on that book.
+  Then in the app: open the book -> Settings -> "Import lore or backup".
 
 Staying inside your Claude plan's limits (backend "claude"):
   * every call counts against the same 5-hour and weekly limits as your normal Claude chats;

@@ -76,7 +76,7 @@ With `--backend claude`, each run stops after `--max-calls` (default 25) or when
    Without `--entities` it detects names itself (with spaCy if installed, otherwise the same method as the app).
 
    Add `--cleanup` to let the model fix the name list first: it scans each chapter for names and lore terms (lowercase ones like *highstorm* too), hides things that aren't names, corrects types (character / place / group / lore) and merges obvious duplicates such as a first name and a full name. It only merges what is clear from the names themselves, never secret identities. Use `--cleanup --no-profiles` to only clean the list.
-4. In the app: Library → *Import lore* on that book.
+4. In the app: open the book → Settings → *Import lore or backup*.
 
 Long books take a while on a home PC. The script saves its progress after every chapter, so you can stop it and run the same command again to continue. Use `--max-chapters 3` to test first.
 
