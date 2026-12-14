@@ -605,6 +605,7 @@ async function openBook(id,bg){
  if(L.ai){const cut=B.base[B.start]||0;let n=0;for(const e of L.entities){const s0=(e.snapshots||[]).length;e.snapshots=(e.snapshots||[]).filter(s=>!(s.ai&&((s.upTo!=null&&s.upTo<=cut)||(s.afterChapter!=null&&s.afterChapter<B.start))));n+=s0-e.snapshots.length}
   for(const k of Object.keys(L.ai.done||{}))if(+k<B.start||+k>=B.end){delete L.ai.done[k];if((L.ai.sums||[]).includes(+k))delete L.chapterSummaries[k];n++}
   if(n)await saveLore()}
+ if(L.ai&&!L.ai.unhid){let n=0;for(const e of L.entities)if(e.aiHidden){e.hidden=false;delete e.aiHidden;n++}L.ai.unhid=1;if(n){await saveLore();ST.relevelSoon=true}}
  PORT=new Map;const ks=(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|'));for(const k of ks)PORT.set(k,await DB.get('portraits',k));
  buildIndex();if(relevel||ST.relevelSoon){delete ST.relevelSoon;ST.lvl={};checkLevels(true,true);toast('Names updated','Improved detection: fewer false names')}
  L.ai=L.ai||{done:{},sums:[]};L.ai.total=B.chapters.filter((c,i)=>readable(i)).length;
@@ -1114,7 +1115,10 @@ function mergeAnalysis(c,data,segs){
  }
  for(const[e,s]of pend){const rels=[];for(const r of s.rel.slice(0,6)){const t=look.get(str(r?.to,60).toLowerCase());if(t&&t!==e&&!t.hidden&&r.label)rels.push({to:t.id,label:str(r.label,40)})}
   s.relations=rels.length?rels:s.prevRel;delete s.rel;delete s.prevRel;e.snapshots.push(s);e.snapshots.sort((a,b)=>snapPos(a)-snapPos(b))}
- for(const n of Array.isArray(data.not_names)?data.not_names:[]){const e=look.get(str(n,60).toLowerCase());if(e&&!e.manual&&!e.ai&&!(e.snapshots||[]).some(s=>!s.ai)&&!(L.added||[]).includes(e.name)){e.hidden=true;e.aiHidden=true}}
+ /* "not a name" is only trusted when it is plausible: a few names, rare ones, and never one the AI just described */
+ const nn=(Array.isArray(data.not_names)?data.not_names:[]).map(n=>str(n,60).toLowerCase()).filter(Boolean),given=new Set((IDX.byCh[c]||[]).map(m=>m.e)).size;
+ const described=new Set(pend.map(([e])=>e.id));
+ if(nn.length&&nn.length<=Math.max(2,given*.25))for(const n of nn){const e=look.get(n);if(!e||described.has(e.id)||e.manual||e.ai||(e.snapshots||[]).some(s=>!s.ai)||(L.added||[]).includes(e.name))continue;if((IDX.pos.get(e.id)||[]).length>3)continue;e.hidden=true;e.aiHidden=true}
  const sum=str(data.chapter_summary,900);L.chapterSummaries=L.chapterSummaries||{};
  L.ai=L.ai||{done:{},sums:[]};L.ai.done=L.ai.done||{};L.ai.sums=L.ai.sums||[];
  if(sum){L.chapterSummaries[c]=sum;if(!L.ai.sums.includes(c))L.ai.sums.push(c)}
@@ -1618,7 +1622,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.5.1',APP_DATE='2026-12-14 23:48:33';
+const APP_VERSION='2.5.2',APP_DATE='2026-12-14 23:52:49';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
