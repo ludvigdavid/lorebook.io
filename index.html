@@ -33,7 +33,8 @@ h1,h2,h3{line-height:1.1;margin:0}
 <body>
 
 <style>
-#library{max-width:1040px;margin:0 auto;padding:20px 18px 60px;text-align:center}
+#library{max-width:1040px;margin:0 auto;padding:20px 18px 60px;text-align:center;position:relative}
+.libcog{position:absolute;top:14px;right:14px;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--card);color:var(--muted);z-index:2}.libcog:hover{color:var(--ink)}.libcog svg{width:20px;height:20px}
 .lib-head{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0 44px;border-bottom:1px solid var(--line)}
 .lib-head .row{justify-content:center;gap:12px}
 .lib-head h1{font:600 clamp(36px,6vw,52px)/1.05 Literata,Georgia,serif;letter-spacing:-.01em}
@@ -175,6 +176,7 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
 .ver .new{color:var(--acc);font-weight:600}
 </style>
 <main id="library">
+  <button class="libcog" id="libSettings" aria-label="Settings" title="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   <div class="lib-head">
     <div class="fan" id="fan" aria-hidden="true"></div>
     <div>
@@ -186,7 +188,6 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
         <button class="pri" id="addBtn">Add an EPUB</button>
         <button id="sampleBtn">Try the sample book</button>
         <button class="up" id="aiBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex:none"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" opacity=".7"/></svg>Connect AI</button>
-        <button class="ghost" id="libSettings">Settings</button>
       </div>
       <div class="aistate" id="aiState" role="status"></div>
       <input type="file" id="epubIn" accept=".epub,application/epub+zip" hidden>
@@ -1542,7 +1543,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.3.4',APP_DATE='2026-12-14 22:32:34';
+const APP_VERSION='2.3.5',APP_DATE='2026-12-14 22:34:09';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
