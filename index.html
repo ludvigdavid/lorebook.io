@@ -344,7 +344,7 @@ async function parseEpub(buf){
  const opfPath=byLocal(parseXML(cont,'application/xml'),'rootfile')[0]?.getAttribute('full-path');
  const opf=parseXML(await z.text(opfPath),'application/xml'),base=dirOf(opfPath);
  const md=byLocal(opf,'metadata')[0]||opf;
- const title=(byLocal(md,'title')[0]?.textContent||'Untitled').trim(),author=(byLocal(md,'creator')[0]?.textContent||'').trim();
+ const title=(byLocal(md,'title')[0]?.textContent||'Untitled').trim(),author=(byLocal(md,'creator')[0]?.textContent||'').trim(),publisher=(byLocal(md,'publisher')[0]?.textContent||'').trim();
  const man=new Map;for(const it of byLocal(opf,'item'))man.set(it.getAttribute('id'),{href:resolve(base,it.getAttribute('href')),type:it.getAttribute('media-type')||'',props:it.getAttribute('properties')||''});
  const spineEl=byLocal(opf,'spine')[0];const spine=byLocal(opf,'itemref').map(r=>man.get(r.getAttribute('idref'))).filter(Boolean);
  // table of contents titles
@@ -361,7 +361,7 @@ async function parseEpub(buf){
  const cm=byLocal(md,'meta').find(m=>m.getAttribute('name')==='cover');if(!coverPath&&cm)coverPath=man.get(cm.getAttribute('content'))?.href;
  const chapters=[];
  for(const it of spine){const raw=await z.text(it.href)||'';chapters.push({path:it.href,raw,title:tmap.get(it.href)||''})}
- return{title,author,chapters,coverPath,zip:z,startPath,navPath:nav?.href};
+ return{title,author,publisher,chapters,coverPath,zip:z,startPath,navPath:nav?.href};
 }
 
 /* sanitize a chapter into safe HTML + plain text with stable offsets */
@@ -392,9 +392,13 @@ const TITLES=new Set('Mr Mrs Ms Dr St Sir Lady Lord King Queen Prince Princess C
 const PLACEPREP=new Set('in at to from into toward towards near across through beyond inside outside reached of'.split(' '));
 const SPEECH=new Set('said asked replied whispered shouted nodded smiled laughed answered cried muttered sighed called told turned looked shook frowned grinned'.split(' '));
 const slug=s=>s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'x';
-function detect(texts){
+/* always-capitalised words that are never characters: nationalities, languages, publishing words */
+const NONNAME=new Set(('American English French German Spanish Italian Russian Chinese Japanese Korean British European African Asian Arab Arabic Latin Greek Roman Dutch Swedish Norwegian Danish Finnish Irish Scottish Welsh Indian Mexican Canadian Australian Egyptian Persian Turkish Polish Portuguese Brazilian Hebrew Jewish Catholic Protestant Muslim Islamic Buddhist Hindu Western Eastern Northern Southern Inc Ltd LLC Co Corp Press Publishing Publishers Publisher Edition Editions Copyright ISBN Vintage Penguin Books Classics Library Volume Vol Chapter Part Book Prologue Epilogue Interlude Contents Index Appendix Acknowledgments Acknowledgements Dedication Foreword Preface Introduction Afterword Notes Glossary Map Maps Translator Translated Editor Edited Illustrated Cover Design OK Mr Mrs Ms Dr').split(' '));
+const ROMAN=/^[IVXLCDM]+$/;
+function detect(texts,meta){
  const rec=new Map,tokRe=/\p{Lu}[\p{L}\p{M}'’-]*/gu;
- for(const t of texts){
+ const metaW=new Set((meta||'').split(/[^\p{L}'’-]+/u).filter(w=>w.length>2));
+ texts.forEach((t,si)=>{
   const toks=[...t.matchAll(tokRe)].map(m=>({w:/['’](re|ll|ve|m|d|t)$/i.test(m[0])?'':m[0].replace(/['’]s$/,'').replace(/['’-]+$/,''),i:m.index,e:m.index+m[0].length}));
   for(let k=0;k<toks.length;){
    const seq=[toks[k]];let j=k+1;
@@ -406,14 +410,15 @@ function detect(texts){
    const startIdx=seq[seq.length-words.length].i;const before=t.slice(Math.max(0,startIdx-40),startIdx);
    const initial=/(^|[.!?:;…]["'“”‘’()\s—–-]*)$/.test(before)||before.trim()==='';
    const pw=(before.match(/([a-z]+)\W*$/)||[])[1]||'';const after=t.slice(seq[seq.length-1].e,seq[seq.length-1].e+20);const nw=(after.match(/^\W*([a-z]+)/)||[])[1]||'';
-   const r=rec.get(name)||{n:0,ni:0,pp:0,sp:0};r.n++;if(!initial)r.ni++;if(PLACEPREP.has(pw))r.pp++;if(SPEECH.has(nw)||SPEECH.has(pw))r.sp++;rec.set(name,r);
+   if(words.length===1&&(NONNAME.has(words[0])||TITLES.has(words[0])||ROMAN.test(words[0])||metaW.has(words[0])))continue;if(words.every(w=>NONNAME.has(w)||metaW.has(w)))continue;
+   const r=rec.get(name)||{n:0,ni:0,pp:0,sp:0,secs:new Set};r.secs.add(si);r.n++;if(!initial)r.ni++;if(PLACEPREP.has(pw))r.pp++;if(SPEECH.has(nw)||SPEECH.has(pw))r.sp++;rec.set(name,r);
   }
- }
+ })
  // words that also appear in ordinary lowercase use (blade, storm, you're) are not names
  const low=new Map;for(const t of texts)for(const m of t.matchAll(/(?<![\p{L}])\p{Ll}[\p{L}'’-]*/gu))low.set(m[0],(low.get(m[0])||0)+1);
- let cands=[...rec].filter(([k,r])=>r.n>=3&&r.ni>=2&&(k.includes(' ')||((low.get(k.toLowerCase())||0)+(k.endsWith('s')?low.get(k.slice(0,-1).toLowerCase())||0:0))<Math.max(2,r.ni*.5))).sort((a,b)=>b[1].n-a[1].n).slice(0,220);
+ let cands=[...rec].filter(([k,r])=>r.n>=3&&r.ni>=2&&(r.secs.size>=2||r.n>=5)&&(k.includes(' ')||((low.get(k.toLowerCase())||0)+(k.endsWith('s')?low.get(k.slice(0,-1).toLowerCase())||0:0))<Math.max(2,r.ni*.5))).sort((a,b)=>b[1].n-a[1].n).slice(0,220);
  // plurals (Blades) join their singular (Blade)
- {const ks=new Set(cands.map(c=>c[0]));cands=cands.filter(([k,r])=>{const sg=k.endsWith('s')?k.slice(0,-1):null;if(sg&&ks.has(sg)){const h=cands.find(c=>c[0]===sg);h[1].plural=k;h[1].n+=r.n;return false}return true})}
+ {const ks=new Set(cands.map(c=>c[0]));cands=cands.filter(([k,r])=>{const sg=k.endsWith('s')?k.slice(0,-1):null;if(sg&&ks.has(sg)){const h=cands.find(c=>c[0]===sg);h[1].plural=k;h[1].n+=r.n;for(const x of r.secs)h[1].secs.add(x);return false}return true})}
  const multi=cands.filter(([k])=>k.includes(' '));const ents=new Map;
  for(const [k,r] of cands)ents.set(k,{name:k,aliases:r.plural?[k,r.plural]:[k],r:{...r}});
  for(const [k,r] of cands){if(k.includes(' '))continue;const hosts=multi.filter(([m])=>m.split(' ').filter(w=>!TITLES.has(w.replace('.',''))).includes(k));
@@ -482,7 +487,7 @@ async function addEpub(file){
  try{busy('Reading '+file.name+'…');const buf=await file.arrayBuffer();const id='b'+await hashBuf(buf);
   if(!(await DB.get('books',id))){const ep=await parseEpub(buf);let cover='';
    if(ep.coverPath){const d=await ep.zip.get(ep.coverPath);if(d)cover=await shrink(new Blob([d],{type:MIME[ep.coverPath.split('.').pop().toLowerCase()]||'image/jpeg'}),240)}
-   await DB.put('books',id,{id,title:ep.title,author:ep.author,kind:'epub',data:buf,cover,added:Date.now()})}
+   await DB.put('books',id,{id,title:ep.title,author:ep.author,publisher:ep.publisher,kind:'epub',data:buf,cover,added:Date.now()})}
   busy(false);openBook(id)}catch(e){busy(false);toast('Could not open that file',esc(e.message||e))}
 }
 async function openSample(){const id='sample-saltmere';if(!(await DB.get('books',id)))await DB.put('books',id,{id,title:SAMPLE_LORE.book.title,author:SAMPLE_LORE.book.author,kind:'sample',cover:'',added:Date.now()});if(!(await DB.get('lore',id)))await DB.put('lore',id,JSON.parse(JSON.stringify(SAMPLE_LORE)));openBook(id)}
@@ -495,12 +500,13 @@ async function openBook(id){
  for(let i=0;i<ep.chapters.length;i++){if(i%8===0){busy(`Preparing chapters ${i+1}/${ep.chapters.length}…`);await sleep(0)}const c=ep.chapters[i],p=prepare(c.raw,c.path);B.chapters.push({path:c.path,title:c.title||p.head||'Section '+(i+1),head:p.head,clean:p.clean,text:p.text,len:p.text.length})}
  let acc=0;B.base=B.chapters.map(c=>{const b=acc;acc+=c.len;return b});B.total=acc;
  const saved=await DB.get('state',id);ST={...emptyState(),...(saved||{})};const relevel=ST.relevel;delete ST.relevel;
- B.autoStart=storyStart(B.chapters,ep.startPath,ep.navPath);B.start=ST.start!=null&&ST.start<B.chapters.length?ST.start:B.autoStart;B.end=storyEnd(B.chapters,B.start);
+ B.autoStart=storyStart(B.chapters,ep.startPath,ep.navPath);B.start=ST.start!=null&&ST.start<B.chapters.length?ST.start:B.autoStart;B.end=storyEnd(B.chapters,B.start);B.skip=new Set(B.chapters.map((c,i)=>i).filter(i=>i>=B.start&&i<B.end&&isMatter(B.chapters[i])));
+ B.meta=[B.author,ep.publisher||rec.publisher||''].join(' ');
  if(!saved){ST.cur={c:B.start,o:0};ST.F={c:B.start,o:0}}else if(ST.F.c<B.start)ST.F={c:B.start,o:0};
  L=await DB.get('lore',id);
- const storyTexts=()=>B.chapters.slice(B.start,B.end).map(c=>c.text);
- if(!L){busy('Finding characters and places…');await sleep(0);L={format:'lorebook',version:1,source:'auto',detector:DETECTOR,book:{title:B.title,author:B.author,chapters:B.chapters.length},entities:detect(storyTexts())};await saveLore()}
- else if(L.source==='auto'&&!L.edited&&(L.detector||1)<DETECTOR){busy('Improving name detection…');await sleep(0);L.entities=detect(storyTexts());L.detector=DETECTOR;await saveLore();ST.relevelSoon=true}
+ const storyTexts=()=>B.chapters.map((c,i)=>i>=B.start&&i<B.end&&!B.skip.has(i)?c.text:'');
+ if(!L){busy('Finding characters and places…');await sleep(0);L={format:'lorebook',version:1,source:'auto',detector:DETECTOR,book:{title:B.title,author:B.author,chapters:B.chapters.length},entities:detect(storyTexts(),B.meta)};await saveLore()}
+ else if(L.source==='auto'&&!L.edited&&(L.detector||1)<DETECTOR){busy('Improving name detection…');await sleep(0);L.entities=detect(storyTexts(),B.meta);L.detector=DETECTOR;await saveLore();ST.relevelSoon=true}
  PORT=new Map;const ks=(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|'));for(const k of ks)PORT.set(k,await DB.get('portraits',k));
  buildIndex();if(relevel||ST.relevelSoon){delete ST.relevelSoon;ST.lvl={};checkLevels(true,true);toast('Names updated','Improved detection: fewer false names')}
  $('#library').hidden=true;$('#reader').hidden=false;busy(false);
@@ -509,16 +515,19 @@ async function openBook(id){
 }
 
 /* where the story starts: EPUB landmarks first, then skip cover/title/contents-like sections */
-const DETECTOR=2;
+const DETECTOR=3;
+/* a short section full of publishing boilerplate is never story text, wherever it sits */
+const MATTER=[/all rights reserved/i,/\bISBN\b/i,/copyright|©/i,/library of congress|cataloging/i,/published (by|in)|publishers?\b/i,/first (published|edition)|edition\b/i,/printed in|manufactured in/i,/\bInc\.|\bLtd\b|\bLLC\b|\bLimited\b/,/www\.|https?:\/\//i,/translated (from|by)|translation/i,/cover (design|art|illustration)/i];
+function isMatter(c){if(c.len>8000)return false;let n=0;for(const r of MATTER)if(r.test(c.text))n++;return n>=3}
 function storyEnd(chs,start){const BACK=/^(acknowledg\w*|about the author|about the publisher|also by|other books|glossary|appendix|ars arcanum|afterword|author'?s note|a note from|copyright|newsletter|sign up|excerpt|preview|sneak peek|bibliography|index|notes|endnotes|reading group|discussion questions|back ?matter|praise)\b/i;
  let e=chs.length;const lim=Math.max(start+1,Math.floor(chs.length*.6));
- while(e-1>=lim){const c=chs[e-1];if(c.len<300||BACK.test(c.title)||BACK.test(c.head||'')){e--;continue}break}
+ while(e-1>=lim){const c=chs[e-1];if(c.len<300||isMatter(c)||BACK.test(c.title)||BACK.test(c.head||'')){e--;continue}break}
  return Math.max(start+1,e)}
 function storyStart(chs,startPath,navPath){
  if(startPath){const i=chs.findIndex(c=>c.path===startPath);if(i>=0)return i}
  const FRONT=/^(cover|title|title page|half[- ]title|contents|table of contents|toc|copyright|dedication|epigraph|acknowledg\w*|also by|other books|praise|about the book|maps?|front ?matter|imprint|cast of characters|dramatis personae)\b/i;
  const lim=Math.min(chs.length,Math.max(6,Math.ceil(chs.length*.4)));
- for(let i=0;i<lim;i++){const c=chs[i],links=(c.clean.match(/data-link=/g)||[]).length;if(c.path===navPath||links>=4||c.len<500||FRONT.test(c.title)||FRONT.test(c.head||''))continue;return i}
+ for(let i=0;i<lim;i++){const c=chs[i],links=(c.clean.match(/data-link=/g)||[]).length;if(c.path===navPath||links>=4||c.len<500||isMatter(c)||FRONT.test(c.title)||FRONT.test(c.head||''))continue;return i}
  return 0}
 /* mention index: where every known name appears */
 function buildIndex(){
@@ -528,7 +537,7 @@ function buildIndex(){
  const amap=new Map(alias);const reSrc=alias.map(([a])=>a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/'/g,"['’]")).join('|');
  const re=reSrc?new RegExp(`(?<![\\p{L}\\p{N}_])(${reSrc})(?![\\p{L}\\p{N}_])`,'gu'):null;
  const byCh=[],pos=new Map,posA=new Map;for(const id of ents.keys()){pos.set(id,[]);posA.set(id,[])}
- B.chapters.forEach((c,ci)=>{const arr=[];if(re&&ci>=B.start&&ci<B.end)for(const m of c.text.matchAll(re)){const id=amap.get(m[1])||amap.get(m[1].replace(/’/g,"'"));if(!id)continue;arr.push({e:id,o:m.index,l:m[1].length,a:m[1]});pos.get(id).push(B.base[ci]+m.index);posA.get(id).push(m[1])}byCh.push(arr)});
+ B.chapters.forEach((c,ci)=>{const arr=[];if(re&&ci>=B.start&&ci<B.end&&!B.skip.has(ci))for(const m of c.text.matchAll(re)){const id=amap.get(m[1])||amap.get(m[1].replace(/’/g,"'"));if(!id)continue;arr.push({e:id,o:m.index,l:m[1].length,a:m[1]});pos.get(id).push(B.base[ci]+m.index);posA.get(id).push(m[1])}byCh.push(arr)});
  const rar=new Map;for(const t of TYPES){const list=[...ents.values()].filter(e=>e.type===t).sort((a,b)=>pos.get(b.id).length-pos.get(a.id).length);list.forEach((e,i)=>{const q=i/Math.max(1,list.length);rar.set(e.id,e.rarity||(q<.04||i===0?'legendary':q<.12?'epic':q<.28?'rare':q<.5?'uncommon':'common'))})}
  IDX={ents,byCh,pos,posA,rar};
 }
@@ -892,7 +901,7 @@ function openSettings(){setTimeout(applyS,0);
  body.onclick=e=>{const b=e.target.closest('[data-v]');if(b){const k=b.parentElement.dataset.key;let v=b.dataset.v;if(v==='true'||v==='false')v=v==='true';S[k]=v;commit(true)}
   const s=e.target.closest('[data-c]');if(s&&s.closest('[data-acc]')){S.acc=s.dataset.c;commit(true)}
   if(e.target.id==='expL')exportJSON('lore');if(e.target.id==='expB')exportJSON('backup');if(e.target.id==='impL'){importTarget=B.id;$('#loreIn').click()}
-  if(e.target.id==='reDet')confirmBox('Re-detect names? Your edits and any AI profiles will be replaced by a fresh automatic scan.',async()=>{L.entities=detect(B.chapters.slice(B.start,B.end).map(c=>c.text));L.source='auto';L.detector=DETECTOR;L.edited=false;await saveLore();buildIndex();checkLevels(true);saveState();toast('Names re-detected',L.entities.length+' entries')});
+  if(e.target.id==='reDet')confirmBox('Re-detect names? Your edits and any AI profiles will be replaced by a fresh automatic scan.',async()=>{L.entities=detect(B.chapters.map((c,i)=>i>=B.start&&i<B.end&&!B.skip.has(i)?c.text:''),B.meta);L.source='auto';L.detector=DETECTOR;L.edited=false;await saveLore();buildIndex();checkLevels(true);saveState();toast('Names re-detected',L.entities.length+' entries')});
   if(e.target.id==='resP')confirmBox('Reset reading progress, XP, achievements and quotes for this book?',()=>{const keepNotes=ST.notes;ST={...emptyState(),notes:keepNotes};saveState();updateXP();closePanel();render(0)})};
  body.oninput=e=>{const k=e.target.dataset.key;if(k){S[k]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;if(e.target.type==='range')e.target.nextElementSibling.textContent=e.target.value+(e.target.nextElementSibling.textContent.replace(/[\d.\-]+/,''));commit(e.target.type==='checkbox')}
   const ct=e.target.dataset.ct;if(ct){S.clickTypes[ct]=e.target.checked;commit(false)}};
@@ -1010,7 +1019,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='1.6.7',APP_DATE='2026-12-13';
+const APP_VERSION='1.7.0',APP_DATE='2026-12-13';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';

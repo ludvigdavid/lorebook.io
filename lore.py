@@ -61,6 +61,7 @@ def read_epub(path):
     base = dirname(opf_path)
     title = next((e.text for e in opf.iter() if _local(e.tag) == 'title' and e.text), 'Untitled').strip()
     author = next((e.text for e in opf.iter() if _local(e.tag) == 'creator' and e.text), '').strip()
+    publisher = next((e.text for e in opf.iter() if _local(e.tag) == 'publisher' and e.text), '').strip()
     man = {e.get('id'): _resolve(base, e.get('href')) for e in opf.iter() if _local(e.tag) == 'item'}
     spine = [man[e.get('idref')] for e in opf.iter() if _local(e.tag) == 'itemref' and e.get('idref') in man]
     chapters = []
@@ -72,10 +73,18 @@ def read_epub(path):
         t = _Text(); t.feed(raw)
         text = ''.join(t.out)
         chapters.append({'path': p, 'text': text, 'title': re.sub(r'\s+', ' ', t.heading).strip()[:70] or f'Section {len(chapters)+1}'})
-    return title, author, chapters
+    return title, author, publisher, chapters
 
 FRONT = re.compile(r'^(cover|title|title page|half[- ]title|contents|table of contents|toc|copyright|dedication|epigraph|'
                    r'acknowledg\w*|also by|other books|praise|about the book|maps?|front ?matter|imprint|cast of characters|dramatis personae)\b', re.I)
+
+MATTER = [re.compile(x, re.I) for x in (r'all rights reserved', r'\bISBN\b', r'copyright|©', r'library of congress|cataloging',
+          r'published (by|in)|publishers?\b', r'first (published|edition)|edition\b', r'printed in|manufactured in',
+          r'www\.|https?://', r'translated (from|by)|translation', r'cover (design|art|illustration)')] + [re.compile(r'\bInc\.|\bLtd\b|\bLLC\b|\bLimited\b')]
+
+def is_matter(c):
+    """A short section full of publishing boilerplate is never story text, wherever it sits."""
+    return len(c['text']) <= 8000 and sum(1 for r in MATTER if r.search(c['text'])) >= 3
 
 def story_start(chapters):
     """Same idea as the app: skip cover, title page, contents and other short front matter."""
@@ -84,7 +93,7 @@ def story_start(chapters):
     for i in range(lim):
         c = chapters[i]
         toc_like = sum(1 for t in titles if len(t) > 3 and t in c['text']) >= 4
-        if len(c['text']) < 500 or FRONT.match(c['title']) or toc_like:
+        if len(c['text']) < 500 or is_matter(c) or FRONT.match(c['title']) or toc_like:
             continue
         return i
     return 0
@@ -95,7 +104,7 @@ BACK = re.compile(r"^(acknowledg\w*|about the author|about the publisher|also by
 
 def story_end(chapters, start):
     e, lim = len(chapters), max(start + 1, int(len(chapters) * .6))
-    while e - 1 >= lim and (len(chapters[e - 1]['text']) < 300 or BACK.match(chapters[e - 1]['title'])):
+    while e - 1 >= lim and (len(chapters[e - 1]['text']) < 300 or is_matter(chapters[e - 1]) or BACK.match(chapters[e - 1]['title'])):
         e -= 1
     return max(start + 1, e)
 
@@ -123,9 +132,19 @@ def slugify(s):
     s = re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-')
     return s or 'x'
 
-def detect_heuristic(texts):
+NONNAME = set('American English French German Spanish Italian Russian Chinese Japanese Korean British European African Asian Arab Arabic '
+              'Latin Greek Roman Dutch Swedish Norwegian Danish Finnish Irish Scottish Welsh Indian Mexican Canadian Australian Egyptian '
+              'Persian Turkish Polish Portuguese Brazilian Hebrew Jewish Catholic Protestant Muslim Islamic Buddhist Hindu Western Eastern '
+              'Northern Southern Inc Ltd LLC Co Corp Press Publishing Publishers Publisher Edition Editions Copyright ISBN Vintage Penguin '
+              'Books Classics Library Volume Vol Chapter Part Book Prologue Epilogue Interlude Contents Index Appendix Acknowledgments '
+              'Acknowledgements Dedication Foreword Preface Introduction Afterword Notes Glossary Map Maps Translator Translated Editor '
+              'Edited Illustrated Cover Design OK Mr Mrs Ms Dr'.split())
+ROMAN = re.compile(r'^[IVXLCDM]+$')
+
+def detect_heuristic(texts, meta=''):
     rec = {}
-    for t in texts:
+    meta_w = {w for w in re.split(r"[^\w'’-]+", meta) if len(w) > 2}
+    for si, t in enumerate(texts):
         toks = [('' if re.search(r"['’](re|ll|ve|m|d|t)$", m.group(), re.I) else re.sub(r"['’-]+$", '', re.sub(r"['’]s$", '', m.group())), m.start(), m.end())
                 for m in TOK.finditer(t) if m.group()[0].isupper()]
         k = 0
@@ -152,7 +171,10 @@ def detect_heuristic(texts):
             pw = (re.search(r'([a-z]+)\W*$', before) or [None, ''])[1]
             after = t[seq[-1][2]:seq[-1][2] + 20]
             nw = (re.match(r'^\W*([a-z]+)', after) or [None, ''])[1]
-            r = rec.setdefault(name, {'n': 0, 'ni': 0, 'pp': 0, 'sp': 0})
+            if len(words) == 1 and (words[0] in NONNAME or words[0] in TITLES or ROMAN.match(words[0]) or words[0] in meta_w): continue
+            if all(w in NONNAME or w in meta_w for w in words): continue
+            r = rec.setdefault(name, {'n': 0, 'ni': 0, 'pp': 0, 'sp': 0, 'secs': set()})
+            r['secs'].add(si)
             r['n'] += 1; r['ni'] += 0 if initial else 1
             r['pp'] += pw in PLACEPREP; r['sp'] += (nw in SPEECH or pw in SPEECH)
     low = {}
@@ -161,13 +183,13 @@ def detect_heuristic(texts):
             w = m.group()
             if w[0].islower(): low[w] = low.get(w, 0) + 1
     # words that also appear in ordinary lowercase use (blade, storm, you're) are not names
-    cands = sorted([(k, r) for k, r in rec.items() if r['n'] >= 3 and r['ni'] >= 2 and
+    cands = sorted([(k, r) for k, r in rec.items() if r['n'] >= 3 and r['ni'] >= 2 and (len(r['secs']) >= 2 or r['n'] >= 5) and
                     (' ' in k or low.get(k.lower(), 0) + (low.get(k[:-1].lower(), 0) if k.endswith('s') else 0) < max(2, r['ni'] * .5))], key=lambda x: -x[1]['n'])[:220]
     # plurals (Blades) join their singular (Blade)
     keys = {k for k, _ in cands}
     for k, r in cands:
         if k.endswith('s') and k[:-1] in keys:
-            h = next(r2 for k2, r2 in cands if k2 == k[:-1]); h['plural'] = k; h['n'] += r['n']; r['drop'] = True
+            h = next(r2 for k2, r2 in cands if k2 == k[:-1]); h['plural'] = k; h['n'] += r['n']; h['secs'] |= r['secs']; r['drop'] = True
     cands = [(k, r) for k, r in cands if not r.get('drop')]
     multi = [(k, r) for k, r in cands if ' ' in k]
     ents = {k: {'name': k, 'aliases': [k] + ([r['plural']] if r.get('plural') else []), 'r': dict(r)} for k, r in cands}
@@ -568,13 +590,13 @@ def main():
     args = ap.parse_args()
     args.out = args.out or re.sub(r'\.epub$', '', args.epub, flags=re.I) + '.lore.json'
 
-    title, author, all_chapters = read_epub(args.epub)
+    title, author, publisher, all_chapters = read_epub(args.epub)
     start = args.start if args.start is not None else story_start(all_chapters)
     print(f'{title} - {len(all_chapters)} sections, story starts at section {start+1} ("{all_chapters[start]["title"]}")')
     # front matter stays in the list (so chapter numbers match the app) but is blanked out for analysis
     end = story_end(all_chapters, start)
     if end < len(all_chapters): print(f'Back matter from section {end+1} is skipped')
-    chapters = [c if start <= i < end else {**c, 'text': ''} for i, c in enumerate(all_chapters)]
+    chapters = [c if start <= i < end and not is_matter(c) else {**c, 'text': ''} for i, c in enumerate(all_chapters)]
 
     if args.entities:
         src = json.load(open(args.entities, encoding='utf-8'))
@@ -591,7 +613,7 @@ def main():
                 import spacy; spacy.load('en_core_web_sm'); use_spacy = True
             except Exception:
                 use_spacy = False
-        entities = detect_spacy([c['text'] for c in chapters]) if use_spacy else detect_heuristic([c['text'] for c in chapters])
+        entities = detect_spacy([c['text'] for c in chapters]) if use_spacy else detect_heuristic([c['text'] for c in chapters], f'{author} {publisher}')
         print(f'Detected {len(entities)} names with {"spaCy" if use_spacy else "the built-in heuristic"}')
 
     summaries = {}
