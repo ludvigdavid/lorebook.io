@@ -327,6 +327,10 @@ body:not(.rarity) .tcard .rar{display:none}
 .det h2{font:600 34px/1.05 Literata,serif;margin:4px 0 8px}
 .det h3{font:600 15px var(--ui);margin:22px 0 8px;color:var(--muted)}
 .facts{margin:0;padding-left:18px}.facts li{margin:3px 0}
+.facts.fc{list-style:none;padding:0;margin-top:12px;display:grid;gap:6px}.facts.fc li{display:flex;gap:10px;align-items:baseline;justify-content:space-between;margin:0;padding:6px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.facts.fc li em,.hist em{flex:none;font:600 11px var(--ui);font-style:normal;color:var(--acc);padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--acc) 12%,transparent);white-space:nowrap}
+.upd{font-size:13px;color:var(--muted);margin-top:4px}
+.hist{list-style:none;padding:0;margin:0;display:grid;gap:8px;border-left:2px solid var(--line);padding-left:12px}.hist li{display:flex;gap:10px;align-items:baseline}.hist li span{font-size:14px;color:var(--muted)}
 .lvlbar{display:flex;align-items:center;gap:10px;font-size:14px}.lvlbar .bar{flex:1;margin:0}
 @media(max-width:720px){.det{grid-template-columns:1fr}.det .big{max-width:260px;margin:0 auto;display:block}.det>div:first-child{text-align:center}.det>div:first-child .row{justify-content:center}}
 .ach{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
@@ -799,17 +803,26 @@ function portrait(id,lv){lv=lv??level(id);for(let l=lv;l>=0;l--){const p=PORT.ge
 function shrink(blob,max){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob),im=new Image;im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.86))};im.onerror=()=>rej(new Error('Could not read image'));im.src=u})}
 
 /* ---------- what is known about an entity right now (spoiler-safe) ---------- */
+/* which chapter a book position is in; fact helpers */
+function chAt(p){let c=0;while(c+1<B.chapters.length&&B.base[c+1]<=p)c++;return c}
+const normF=t=>String(t).toLowerCase().replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim();
+function sameFact(a,b){const x=normF(a),y=normF(b);if(x===y||x.includes(y)||y.includes(x))return true;const A=new Set(x.split(' ').filter(w=>w.length>3)),Bw=new Set(y.split(' ').filter(w=>w.length>3));if(!A.size||!Bw.size)return false;let n=0;for(const w of A)if(Bw.has(w))n++;return n/Math.min(A.size,Bw.size)>=.75}
+const junkText=t=>/\b(paragraph|in the (first|opening) (line|sentence)|is mentioned|mentioned (in|at|on)|chapter \d)/i.test(t||'');
+const chLabel=c=>c==null?'':`Ch ${c-B.start+1}`;
 function known(id,extraP){
  const e=IDX.ents.get(id),F=knowF(),Pk=knowP();const ok=g=>g<=Pk||(extraP!=null&&CUR&&g>=B.base[CUR.c]&&g<=extraP);
  const snaps=(e.snapshots||[]).filter(s=>s.at!=null?s.at<=Pk:(s.afterChapter==null||chDone(s.afterChapter,F))).sort((a,b)=>snapPos(a)-snapPos(b));
  let summary='',facts=[],rels=new Map,appearance='',pp='';
- let ai=false,last=null;for(const s of snaps){if(s.summary){summary=s.summary;ai=!!s.ai;last=s}if(s.full){if(s.facts)facts=[];if(s.relations)rels=new Map}if(s.facts)for(const f of s.facts)if(!facts.includes(f))facts.push(f);if(s.relations)for(const r of s.relations)rels.set(r.to,r.label);if(s.appearance)appearance=s.appearance;if(s.portraitPrompt)pp=s.portraitPrompt}
+ let ai=false,last=null;const factC=new Map,hist=[],seenF=[];const sc=s=>{const p=snapPos(s);return p<0?null:chAt(Math.max(0,p-1))};
+ for(const s of snaps){const c=sc(s);if(s.summary&&!junkText(s.summary)){summary=s.summary;ai=!!s.ai;last=s;if(s.full&&c!=null&&(!hist.length||hist[hist.length-1].t!==s.summary)){if(hist.length&&hist[hist.length-1].c===c)hist.pop();hist.push({c,t:s.summary})}}if(s.full){if(s.facts)facts=[];if(s.relations)rels=new Map}
+  if(s.facts)for(const f of s.facts){if(junkText(f))continue;const prior=seenF.find(x=>sameFact(x.t,f)),fc=prior?prior.c:c;if(!prior)seenF.push({t:f,c});if(facts.some(x=>sameFact(x,f)))continue;facts.push(f);factC.set(normF(f),fc)}if(s.relations)for(const r of s.relations)rels.set(r.to,r.label);if(s.appearance)appearance=s.appearance;if(s.portraitPrompt)pp=s.portraitPrompt}
  const pos=(IDX.pos.get(id)||[]).filter(ok);
  const snip=g=>{let c=0;while(c+1<B.chapters.length&&B.base[c+1]<=g)c++;const o=g-B.base[c],t=B.chapters[c].text;const m=IDX.byCh[c].find(x=>x.o===o);const l=m?m.l:0;
   let a=Math.max(0,t.lastIndexOf(' ',Math.max(0,o-90))),b=t.indexOf(' ',Math.min(t.length,o+l+110));if(b<0)b=t.length;
   return{c,o,html:(a>0?'…':'')+esc(t.slice(a,o)).trimStart()+'<b>'+esc(t.slice(o,o+l))+'</b>'+esc(t.slice(o+l,b))+(b<t.length?'…':'')}};
  const aliasesKnown=[...new Set(IDX.byCh.flatMap((arr,c)=>arr.filter(m=>m.e===id&&ok(B.base[c]+m.o)).map(m=>m.a)))];
- return{e,ai,last,summary,facts,rels:[...rels].filter(([to])=>IDX.ents.has(to)&&unlocked(to)),appearance,pp,count:Math.max(pos.length,ST.tapped[id]?1:0),first:pos.length?snip(pos[0]):null,recent:pos.slice(-4).reverse().map(snip),aliases:aliasesKnown};
+ const factsC=facts.map(t=>({t,c:factC.get(normF(t))??null}));
+ return{e,ai,last,summary,facts,factsC,hist,sinceC:last?sc(last):null,lastFull:!!last?.full,rels:[...rels].filter(([to])=>IDX.ents.has(to)&&unlocked(to)),appearance,pp,count:Math.max(pos.length,ST.tapped[id]?1:0),first:pos.length?snip(pos[0]):null,recent:pos.slice(-4).reverse().map(snip),aliases:aliasesKnown};
 }
 const pips=lv=>`<span class="pips" aria-label="Level ${lv} of 5">${[1,2,3,4,5].map(i=>`<i class="${i<=lv?'on':''}"></i>`).join('')}</span>`;
 
@@ -910,9 +923,10 @@ function openDetail(id){
  <div><div class="row" style="gap:6px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game&&S.rarity?`<span class="chip" style="color:var(--r-${r})">${r}</span>`:''}</div><h2>${esc(nm(id))}</h2>
  ${k.aliases.filter(a=>a!==nm(id)).length?`<div class="muted">Also called ${k.aliases.filter(a=>a!==nm(id)).map(esc).join(', ')}</div>`:''}
  ${S.game?`<div class="lvlbar" style="margin-top:14px"><b>Level ${lv}</b><div class="bar"><i style="width:${next?Math.round((n-prev)/(next-prev)*100):100}%"></i></div><span class="muted">${next?`${n}/${next} mentions`:'Max level'}</span></div>`:`<div class="muted" style="margin-top:10px">${n} mentions so far</div>`}
- <h3>What you know so far${k.ai?' <span class="aitag">AI wiki</span>':''}</h3>${k.summary?`<p style="font-size:17px;margin:0">${esc(k.summary)}</p>`:'<p class="muted" style="margin:0">No written profile yet.</p>'}
+ <h3>What you know so far${k.ai?' <span class="aitag">AI wiki</span>':''}</h3>${k.summary?`<p style="font-size:17px;margin:0">${esc(k.summary)}</p>${k.sinceC!=null?`<div class="upd">${k.lastFull?'Updated after':'Since'} chapter ${k.sinceC-B.start+1}${B.chapters[k.sinceC]?.title&&!/^\d+$/.test(B.chapters[k.sinceC].title)?` · ${esc(B.chapters[k.sinceC].title)}`:''} · ${k.count} mention${k.count===1?'':'s'} so far</div>`:''}`:'<p class="muted" style="margin:0">No written profile yet.</p>'}
  ${aiReady()?`<div class="row" style="margin-top:10px;gap:6px"><button class="up" id="aiProf">${SPARK}${k.summary?'Update wiki page':'Write wiki page with AI'}</button><button id="askAbout">Ask about ${esc(nm(id))}</button></div>`:k.summary?'':`<div class="aiteaser">${SPARK}<span>Let the <b>AI Wikibuilder</b> write this page as you read: connect an AI engine.</span><button class="up" data-upgrade>Connect AI</button></div>`}
- ${k.facts.length?`<ul class="facts">${k.facts.map(f=>`<li>${esc(f)}</li>`).join('')}</ul>`:''}${relHTML}
+ ${k.factsC.length?`<ul class="facts fc">${k.factsC.map(f=>`<li><span>${esc(f.t)}</span>${f.c!=null?`<em title="${esc(B.chapters[f.c]?.title||'')}">${chLabel(f.c)}</em>`:''}</li>`).join('')}</ul>`:''}${relHTML}
+ ${k.hist.length>1?`<h3>Through the chapters</h3><ol class="hist">${k.hist.slice(0,-1).reverse().map(x=>`<li><em>${chLabel(x.c)}</em><span>${esc(x.t)}</span></li>`).join('')}</ol>`:''}
  ${k.first&&S.snippets?`<h3>First appearance · ${esc(B.chapters[k.first.c].title)}</h3><div class="snip">${k.first.html}</div>`:''}
  ${k.recent.length>1&&S.snippets?`<h3>Latest mentions</h3>${k.recent.map(s=>`<div class="snip" data-go="${s.c}|${s.o}" style="cursor:pointer" title="Go to this place">${s.html}</div>`).join('')}`:''}
  ${qs.length?`<h3>Quotes</h3>${qs.map(q=>`<div class="snip">“${esc(q.text)}”</div>`).join('')}`:''}
@@ -1076,12 +1090,12 @@ ${numbered(c,segs,budget||AIS.maxChars)}
 Return JSON only, in this shape:
 {"chapter_summary":"2-3 sentences: what happens in this chapter only",
  "entities":[{"name":"exact name as written in the text","type":"character|place|group|term","aliases":["other exact forms used for it in the text"],
-   "intro":"for entries NOT in the codex: one short sentence with only what the reader learns where it first appears, else empty",
+   "intro":"for entries NOT in the codex: one short sentence saying who or what this is, using only what the reader learns where it first appears, else empty",
    "learned":[{"p":12,"fact":"a short new fact, and the paragraph number where the reader learns it"}],
    "summary":"1-2 sentences: who or what this is, as of the end of this chapter","facts":["up to 5 short facts known by the end of this chapter, most important first"],
    "appearance":"physical description given so far, or empty","relations":[{"to":"name of another entry","label":"e.g. sister of"}]}],
  "not_names":["names from the codex list above that are not really names or world terms"]}
-Include the characters, places, groups (families, orders, peoples) and world-specific terms (invented words, magic, creatures, titles, objects) that matter in this chapter, at most 12, most important first. Keep every text short. Give up to 3 "learned" facts per entry, each with the paragraph number where it is first revealed. For entries already in the codex, use their name and write the updated profile, combining the earlier profile with this chapter. Use only what the text so far states or clearly shows. Write profiles as in-world notes: do not call anyone a protagonist or main character, and do not mention the book, its author or translators.`;
+Include the characters, places, groups (families, orders, peoples) and world-specific terms (invented words, magic, creatures, titles, objects) that matter in this chapter, at most 12, most important first. Keep every text short. Give up to 3 "learned" facts per entry, each with the paragraph number where it is first revealed. For entries already in the codex, use their name and write the updated profile, combining the earlier profile with this chapter. Use only what the text so far states or clearly shows. Write profiles as in-world notes about the person, place or thing itself: never mention paragraphs, chapters, "the text" or where something is mentioned; do not call anyone a protagonist or main character; do not mention the book, its author or translators. Do not repeat the same fact in different words.`;
  const g=AQ.gen;let data;try{data=await aiCall({task:'chapter',prompt,json:true,max:3500})}
  catch(e){if(e.kind!=='model'||budget)throw e;return analyseChapter(c,Math.round(AIS.maxChars/2))} // one retry with half the text
  if(g!==AQ.gen||!B)return{skipped:true};
@@ -1622,7 +1636,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.5.2',APP_DATE='2026-12-14 23:52:49';
+const APP_VERSION='2.6.0',APP_DATE='2026-12-15 00:00:34';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
