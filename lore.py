@@ -85,7 +85,7 @@ def read_epub(path):
         chapters.append({'path': p, 'text': text, 'title': re.sub(r'\s+', ' ', t.heading).strip()[:70] or f'Section {len(chapters)+1}'})
     return title, author, publisher, chapters
 
-FRONT = re.compile(r'^(cover|title|title page|half[- ]title|contents|table of contents|toc|copyright|dedication|epigraph|'
+FRONT = re.compile(r'^(introduction|foreword|preface|prefatory note|translator[\'\u2019]?s? (note|preface|introduction|afterword)|a note on (the )?(text|translation|names)|note on (the )?(text|translation|names)|about (the|this) (translation|edition)|editor[\'\u2019]?s? (note|introduction)|chronology|cover|title|title page|half[- ]title|contents|table of contents|toc|copyright|dedication|epigraph|'
                    r'acknowledg\w*|also by|other books|praise|about the book|maps?|front ?matter|imprint|cast of characters|dramatis personae)\b', re.I)
 
 MATTER = [re.compile(x, re.I) for x in (r'all rights reserved', r'\bISBN\b', r'copyright|©', r'library of congress|cataloging',

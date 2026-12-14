@@ -557,6 +557,9 @@ async function openBook(id){
  const storyTexts=()=>B.chapters.map((c,i)=>i>=B.start&&i<B.end&&!B.skip.has(i)?c.text:'');
  if(!L){busy('Finding characters and places…');await sleep(0);L={format:'lorebook',version:1,source:'auto',detector:DETECTOR,book:{title:B.title,author:B.author,chapters:B.chapters.length},entities:detect(storyTexts(),B.meta)};await saveLore()}
  else if(L.source==='auto'&&!L.edited&&(L.detector||1)<DETECTOR){busy('Improving name detection…');await sleep(0);L.entities=userChoices(detect(storyTexts(),B.meta));L.detector=DETECTOR;await saveLore();ST.relevelSoon=true}
+ if(L.ai){const cut=B.base[B.start]||0;let n=0;for(const e of L.entities){const s0=(e.snapshots||[]).length;e.snapshots=(e.snapshots||[]).filter(s=>!(s.ai&&((s.upTo!=null&&s.upTo<=cut)||(s.afterChapter!=null&&s.afterChapter<B.start))));n+=s0-e.snapshots.length}
+  for(const k of Object.keys(L.ai.done||{}))if(+k<B.start||+k>=B.end){delete L.ai.done[k];if((L.ai.sums||[]).includes(+k))delete L.chapterSummaries[k];n++}
+  if(n)await saveLore()}
  PORT=new Map;const ks=(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|'));for(const k of ks)PORT.set(k,await DB.get('portraits',k));
  buildIndex();if(relevel||ST.relevelSoon){delete ST.relevelSoon;ST.lvl={};checkLevels(true,true);toast('Names updated','Improved detection: fewer false names')}
  $('#library').hidden=true;$('#reader').hidden=false;busy(false);
@@ -565,7 +568,7 @@ async function openBook(id){
 }
 
 /* where the story starts: EPUB landmarks first, then skip cover/title/contents-like sections */
-const DETECTOR=3;
+const DETECTOR=4;
 /* a short section full of publishing boilerplate is never story text, wherever it sits */
 const MATTER=[/all rights reserved/i,/\bISBN\b/i,/copyright|©/i,/library of congress|cataloging/i,/published (by|in)|publishers?\b/i,/first (published|edition)|edition\b/i,/printed in|manufactured in/i,/\bInc\.|\bLtd\b|\bLLC\b|\bLimited\b/,/www\.|https?:\/\//i,/translated (from|by)|translation/i,/cover (design|art|illustration)/i];
 function isMatter(c){if(c.len>8000)return false;let n=0;for(const r of MATTER)if(r.test(c.text))n++;return n>=3}
@@ -574,8 +577,8 @@ function storyEnd(chs,start){const BACK=/^(acknowledg\w*|about the author|about 
  while(e-1>=lim){const c=chs[e-1];if(c.len<300||isMatter(c)||BACK.test(c.title)||BACK.test(c.head||'')){e--;continue}break}
  return Math.max(start+1,e)}
 function storyStart(chs,startPath,navPath){
- if(startPath){const i=chs.findIndex(c=>c.path===startPath);if(i>=0)return i}
- const FRONT=/^(cover|title|title page|half[- ]title|contents|table of contents|toc|copyright|dedication|epigraph|acknowledg\w*|also by|other books|praise|about the book|maps?|front ?matter|imprint|cast of characters|dramatis personae)\b/i;
+ const FRONT=/^(introduction|foreword|preface|prefatory note|translator['’]?s? (note|preface|introduction|afterword)|a note on (the )?(text|translation|names)|note on (the )?(text|translation|names)|about (the|this) (translation|edition)|editor['’]?s? (note|introduction)|chronology|cover|title|title page|half[- ]title|contents|table of contents|toc|copyright|dedication|epigraph|acknowledg\w*|also by|other books|praise|about the book|maps?|front ?matter|imprint|cast of characters|dramatis personae)\b/i;
+ if(startPath){let i=chs.findIndex(c=>c.path===startPath);if(i>=0){while(i+1<chs.length&&(FRONT.test(chs[i].title)||FRONT.test(chs[i].head||'')||isMatter(chs[i])))i++;return i}}
  const lim=Math.min(chs.length,Math.max(6,Math.ceil(chs.length*.4)));
  for(let i=0;i<lim;i++){const c=chs[i],links=(c.clean.match(/data-link=/g)||[]).length;if(c.path===navPath||links>=4||c.len<500||isMatter(c)||FRONT.test(c.title)||FRONT.test(c.head||''))continue;return i}
  return 0}
@@ -1005,7 +1008,7 @@ Return JSON only, in this shape:
    "appearance":"physical description given so far, or empty","relations":[{"to":"name of another entry","label":"e.g. sister of"}],
    "portrait_prompt":"one-line image prompt from the description so far, or empty"}],
  "not_names":["names from the codex list above that are not really names or world terms"]}
-Include the characters, places, groups (families, orders, peoples) and world-specific terms (invented words, magic, creatures, titles, objects) that matter in this chapter, at most 15, most important first. For entries already in the codex, use their name and write the updated profile, combining the current profile with this chapter. Use only what the text so far states or clearly shows.`;
+Include the characters, places, groups (families, orders, peoples) and world-specific terms (invented words, magic, creatures, titles, objects) that matter in this chapter, at most 15, most important first. For entries already in the codex, use their name and write the updated profile, combining the current profile with this chapter. Use only what the text so far states or clearly shows. Write profiles as in-world notes: do not call anyone a protagonist or main character, and do not mention the book, its author or translators.`;
  const data=await aiCall({task:'chapter',prompt,json:true,max:4000});
  return mergeAnalysis(c,data);
 }
@@ -1117,7 +1120,7 @@ Every passage the reader has read that mentions it, in order:
 ${wins.join('\n')}
 
 Return JSON only: {"summary":"1-2 sentences: who or what this is, as far as the reader knows","facts":["up to 6 short facts, most important first"],"appearance":"physical description given so far, or empty","relations":[{"to":"name","label":"e.g. brother of"}],"portrait_prompt":"one-line image prompt from the description so far, or empty"}
-Use only these passages.`;
+Use only these passages. Write it as in-world notes for a reader: do not call anyone a protagonist or main character, and do not mention the book, its author, translators or anything these passages don't say.`;
  const d=await aiCall({task:'profile',prompt,json:true,max:1200});
  const look=new Map;for(const x of L.entities)if(!x.hidden)for(const a of [x.name,...(x.aliases||[])])look.set(a.toLowerCase(),x);
  const rels=(Array.isArray(d.relations)?d.relations:[]).map(r=>{const t=look.get(str(r?.to,60).toLowerCase());return t&&t.id!==id&&r.label?{to:t.id,label:str(r.label,40)}:null}).filter(Boolean).slice(0,6);
@@ -1364,7 +1367,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.0.5',APP_DATE='2026-12-14 21:20:43';
+const APP_VERSION='2.1.0',APP_DATE='2026-12-14 21:24:40';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
