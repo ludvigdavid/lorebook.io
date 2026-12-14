@@ -214,6 +214,7 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
 #page.paged{overflow:hidden;cursor:default;user-select:text}
 #page.paged .content{max-width:calc(var(--rw,680px) + 2*var(--rm,22px));overflow:hidden;column-fill:auto;padding-bottom:0}
 #page.paged .chfoot{display:none}
+#page.paged .content::after{content:"";display:block;height:1px;break-before:column;-webkit-column-break-before:always}
 #page.paged .content img,#page.paged .content svg{max-height:calc(var(--ph,600px) - 30px)}
 .content h1,.content h2,.content h3{break-after:avoid}.content p{orphans:2;widows:2}
 #pfoot{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;padding:6px 14px calc(8px + env(safe-area-inset-bottom));font:13px var(--ui);color:var(--muted);background:var(--paper)}
@@ -682,9 +683,14 @@ function render(c,o=0,atEnd){
  saveState();
 }
 function layout(){const pg=$('#page'),ct=$('#content');pg.classList.toggle('paged',paged());
- if(!paged()){ct.style.height=ct.style.columnWidth=ct.style.columnGap='';return}
- ct.style.height=pg.clientHeight+'px';const rm=S.margin;ct.style.columnGap=2*rm+'px';ct.style.columnWidth=Math.max(80,ct.clientWidth-2*rm)+'px';ct.style.setProperty('--ph',pg.clientHeight+'px');
- CUR.W=ct.clientWidth;CUR.pages=Math.max(1,Math.ceil((ct.scrollWidth-4)/CUR.W))}
+ ct.style.width='';if(!paged()){ct.style.height=ct.style.columnWidth=ct.style.columnGap='';return}
+ /* a whole-pixel page width, so page turns land exactly on a page on every phone */
+ const W=Math.floor(ct.getBoundingClientRect().width);ct.style.width=W+'px';
+ ct.style.height=pg.clientHeight+'px';const rm=S.margin;ct.style.columnGap=2*rm+'px';ct.style.columnWidth=Math.max(80,W-2*rm)+'px';ct.style.setProperty('--ph',pg.clientHeight+'px');
+ CUR.W=W;
+ /* count pages from where the text really ends (some browsers misreport scrollWidth for columns) */
+ const sl=ct.scrollLeft,cl=ct.getBoundingClientRect().left;let last=null;for(let i=CUR.blocks.length-1;i>=0&&!last;i--){const rs=rectsOf(CUR.blocks[i].el);if(rs.length)last=rs[rs.length-1]}
+ CUR.pages=last?Math.max(1,Math.floor((last.left-cl+sl+1)/W)+1):Math.max(1,Math.ceil((ct.scrollWidth-4)/W))}
 function rectsOf(el){return[...el.getClientRects()].filter(r=>r.width||r.height)}
 function readUpTo(x){let read=0;for(const b of CUR.blocks){const rs=rectsOf(b.el);if(!rs.length)continue;const vis=rs.filter(r=>r.left<x);if(!vis.length)break;
  if(vis.length===rs.length)read=Math.max(read,b.end);else{const h=rs.reduce((t,r)=>t+r.height,0)||1;read=Math.max(read,b.start+Math.floor((b.end-b.start)*vis.reduce((t,r)=>t+r.height,0)/h))}}return read}
@@ -1543,7 +1549,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.3.6',APP_DATE='2026-12-14 22:50:51';
+const APP_VERSION='2.3.7',APP_DATE='2026-12-14 22:55:04';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
