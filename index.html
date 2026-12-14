@@ -179,7 +179,7 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
     <div class="fan" id="fan" aria-hidden="true"></div>
     <div>
       <h1>Lorebook<span class="tld">.io</span></h1>
-      <p class="tag">Fantasy reading, <span class="legend">powered by AI</span>.<br>No spoilers.</p>
+      <p class="tag">Fantasy reading, <span class="legend">powered by AI</span>.<br>Zero spoilers.</p>
       <p class="lead">Your book's own wiki, built by AI as you read. It grows chapter by chapter and never looks ahead.</p>
       <ul class="chips" aria-label="Features"><li>AI Wikibuilder</li><li>Ask the book</li><li>Chapter recaps</li><li>Cards, XP &amp; levels</li></ul>
       <div class="row">
@@ -1542,7 +1542,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.3.2',APP_DATE='2026-12-14 22:28:10';
+const APP_VERSION='2.3.3',APP_DATE='2026-12-14 22:29:41';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
