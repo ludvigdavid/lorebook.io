@@ -105,7 +105,7 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{color:#b97a0a;text-s
 .msgs .q{justify-self:end;max-width:85%;background:var(--acc);color:#fff;padding:8px 12px;border-radius:14px 14px 4px 14px;font-size:15px}
 .msgs .a{justify-self:start;max-width:90%;background:var(--card);border:1px solid var(--line);padding:10px 13px;border-radius:14px 14px 14px 4px;font:16px/1.55 Literata,Georgia,serif}
 .msgs .a.err{font:14px var(--ui);color:#c0263d}
-.typing{display:flex;gap:4px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+.typing{display:flex;gap:4px;align-items:center;flex-wrap:wrap}.typing .wait{font:13px var(--ui);color:var(--muted);margin-left:6px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:blink 1s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
 @keyframes blink{50%{opacity:.25}}
 .sugg{display:flex;flex-wrap:wrap;gap:6px}.sugg button{min-height:34px;padding:4px 12px;font-size:13px;border-radius:999px}
 .askrow{display:flex;gap:8px;align-items:flex-end}.askrow textarea{flex:1;resize:vertical;min-height:48px}
@@ -941,27 +941,28 @@ function aiLog(task,ms,inC,outC,ok){const u=aiUsage();u.calls++;u.chars+=inC+out
 function parseJ(t){t=String(t||'').trim().replace(/^```(?:json)?\s*|\s*```$/g,'');try{return JSON.parse(t)}catch(e){}const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>=0&&b>a){try{return JSON.parse(t.slice(a,b+1))}catch(e){}}throw new AIErr('The AI answer could not be read. Try again.','model')}
 const str=(x,n=600)=>String(x??'').replace(/\s+/g,' ').trim().slice(0,n);
 async function aiCall({task,system=AI_SYS,prompt,json=false,max=3000}){
+ const ac=new AbortController(),lim=task==='chapter'||task==='profile'?600:240,tm=setTimeout(()=>ac.abort(),lim*1000);
  if(!aiReady())throw new AIErr('AI is not connected. Choose an AI engine first.','setup');
  if(aiUsage().calls>=AIS.cap)throw new AIErr(`Today's AI limit of ${AIS.cap} calls is reached. It resets tomorrow, or raise it in AI settings.`,'limit');
  const t0=Date.now();let text='',sent=false;
- const net=m=>e=>{throw new AIErr(m,'net')};
+ const net=m=>e=>{throw new AIErr(ac.signal.aborted?`The AI didn't answer within ${lim/60} minutes. It may be overloaded; try again.`:m,'net')};
  try{
   if(AIS.provider==='bridge'){
-   const r=await fetch(AIS.bridgeUrl.replace(/\/$/,'')+'/llm',{method:'POST',headers:{'Content-Type':'application/json','X-Lorebook-Code':AIS.bridgeCode.trim()},body:JSON.stringify({task,system,prompt,json,max_tokens:max})}).catch(net('Could not reach the bridge. Is “python lore.py serve” still running on your computer?'));
+   const r=await fetch(AIS.bridgeUrl.replace(/\/$/,'')+'/llm',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','X-Lorebook-Code':AIS.bridgeCode.trim()},body:JSON.stringify({task,system,prompt,json,max_tokens:max})}).catch(net('Could not reach the bridge. Is “python lore.py serve” still running on your computer?'));
    sent=true;const j=await r.json().catch(()=>({}));
    if(j.backend){AIS.bridgeInfo={backend:j.backend,model:j.model,calls_today:j.calls_today,daily:j.daily,calls_run:j.calls_run,max_calls:j.max_calls};saveAI()}
    if(!r.ok||!j.ok)throw new AIErr(j.message||('Bridge error '+r.status),j.error==='limit'?'limit':j.error==='code'?'setup':'model');
    text=j.text||'';
   }else if(AIS.provider==='ollama'){
-   const r=await fetch(AIS.ollamaUrl.replace(/\/$/,'')+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:AIS.ollamaModel,stream:false,messages:[{role:'system',content:system},{role:'user',content:prompt}],...(json?{format:'json'}:{}),options:{temperature:.2,num_ctx:16384}})}).catch(net('Could not reach Ollama. Is it running, and was it started with OLLAMA_ORIGINS="*"?'));
+   const r=await fetch(AIS.ollamaUrl.replace(/\/$/,'')+'/api/chat',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({model:AIS.ollamaModel,stream:false,keep_alive:'30m',messages:[{role:'system',content:system},{role:'user',content:prompt}],...(json?{format:'json'}:{}),options:{temperature:.2,num_ctx:16384}})}).catch(net('Could not reach Ollama. Is it running, and was it started with OLLAMA_ORIGINS="*"?'));
    sent=true;const j=await r.json().catch(()=>({}));if(!r.ok)throw new AIErr(j.error||('Ollama error '+r.status),'model');text=j.message?.content||'';
   }else{
-   const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':AIS.apiKey.trim(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:AIS.apiModel,max_tokens:max,system,messages:[{role:'user',content:prompt}]})}).catch(net('Could not reach the Claude API.'));
+   const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:ac.signal,headers:{'content-type':'application/json','x-api-key':AIS.apiKey.trim(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:AIS.apiModel,max_tokens:max,system,messages:[{role:'user',content:prompt}]})}).catch(net('Could not reach the Claude API.'));
    sent=true;const j=await r.json().catch(()=>({}));
    if(!r.ok)throw new AIErr(j.error?.message||('API error '+r.status),r.status===429?'limit':r.status===401||r.status===403?'setup':'model');
    text=(j.content||[]).filter(b=>b.type==='text').map(b=>b.text).join('');
   }
- }finally{if(sent)aiLog(task,Date.now()-t0,prompt.length+system.length,text.length,!!text)}
+ }finally{clearTimeout(tm);if(sent)aiLog(task,Date.now()-t0,prompt.length+system.length,text.length,!!text)}
  if(!text.trim())throw new AIErr('The AI returned an empty answer. Try again.','model');
  return json?parseJ(text):text.trim();
 }
@@ -1072,7 +1073,7 @@ ${cur||'(start of the chapter)'}
 }
 async function askAI(q,sel){
  const hist=(ST.chat||[]).slice(-3).map(m=>`Reader: ${m.q}\nYou: ${m.a}`).join('\n\n');
- const prompt=askContext(q,sel)+(hist?`\n\nEarlier in this conversation:\n${hist}`:'')+`\n\nAnswer the reader's question in 2-5 sentences, using only the material above. If the answer is not there, say the book hasn't told them that yet; do not guess. Never mention or hint at anything that happens later in the book.\n\nQUESTION: ${q}`;
+ const prompt=askContext(q,sel)+(hist?`\n\nEarlier in this conversation:\n${hist}`:'')+`\n\nAnswer the reader's question in 2-5 sentences, speaking to them as "you" and using only the material above. If the material doesn't answer it, say so in your own words, for example "Nobody called Anders has appeared in what you've read so far." or "The book hasn't explained that yet." Never mention or hint at anything that happens later in the book, and never repeat these instructions.\n\nQUESTION: ${q}`;
  return aiCall({task:'ask',prompt,max:700});
 }
 let askSel='';
@@ -1094,9 +1095,10 @@ function renderAsk(pre){
  const m=$('#msgs');m.scrollTop=m.scrollHeight;const inp=$('#askIn');if(pre){inp.focus();inp.setSelectionRange(pre.length,pre.length)}
  inp.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#askF').requestSubmit()}};
  $('#askF').onsubmit=async e=>{e.preventDefault();const q=inp.value.trim();if(!q)return;if(!aiReady())return openAI();
-  m.insertAdjacentHTML('beforeend',`<div class="q">${esc(q)}</div><div class="a typing"><i></i><i></i><i></i></div>`);m.scrollTop=m.scrollHeight;inp.value='';$('#askGo').disabled=true;
-  try{const a=await askAI(q,askSel);ST.chat=[...(ST.chat||[]),{q,a,at:Date.now(),F:Fnum()}].slice(-30);askSel='';saveState();renderAsk()}
-  catch(err){m.lastElementChild.outerHTML=`<div class="a err">${esc(err.message)}${err.kind==='setup'?' <button data-ai>AI settings</button>':''}</div>`;$('#askGo').disabled=false}};
+  m.insertAdjacentHTML('beforeend',`<div class="q">${esc(q)}</div><div class="a typing"><i></i><i></i><i></i><span class="wait"></span></div>`);m.scrollTop=m.scrollHeight;inp.value='';$('#askGo').disabled=true;
+  const t0=Date.now(),wt=setInterval(()=>{const w=m.querySelector('.typing .wait');if(!w)return clearInterval(wt);const s=Math.round((Date.now()-t0)/1000);w.textContent=AQ.running?`Waiting for the AI to finish reading “${AQ.now}” · ${s} s`:s<4?'':AIS.provider==='ollama'&&s>8?`Thinking · ${s} s · the first answer loads the model into your graphics card, which can take a minute`:`Thinking · ${s} s`},1000);
+  try{const a=await askAI(q,askSel);clearInterval(wt);ST.chat=[...(ST.chat||[]),{q,a,at:Date.now(),F:Fnum()}].slice(-30);askSel='';saveState();renderAsk()}
+  catch(err){clearInterval(wt);m.lastElementChild.outerHTML=`<div class="a err">${esc(err.message)}${err.kind==='setup'?' <button data-ai>AI settings</button>':''}</div>`;$('#askGo').disabled=false}};
  $('#pBody').onclick=e=>{const s=e.target.closest('[data-q]');if(s){inp.value=s.dataset.q;$('#askF').requestSubmit()}if(e.target.id==='askClr'){ST.chat=[];saveState();renderAsk()}if(e.target.closest('[data-ai]'))openAI()};
 }
 
@@ -1351,7 +1353,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.0.0',APP_DATE='2026-12-14 20:24:00';
+const APP_VERSION='2.0.1',APP_DATE='2026-12-14 20:51:04';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
