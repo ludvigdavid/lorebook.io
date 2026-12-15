@@ -835,7 +835,8 @@ function shrink(blob,max){return new Promise((res,rej)=>{const u=URL.createObjec
 function chAt(p){let c=0;while(c+1<B.chapters.length&&B.base[c+1]<=p)c++;return c}
 const normF=t=>String(t).toLowerCase().replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim();
 function sameFact(a,b){const x=normF(a),y=normF(b);if(x===y||x.includes(y)||y.includes(x))return true;const A=new Set(x.split(' ').filter(w=>w.length>3)),Bw=new Set(y.split(' ').filter(w=>w.length>3));if(!A.size||!Bw.size)return false;let n=0;for(const w of A)if(Bw.has(w))n++;return n/Math.min(A.size,Bw.size)>=.75}
-const junkText=t=>/\b(paragraph|in the (first|opening) (line|sentence)|is mentioned|mentioned (in|at|on)|chapter \d)/i.test(t||'');
+const junkText=t=>/\b(paragraph|passage|in the (first|opening) (line|sentence)|is mentioned|mentioned (in|at|on)|chapter \d|(true|real|exact|full) name (is )?(revealed|given|known|mentioned)(?!\s*(as|to be|:))|name (is )?revealed(?!\s*(as|to be|:))|is (introduced|named|referred to)|(was|is) present (during|in|at) the|the (interaction|conversation|scene)\b|appears in the|is discussed|role (is )?(revealed|unclear))/i.test(t||'');
+const cleanJunk=t=>{t=String(t||'');if(!junkText(t))return t;const parts=t.replace(/\.$/,'').split(/\s*(?:,|;|\band\b)\s*/).filter(x=>x&&!junkText(x));const r=parts.join(', ');return r.length>=4?r.charAt(0).toUpperCase()+r.slice(1)+'.':''};
 const chLabel=c=>c==null?'':`Ch ${c-B.start+1}`;
 function known(id,extraP){
  const e=IDX.ents.get(id),F=knowF(),Pk=knowP();const ok=g=>g<=Pk||(extraP!=null&&CUR&&g>=B.base[CUR.c]&&g<=extraP);
@@ -843,7 +844,7 @@ function known(id,extraP){
  let summary='',facts=[],rels=new Map,appearance='',pp='';
  let ai=false,last=null;const factC=new Map,factW=new Map,hist=[],seenF=[];const sc=s=>{const p=snapPos(s);return p<0?null:chAt(Math.max(0,p-1))};
  for(const s of snaps){const c=sc(s);if(s.summary&&!junkText(s.summary)){summary=s.summary;ai=!!s.ai;last=s;if(s.full&&c!=null&&(!hist.length||hist[hist.length-1].t!==s.summary)){if(hist.length&&hist[hist.length-1].c===c)hist.pop();hist.push({c,t:s.summary})}}if(s.full){if(s.facts)facts=[];if(s.relations)rels=new Map}
-  if(s.facts)s.facts.forEach((f,fi)=>{if(junkText(f))return;const wt=s.w?.[fi]??(s.key?3:2);const prior=seenF.find(x=>sameFact(x.t,f)),fc=prior?prior.c:c;if(!prior)seenF.push({t:f,c});const dup=facts.find(x=>sameFact(x,f));if(dup){factW.set(normF(dup),Math.max(factW.get(normF(dup))||1,wt));return}facts.push(f);factC.set(normF(f),fc);factW.set(normF(f),wt)});if(s.relations)for(const r of s.relations)rels.set(r.to,r.label);if(s.appearance)appearance=s.appearance;if(s.portraitPrompt)pp=s.portraitPrompt}
+  if(s.facts)s.facts.forEach((f,fi)=>{f=cleanJunk(f);if(!f)return;const wt=s.w?.[fi]??(s.key?3:2);const prior=seenF.find(x=>sameFact(x.t,f)),fc=prior?prior.c:c;if(!prior)seenF.push({t:f,c});const dup=facts.find(x=>sameFact(x,f));if(dup){factW.set(normF(dup),Math.max(factW.get(normF(dup))||1,wt));return}facts.push(f);factC.set(normF(f),fc);factW.set(normF(f),wt)});if(s.relations)for(const r of s.relations)rels.set(r.to,r.label);if(s.appearance)appearance=s.appearance;if(s.portraitPrompt)pp=s.portraitPrompt}
  const pos=(IDX.pos.get(id)||[]).filter(ok);
  const snip=g=>{let c=0;while(c+1<B.chapters.length&&B.base[c+1]<=g)c++;const o=g-B.base[c],t=B.chapters[c].text;const m=IDX.byCh[c].find(x=>x.o===o);const l=m?m.l:0;
   let a=Math.max(0,t.lastIndexOf(' ',Math.max(0,o-90))),b=t.indexOf(' ',Math.min(t.length,o+l+110));if(b<0)b=t.length;
@@ -851,7 +852,7 @@ function known(id,extraP){
  const aliasesKnown=[...new Set(IDX.byCh.flatMap((arr,c)=>arr.filter(m=>m.e===id&&ok(B.base[c]+m.o)).map(m=>m.a)))];
  const factsC=facts.map((t,i)=>({t,i,c:factC.get(normF(t))??null,w:factW.get(normF(t))??2}));
  const noteKey=noteKeyFrom(e,Pk);
- const dks=Object.keys(e.descs||{}).map(Number).filter(x=>x<=Pk).sort((a,b)=>a-b);let fresh=false,descC=null;
+ const dks=Object.keys(e.descs||{}).map(Number).filter(x=>x<=Pk&&!junkText(e.descs[x])).sort((a,b)=>a-b);let fresh=false,descC=null;
  if(dks.length){const dk=dks[dks.length-1];summary=e.descs[dk];ai=true;fresh=dk===noteKey;descC=chAt(Math.max(0,dk-1));
   const hc=[];for(const x of dks){const c=chAt(Math.max(0,x-1));if(hc.length&&hc[hc.length-1].c===c)hc.pop();hc.push({c,t:e.descs[x]})}hist.splice(0,hist.length,...hc)}
  return{e,ai,last,summary,facts,factsC,hist,noteKey,fresh,descC,sinceC:descC??(last?sc(last):null),lastFull:descC!=null||!!last?.full,rels:[...rels].filter(([to])=>IDX.ents.has(to)&&unlocked(to)),appearance,pp,count:Math.max(pos.length,ST.tapped[id]?1:0),first:pos.length?snip(pos[0]):null,recent:pos.slice(-4).reverse().map(snip),aliases:aliasesKnown};
@@ -1253,6 +1254,7 @@ Set "key" to true only when a fact changes who or what it is: what it is, their 
 For a lowercase word, set "special" to true only if it was invented for this world or has a meaning here that it does not have in everyday English.
 Rate each fact with "w": 3 = who or what it is, or how it relates to the main characters (for example "Maman's old friend"); 2 = an important event, trait or secret; 1 = a minor detail (clothes, looks, a small action).
 Return JSON only: {"items":[{"name":"exact name as written in the passage","type":"character|place|group|term","key":false,"special":false,"new":[{"t":"short fact","w":2}]}]}
+Each fact states what we learn, in plain words ("Her name is Madame Meursault", "Died at the home"), never that something was revealed, mentioned or present.
 Rules: only what this passage states or clearly shows; skip names we learn nothing new about; at most 8 names and 3 facts each; each fact under 15 words, in plain words, about the person or thing itself (never about paragraphs or "the text").`;
  let data;
  for(let tries=0;;tries++){try{data=await aiCall({task:'page',prompt,json:true,max:900});break}catch(e){if(e.kind!=='model'||tries>=1)throw e}}
@@ -1271,7 +1273,7 @@ function mergePage(c,k,data){
    const type=TYPES.includes(x.type)?x.type:'term';let id=slug(name);while(L.entities.some(y=>y.id===id))id+='-2';e={id,name,type,aliases:[name],snapshots:[],portraits:[],ai:true};L.entities.push(e);look.set(name.toLowerCase(),e);added++}
   if(!e.manual&&TYPES.includes(x.type)){e.tv=e.tv||{};e.tv[x.type]=(e.tv[x.type]||0)+1;if(x.type!==e.type&&e.tv[x.type]>=2&&e.tv[x.type]>(e.tv[e.type]||0)){e.type=x.type;retyped=true}}
   const at=atFor(e);const have=(e.snapshots||[]).filter(s=>snapPos(s)<=endAt&&!(s.pg===c&&s.ck===k)).flatMap(s=>s.facts||[]);
-  const fw=(Array.isArray(x.new)?x.new:[]).map(f=>typeof f==='string'?{t:str(f,160),w:2}:{t:str(f?.t??f?.fact,160),w:[1,2,3].includes(+f?.w)?+f.w:2}).filter(f=>f.t&&!junkText(f.t)&&!have.some(h=>sameFact(h,f.t))).slice(0,3);
+  const fw=(Array.isArray(x.new)?x.new:[]).map(f=>typeof f==='string'?{t:cleanJunk(str(f,160)),w:2}:{t:cleanJunk(str(f?.t??f?.fact,160)),w:[1,2,3].includes(+f?.w)?+f.w:2}).filter(f=>f.t&&!junkText(f.t)&&!have.some(h=>sameFact(h,f.t))).slice(0,3);
   const facts=fw.map(f=>f.t),wts=fw.map(f=>f.w);
   e.snapshots=(e.snapshots||[]).filter(s=>!(s.pg===c&&s.ck===k));
   if(!facts.length)continue;
@@ -1308,7 +1310,7 @@ function descKey(id){return noteKeyFrom(IDX.ents.get(id),knowP())}
 async function describe(id){
  const e=L.entities.find(x=>x.id===id),key=descKey(id);if(key<0)return null;
  const k=known(id),notes=[...k.factsC].sort((a,b)=>b.w-a.w||a.i-b.i).slice(0,24);
- const prompt=`Notes about "${nm(id)}" (${TYPE_LABEL[e.type].toLowerCase()}) from the book "${B.title}", in the order the reader learned them:\n${notes.map(f=>'- '+f.t).join('\n')}\n\nWrite ONE plain, factual sentence that starts with "${nm(id)} is" and says who or what this is: what kind of person, place or thing, their role or title, and their most important tie to others. No opinions, feelings, events or guesses. Under 20 words. Use only these notes. Write only the sentence.`;
+ const prompt=`Notes about "${nm(id)}" (${TYPE_LABEL[e.type].toLowerCase()}) from the book "${B.title}", in the order the reader learned them:\n${notes.map(f=>'- '+f.t).join('\n')}\n\nNever write that something was revealed, mentioned, present or discussed. Write ONE plain, factual sentence that starts with "${nm(id)} is" and says who or what this is: what kind of person, place or thing, their role or title, and their most important tie to others. No opinions, feelings, events or guesses. Under 20 words. Use only these notes. Write only the sentence.`;
  const g=AQ.gen;AQ.hold++;let t;try{t=await aiCall({task:'describe',prompt,max:160})}finally{AQ.hold--}
  if(g!==AQ.gen)return null;
  t=str(t,400).replace(/^["“]|["”]$/g,'');if(!t||junkText(t))return null;
@@ -1887,7 +1889,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.14.1',APP_DATE='2026-12-15 20:09:42';
+const APP_VERSION='2.14.2',APP_DATE='2026-12-15 20:11:47';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
