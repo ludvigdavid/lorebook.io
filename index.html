@@ -44,7 +44,7 @@ h1,h2,h3{line-height:1.1;margin:0}
  .lib-head:has(.showcase) .herotitle{grid-area:title}.lib-head:has(.showcase) .herotx{grid-area:text;text-align:left}.lib-head:has(.showcase) .showcase{grid-area:show}
  .lib-head:has(.showcase) .herotx .tag{margin-top:0}.lib-head:has(.showcase) .herotx .chips,.lib-head:has(.showcase) .herotx .row,.lib-head:has(.showcase) .herotx .aistate{justify-content:flex-start}.lib-head:has(.showcase) .herotx .lead{margin-left:0;margin-right:0}
  .lib-head:has(.showcase) .herotx .row{flex-wrap:nowrap}.lib-head:has(.showcase) .herotx .row button{white-space:nowrap}}
-.showcase,.showcase p{text-align:left}.lib-head .scframe p{color:#e7e5ec;max-width:none;font-size:inherit;line-height:inherit;margin:0 0 14px}.lib-head .scpage p{text-align:left;hyphens:manual}.lib-head .scpop .scd{margin:10px 0 6px;font-size:14px;line-height:1.45}
+.showcase,.showcase p{text-align:left}.lib-head .scframe p{color:#e7e5ec;max-width:none;font-size:inherit;line-height:inherit;margin:0 0 14px}.lib-head .scpage p{text-align:justify;text-justify:inter-word;hyphens:auto}.lib-head .scpop .scd{margin:10px 0 6px;font-size:14px;line-height:1.45}
 .scpage p{margin:0 0 14px;text-align:justify}.scpop .scd{margin:10px 0 6px;font-size:14px;line-height:1.45;color:#e7e5ec}
 
 .showcase{width:100%;margin:6px 0 0}
@@ -55,7 +55,8 @@ h1,h2,h3{line-height:1.1;margin:0}
 .scframe{position:relative;overflow:hidden;border-radius:18px;background:#16171c;color:#e7e5ec;border:1px solid #2c2d35;box-shadow:0 24px 60px rgba(10,10,20,.35),0 0 0 1px rgba(255,255,255,.02) inset;height:440px}
 .scbar{display:flex;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid #2c2d35;font:600 12.5px var(--ui);color:#e7e5ec;white-space:nowrap;overflow:hidden}.scbar .scch{color:#9a98a6;font-weight:500;overflow:hidden;text-overflow:ellipsis}
 .scpage{padding:18px clamp(18px,7%,64px);font:18px/1.75 Literata,Georgia,serif;text-align:justify;hyphens:auto}.scpage p{margin:0 0 14px}
-.snm{font-weight:700;border-radius:4px;white-space:nowrap;transition:background .25s,box-shadow .25s}.snm.t-character{color:#ef4d64}.snm.t-place{color:#3d93e8}.snm.t-group{color:#b55ad0}.snm.t-term{color:#46b863}
+.snm{font-weight:700;border-radius:4px;transition:background .25s,box-shadow .25s}.snm.t-character{color:#ef4d64}.snm.t-place{color:#3d93e8}.snm.t-group{color:#b55ad0}.snm.t-term{color:#46b863}
+.snm[data-s=strider],.snm[data-s=riders],.snm[data-s=ring],.snm[data-s=butterbur]{white-space:nowrap}
 .snm.on{background:rgba(214,51,74,.22);box-shadow:0 0 0 3px rgba(214,51,74,.22)}
 .sccur{position:absolute;left:0;top:0;z-index:3;opacity:0;transition:transform 1s cubic-bezier(.45,.05,.25,1),opacity .3s;pointer-events:none}.sccur.vis{opacity:1}.sccur svg{display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 .sccur i{position:absolute;left:-10px;top:-10px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;opacity:0}.sccur.tap i{animation:sctap .5s ease-out}@keyframes sctap{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(1.6)}}
@@ -228,7 +229,7 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
     <h1 class="herotitle" aria-label="Lorebook.io"><span class="lgd l" aria-hidden="true">◆</span><span class="lgw" aria-hidden="true">LOREBOOK<span class="lgio">.IO</span></span><span class="lgd r" aria-hidden="true">◆</span></h1>
     <div class="herotx">
       <p class="tag">Fantasy reading, <span class="legend">powered by AI</span>.<br>Zero spoilers.</p>
-      <p class="lead">Your book's own wiki, built by AI. Tap any name to see what you know so far, ask the book anything, and catch up with a recap when you've been away. It grows page by page and only ever shows what you've read.</p>
+      <p class="lead">Your book's own wiki, written as you read. Tap any character, place or object to see what has been discovered so far. Ask Lorebook to explain, analyse or speculate, and after a break, catch up with a recap and dive straight back into the story.</p>
       <ul class="chips" aria-label="Features"><li>AI Wikibuilder</li><li>Ask the book</li><li>Chapter recaps</li><li>Hidden identities revealed</li><li>Cards, XP &amp; levels</li></ul>
       <div class="row">
         <button class="pri" id="addBtn">Add ebook</button>
@@ -2122,7 +2123,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  {const SC=$('#showcase');if(SC){
   const N=(id,t,txt)=>`<span class="snm t-${t}" data-s="${id}">${txt}</span>`;
   SC.innerHTML=`<div class="scframe"><div class="scbar"><span>The Fellowship of the Ring</span><span class="scch">CHAPTER 10 · STRIDER</span></div>
-   <div class="scpage" id="scPage">
+   <div class="scpage" id="scPage" lang="en">
     <p>Rain hammered the windows of ${N('pony','place','The Prancing Pony')}. In the darkest corner, ${N('strider','character','Strider')} leaned forward, his face lost in the shadow of his hood. ‘You have been careless,’ he said quietly. ‘The ${N('riders','group','Black Riders')} rode through ${N('bree','place','Bree')} tonight, and they are asking for a hobbit named Baggins.’ ${N('frodo','character','Frodo')} felt ${N('ring','term','the Ring')} grow heavy in his pocket.</p>
     <p>${N('sam','character','Sam')} was on his feet at once. ‘And who are you to tell us that?’ But ${N('strider','character','Strider')} was watching the door, where ${N('butterbur','character','Barliman Butterbur')} came bustling in with a crumpled letter. ‘From ${N('gandalf','character','Gandalf')},’ the landlord whispered. ‘I clean forgot it, I did.’</p>
     <p>${N('frodo','character','Frodo')} broke the seal with shaking fingers. The note was short and hurried: the ${N('riders','group','Riders')} are abroad, it said, and you may trust a man called ${N('strider','character','Strider')}. Somewhere beyond the gate of ${N('bree','place','Bree')}, a horse snorted in the dark, and the hobbits held their breath.</p>
@@ -2130,8 +2131,8 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
    <div class="sccur" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10 19z" fill="#fff" stroke="#16171c" stroke-width="1.5" stroke-linejoin="round"/></svg><i></i></div>
    <div class="scpop" id="scPop" aria-live="off"></div></div>`;
   const CARDS={
-   strider:{n:'Strider',t:'character',lv:4,m:23,d:'Strider is a grim Ranger who watches the hobbits at [The Prancing Pony] and warns [Frodo] of danger.',b:['Knows far more about [the Ring] than he says','[Sam] does not trust him'],more:6,f:'Chapter 9'},
-   riders:{n:'Black Riders',t:'group',lv:3,m:31,d:'The Black Riders are hooded horsemen hunting for a hobbit named Baggins.',b:['Rode through [Bree] tonight','Even [Strider] fears them'],more:5,f:'Chapter 3'},
+   strider:{n:'Strider',t:'character',lv:4,m:23,d:'Strider is a grim Ranger who watches the hobbits at [The Prancing Pony] and warns [Frodo] of danger.',b:['Warns that the [Black Riders] are hunting for a Baggins','[Sam] does not trust him'],more:6,f:'Chapter 9'},
+   riders:{n:'Black Riders',t:'group',lv:3,m:31,d:'The Black Riders are hooded horsemen hunting for a hobbit named Baggins.',b:['Rode through [Bree] tonight','[Strider] warns [Frodo] about them'],more:5,f:'Chapter 3'},
    ring:{n:'The One Ring',t:'term',lv:5,m:58,d:'The One Ring is the magic ring [Frodo] carries, left to him by Bilbo.',b:['[Gandalf] warned him to keep it secret and safe'],more:9,f:'Chapter 1'},
    butterbur:{n:'Barliman Butterbur',t:'character',lv:2,m:12,d:'Barliman Butterbur is the busy, forgetful landlord of [The Prancing Pony] in [Bree].',b:['Forgot to send on a letter from [Gandalf]'],more:2,f:'Chapter 9'}};
   const TL={character:'Character',place:'Place',group:'Group',term:'Lore'};
@@ -2205,7 +2206,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.25.0',APP_DATE='2026-12-15 23:09:17';
+const APP_VERSION='2.25.1',APP_DATE='2026-12-15 23:18:25';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
