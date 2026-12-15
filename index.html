@@ -56,6 +56,7 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
 .bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:8px 0}
 .bar i{display:block;height:100%;background:var(--acc)}
 .book{position:relative}.book .acts .prepbtn{padding:6px 12px;gap:6px}
+.prep.stopped{color:#d6334a;font-size:13px;line-height:1.4}
 .prep{margin-top:8px;font-size:13px}.prep .pl{display:flex;gap:6px;align-items:center}.prep .pl span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.prep svg{color:#d6334a;width:14px;height:14px;flex:none}.prep.on svg{animation:spin 1.6s linear infinite}
 .prep .pl button{min-height:28px;padding:2px 8px;font-size:12px}.prep .bar{margin:6px 0 0}.prep.ready{display:flex;gap:6px;align-items:center;color:#2f9e44;font-weight:600}.prep.ready svg{color:#2f9e44}.book h3{padding-right:70px}.book .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.book .acts button{white-space:nowrap}
 .book .tools{position:absolute;top:8px;right:8px;display:flex;gap:2px}.book .tools .bin{width:32px;height:32px;min-height:32px;padding:0;display:grid;place-items:center;border:0;background:none;color:var(--muted);border-radius:8px}.book .tools .bin:hover{color:var(--acc);background:var(--line)}
@@ -1088,14 +1089,15 @@ const tapOn=()=>aiReady()&&AIS.onTap&&(!paidAI()||AIS.paidTap);
 function aiReady(){const p=AIS.provider;return p==='bridge'?!!AIS.bridgeCode.trim():p==='anthropic'?!!AIS.apiKey.trim():p==='ollama'}
 function aiLabel(){if(!aiReady())return'';const p=AIS.provider;return p==='bridge'?'Claude'+(AIS.bridgeInfo?.model?' · '+AIS.bridgeInfo.model:''):p==='ollama'?'Ollama · '+AIS.ollamaModel:'Claude API · '+AIS.apiModel.replace(/^claude-/,'')}
 function aiUsage(){let u;try{u=JSON.parse(localStorage.getItem('lorebook.aiusage')||'{}')}catch(e){u={}}if(u.day!==dayStr())u={day:dayStr(),calls:0,chars:0,log:u.log||[]};return u}
-function aiLog(task,ms,inC,outC,ok){const u=aiUsage();u.calls++;u.chars+=inC+outC;u.log=[{t:Date.now(),task,ms,inC,outC,ok,m:aiLabel()},...(u.log||[])].slice(0,400);try{localStorage.setItem('lorebook.aiusage',JSON.stringify(u))}catch(e){}}
+const usedToday=()=>aiUsage().by?.[AIS.provider]||0;
+function aiLog(task,ms,inC,outC,ok){const u=aiUsage();u.calls++;u.by=u.by||{};u.by[AIS.provider]=(u.by[AIS.provider]||0)+1;u.chars+=inC+outC;u.log=[{t:Date.now(),task,ms,inC,outC,ok,m:aiLabel()},...(u.log||[])].slice(0,400);try{localStorage.setItem('lorebook.aiusage',JSON.stringify(u))}catch(e){}}
 function parseJ(t){t=String(t||'').trim().replace(/^```(?:json)?\s*|\s*```$/g,'');try{return JSON.parse(t)}catch(e){}const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>=0&&b>a){try{return JSON.parse(t.slice(a,b+1))}catch(e){}}throw new AIErr('The AI answer could not be read. Try again.','model')}
 const str=(x,n=600)=>String(x??'').replace(/\s+/g,' ').trim().slice(0,n);
 const AIRATE=[];
 async function aiCall({task,system=AI_SYS,prompt,json=false,max=3000}){
  const ac=new AbortController(),lim=['chapter','profile','window','descs'].includes(task)?900:240,tm=setTimeout(()=>ac.abort(),lim*1000);
  if(!aiReady())throw new AIErr('AI is not connected. Choose an AI engine first.','setup');
- if(capOn()&&aiUsage().calls>=AIS.cap)throw new AIErr(`Today's AI limit of ${AIS.cap} calls is reached. It resets tomorrow, or raise it in AI settings.`,'limit');
+ if(capOn()&&usedToday()>=AIS.cap)throw new AIErr(`Today's limit of ${AIS.cap} ${paidAI()?'Claude':'AI'} calls is reached. It resets tomorrow, or raise it in AI settings.`,'limit');
  if(paidAI()&&task!=='test'){const now=Date.now();AIRATE.push(now);while(AIRATE.length&&now-AIRATE[0]>600000)AIRATE.shift();
   /* Prepare has a budget from its estimate; anything else may not burst */
   if(AQ.full&&AQ.budget){AQ.spent=(AQ.spent||0)+1;if(AQ.spent>AQ.budget){AQ.paused='budget';throw new AIErr(`Prepare used more calls than expected (${AQ.budget}) and was paused so nothing runs away. Press Prepare wiki again to continue.`,'limit')}}
@@ -1350,7 +1352,7 @@ async function aiRun(){if(AQ.running||!B)return;AQ.running=true;const bid=B.id;l
  AQ.running=false;AQ.stop=false;AQ.now='';AQ.page='';AQ.full=false;
  const manual=AQ.manual;AQ.manual=false;
  if(B&&B.id===bid){if(n){saveState();updateXP();if(add){if(reading()&&$('#pop').hidden&&!(getSelection()?.toString().trim()))rerenderKeep();else B.redraw=true}checkLevels(!reading())}
-  if(err){AQ.q=[];toast(AQ.paused?'Wikibuilder paused':'A chapter could not be read',esc(err.message)+(AQ.paused?' · Auto-reading is off until you reload or press Catch up.':' · It will be tried once more later.'))}else if(n&&manual)toast(`Wiki updated · ${n} chapter${n>1?'s':''}`,`${upd} page${upd===1?'':'s'} updated${add?` · ${add} new page${add>1?'s':''}`:''}`)}
+  if(err){AQ.q=[];B.lastErr=err.message;toast(AQ.paused?'Wikibuilder paused':'A chapter could not be read',esc(err.message)+(AQ.paused?' · Auto-reading is off until you reload or press Catch up.':' · It will be tried once more later.'))}else if(n&&manual)toast(`Wiki updated · ${n} chapter${n>1?'s':''}`,`${upd} page${upd===1?'':'s'} updated${add?` · ${add} new page${add>1?'s':''}`:''}`)}
  aiBusy();if($('#pTitle').textContent==='AI'&&!$('#panel').hidden)openAI(true);if(!$('#library').hidden)renderLib();
 }
 function aiBusy(){const b=$('#askBtn');if(b){b.classList.toggle('busy',AQ.running);b.title=AQ.running?`Wikibuilder is reading “${AQ.now}”, page ${AQ.page}`:'Ask the book'}const p=$('#aiProg');if(p)p.textContent=AQ.running?`Wikibuilder is reading “${AQ.now}”, page ${AQ.page}`:'';
@@ -1433,7 +1435,7 @@ async function prepareBook(id){if(!aiReady())return openAI();
  <div class="shield" style="margin:0">${SHIELD}<span>Everything is saved with the paragraph where it's revealed, so you only ever see what you've read. Pages still grow as you go.</span></div>
  <p class="muted" style="margin:0;font-size:14px">${free?`Free with Ollama. It runs in the background, one small call per page (a few seconds each on a home graphics card). You can keep reading meanwhile.`:`Claude reads the whole book in large pieces of about 30 pages, then writes every short description ahead of time: roughly ${Math.ceil(B.chapters.filter((c,i)=>todo.includes(i)).reduce((t,c)=>t+c.len,0)/WIN)} calls to read, plus a few dozen for descriptions, from ${AIS.provider==='bridge'?'your Claude plan':'your API key'}. Afterwards the wiki works without AI.${AIS.provider==='bridge'?' Start the bridge with higher limits for a whole book, e.g. <code>python lore.py serve --max-calls 150 --daily 150</code>, and raise “AI calls per day” here too. If a limit is hit, press Prepare again later to continue.':''}`} You can stop any time and continue later.</p>
  <div class="row"><button class="up" id="prepGo">${SPARK}Start preparing</button><button data-x>Cancel</button></div>`);
- $('#prepGo').onclick=()=>{$('#modal').hidden=true;AQ.paused='';AQ.fails=0;AQ.stop=false;AQ.manual=true;AQ.full=true;AQ.spent=0;AIRATE.length=0;AQ.budget=bigMode()?Math.ceil(B.chapters.filter((c,i)=>todo.includes(i)).reduce((t,c)=>t+c.len,0)/WIN*1.5)+Math.ceil(L.entities.length*2/12)+15:0;if(L.ai)L.ai.fail={};aiQueue(todo);renderLib()}}
+ $('#prepGo').onclick=()=>{$('#modal').hidden=true;AQ.paused='';AQ.fails=0;AQ.stop=false;AQ.manual=true;AQ.full=true;AQ.spent=0;AIRATE.length=0;B.lastErr='';AQ.budget=bigMode()?Math.ceil(B.chapters.filter((c,i)=>todo.includes(i)).reduce((t,c)=>t+c.len,0)/WIN*1.5)+Math.ceil(L.entities.length*2/12)+15:0;if(L.ai)L.ai.fail={};aiQueue(todo);renderLib()}}
 
 /* ---- 2. ask the book ---- */
 function askContext(q,sel){
@@ -1476,7 +1478,7 @@ function renderAsk(pre){
  <div class="sugg">${sugg.map(s=>`<button data-q="${esc(s)}">${esc(s)}</button>`).join('')}</div>
  <form id="askF" class="askrow"><textarea id="askIn" rows="2" placeholder="Ask anything about what you've read…" aria-label="Your question">${esc(pre||'')}</textarea><button class="pri" id="askGo">Ask</button></form>
  ${chat.length?'<div style="text-align:center"><button class="ghost" id="askClr" style="font-size:13px;min-height:32px">Clear conversation</button></div>':''}
- <p class="muted" style="font-size:12px;text-align:center">${aiReady()?esc(aiLabel())+' · ':''}${aiUsage().calls}${capOn()?'/'+AIS.cap:''} AI calls today</p></div>`,false);
+ <p class="muted" style="font-size:12px;text-align:center">${aiReady()?esc(aiLabel())+' · ':''}${usedToday()}${capOn()?'/'+AIS.cap:''} calls today with this engine</p></div>`,false);
  const m=$('#msgs');m.scrollTop=m.scrollHeight;const inp=$('#askIn');if(pre){inp.focus();inp.setSelectionRange(pre.length,pre.length)}
  inp.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();$('#askF').requestSubmit()}};
  $('#askF').onsubmit=async e=>{e.preventDefault();const q=inp.value.trim();if(!q)return;if(!aiReady())return openAI();
@@ -1544,8 +1546,8 @@ function openAI(keep){panelStack=[()=>openAI(true)];const y=keep?$('#pBody').scr
  ${p==='anthropic'?`${F('API key',inp('apiKey','sk-ant-…','password'))}${F('Model',`<select data-ai="apiModel">${[['claude-haiku-5-5','Haiku 5.5 · cheapest'],['claude-sonnet-5-5','Sonnet 5.5 · best value'],['claude-opus-5-5','Opus 5.5 · strongest']].map(([v,l])=>`<option value="${v}" ${AIS.apiModel===v?'selected':''}>${l}</option>`).join('')}</select>`)}<p class="muted" style="font-size:13px">A key from the Claude Console, billed per use, separate from a Claude subscription. It is stored only in this browser and sent only to Anthropic. Set a spending limit in the Console.</p>`:''}
  ${p!=='off'?`<div class="row"><button id="aiTest">Test connection</button><span id="aiTestOut" class="muted" aria-live="polite"></span></div>`:''}
  <h3>Limits</h3>
- ${p==='ollama'&&!AIS.capOllama?`<p style="margin:0">No daily limit: Ollama is free and runs on your own computer. <b>${u.calls}</b> calls today.</p>${togAI('capOllama','Set a daily limit anyway','For example if your computer gets hot or slow')}`:`${F('AI calls per day',`<div class="row"><input type="range" data-ai="cap" min="5" max="300" step="5" value="${AIS.cap}" style="flex:1"><span style="width:56px;text-align:right">${AIS.cap}</span></div>`,'Counted in this browser. One finished chapter is one call; each question is one call.')}
- <p style="margin:4px 0 0">Today: <b>${u.calls}</b> of ${AIS.cap} calls${AIS.provider==='bridge'&&AIS.bridgeInfo?` · bridge: ${AIS.bridgeInfo.calls_today??'?'}/${AIS.bridgeInfo.daily||'∞'} today`:''}</p>${p==='ollama'?togAI('capOllama','Set a daily limit anyway',''):''}`}
+ ${p==='ollama'&&!AIS.capOllama?`<p style="margin:0">No daily limit: Ollama is free and runs on your own computer. <b>${usedToday()}</b> calls today.</p>${togAI('capOllama','Set a daily limit anyway','For example if your computer gets hot or slow')}`:`${F('AI calls per day',`<div class="row"><input type="range" data-ai="cap" min="5" max="300" step="5" value="${AIS.cap}" style="flex:1"><span style="width:56px;text-align:right">${AIS.cap}</span></div>`,'Counted in this browser. One finished chapter is one call; each question is one call.')}
+ <p style="margin:4px 0 0">Today: <b>${usedToday()}</b> of ${AIS.cap} calls with this engine${AIS.provider==='bridge'&&AIS.bridgeInfo?` · bridge: ${AIS.bridgeInfo.calls_today??'?'}/${AIS.bridgeInfo.daily||'∞'} today`:''}</p>${p==='ollama'?togAI('capOllama','Set a daily limit anyway',''):''}`}
  ${paidAI()?`<p class="muted" style="font-size:13px;margin:6px 0 2px">With Claude, the Wikibuilder only works when you ask: Prepare, Ask, Recap or the button on a card. Turn these on to let it work by itself; each uses your ${AIS.provider==='bridge'?'Claude plan':'API credit'}.</p>${togAI('paidAuto','Claude reads along as I read','One call per page, a couple of pages ahead of you. Not needed after Prepare.')}${togAI('paidTap','Claude writes a summary when I tap a name','One call each time something new is known about the name you tap.')}`:`${togAI('auto','Wikibuilder: read along as I read','Background, one small call per page, a couple of pages ahead of you. Off: only when you press Catch up or Prepare.')}
  ${togAI('onTap','Write a short summary when I tap a name','Turns the notes you have reached into one or two plain sentences: one small call, then saved until something new comes up.')}`}
  ${F('Text sent per chapter',`<select data-ai="maxChars">${[[24000,'Up to 24,000 characters · lightest'],[48000,'Up to 48,000 characters'],[90000,'Up to 90,000 characters · whole long chapters']].map(([v,l])=>`<option value="${v}" ${+AIS.maxChars===v?'selected':''}>${l}</option>`).join('')}</select>`,'Longer chapters are trimmed in the middle')}
@@ -1795,6 +1797,7 @@ $('#backBtn').onclick=()=>{track();saveState();DB.put('state',B.id,ST);$('#reade
 function prepHTML(id,lo){const busyHere=B&&B.id===id&&(AQ.running||AQ.q.length)&&!AQ.stop,done=Object.keys(lo?.ai?.done||{}).length,total=lo?.ai?.total||0;
  if(busyHere){const tot=B.chapters.filter((c,i)=>readable(i)).length,d=Object.keys(L.ai?.done||{}).length;return`<div class="prep on"><div class="pl">${SPARK}<span>${AQ.now==='Writing descriptions'?`Writing descriptions${AQ.page?` · ${AQ.page}`:''}`:`Preparing wiki · ${d}/${tot}${AQ.now?` · “${esc(AQ.now)}”`:''}`}</span><button class="ghost" data-prep-stop>Stop</button></div><div class="bar"><i style="width:${Math.round(d/Math.max(1,tot)*100)}%"></i></div></div>`}
  if(total&&done>=total)return`<div class="prep ready">${SPARK}<span>Wiki ready · ${done} chapters</span></div>`;
+ if(B&&B.id===id&&B.lastErr)return`<div class="prep stopped"><span>Stopped: ${esc(B.lastErr)}</span></div>`;
  return''}
 /* the prepare button sits on the same row as Continue */
 function prepBtn(id,lo){const busyHere=B&&B.id===id&&(AQ.running||AQ.q.length)&&!AQ.stop,done=Object.keys(lo?.ai?.done||{}).length,total=lo?.ai?.total||0;if(busyHere||(total&&done>=total))return'';
@@ -1962,7 +1965,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.16.0',APP_DATE='2026-12-15 21:01:18';
+const APP_VERSION='2.16.1',APP_DATE='2026-12-15 21:05:50';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
