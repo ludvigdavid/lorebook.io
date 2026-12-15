@@ -283,6 +283,7 @@ mark.uh{color:inherit!important;border-radius:2px;padding:0;cursor:pointer}
 
 <style>
 #pop .poprow{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:12px}#pop .popx{position:absolute;top:8px;right:8px;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);font-size:22px;line-height:1;cursor:pointer}#pop .popx:hover{background:var(--line);color:inherit}#pop .ph{padding-right:28px}
+.adrow{display:grid;grid-template-columns:1fr auto;gap:8px;max-width:360px}.adrow input{min-width:0}.admtool{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 10px}.admhead{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}.admout:not(:empty){margin-top:10px;font-size:13px;overflow-x:auto}.admt{border-collapse:collapse;width:100%}.admt th,.admt td{text-align:left;padding:3px 8px 3px 0;border-bottom:1px solid var(--line);vertical-align:top}
 #pop{position:fixed;z-index:40;width:min(360px,94vw);background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.28);padding:14px;font-family:var(--ui)}
 #pop.sheet{left:0!important;right:0;bottom:0;top:auto!important;width:100%;max-width:640px;margin:0 auto;border-radius:16px 16px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 #pop.side{top:0!important;right:0;left:auto!important;bottom:0;width:min(380px,94vw);border-radius:0;overflow:auto}
@@ -1467,6 +1468,27 @@ function seg(key,opts){return`<div class="seg" data-key="${key}">${opts.map(([v,
 function rng(key,min,max,step,unit){return`<div class="row"><input type="range" data-key="${key}" min="${min}" max="${max}" step="${step}" value="${S[key]}" style="flex:1"><span style="width:56px;text-align:right">${S[key]}${unit}</span></div>`}
 const tog=(key,label,sub)=>`<label class="f" style="grid-template-columns:auto minmax(0,1fr);justify-content:start"><input type="checkbox" data-key="${key}" ${S[key]?'checked':''} style="width:22px;height:22px"><span>${label}${sub?`<small>${sub}</small>`:''}</span></label>`;
 const F=(label,ctrl,sub)=>`<label class="f"><span>${label}${sub?`<small>${sub}</small>`:''}</span><div>${ctrl}</div></label>`;
+/* ================= admin tools: hidden behind a PIN (hides tools, it is not security: the app runs in the browser) ================= */
+const ADMIN_HASH='1e309b40a7ee34db76468bda795687994292debc3ad7bf4130fec16d99ce6bf7';
+const isAdmin=()=>{try{return localStorage.getItem('lorebook.admin')==='1'}catch(e){return false}};
+async function adminTry(pin){try{const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('lorebook-admin:'+String(pin).trim()));return[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')===ADMIN_HASH}catch(e){return false}}
+function adminBlock(){return isAdmin()?`<h3>Admin</h3><div class="adrow"><button class="pri" id="admOpen">Admin tools</button><button id="admLock">Lock</button></div>`
+ :`<h3>Admin</h3><form class="adrow" id="admF"><input id="admPin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" aria-label="Admin PIN"><button class="pri">Unlock</button></form><div id="admMsg" class="muted" style="font-size:13px"></div>`}
+function bindAdmin(){const f=$('#admF');if(f)f.onsubmit=async e=>{e.preventDefault();if(await adminTry($('#admPin').value)){try{localStorage.setItem('lorebook.admin','1')}catch(x){}openAdmin()}else{$('#admMsg').textContent='Wrong PIN.';$('#admPin').select()}};
+ const o=$('#admOpen');if(o)o.onclick=()=>openAdmin();const l=$('#admLock');if(l)l.onclick=()=>{try{localStorage.removeItem('lorebook.admin')}catch(x){}openSettings()}}
+/* add a tool: {id, title, about, book (needs an open book), run(out) → text/HTML shown under it} */
+const ADMIN_TOOLS=[
+ {id:'log',title:'AI call log',about:'The last 20 AI calls: what, how long, how much text.',run(){const u=aiUsage();return`<p class="muted">Today: ${u.calls} calls · ${Math.round((u.chars||0)/1000)}k characters · ${esc(aiLabel())}</p><table class="admt"><tr><th>When</th><th>Task</th><th>Time</th><th>In/out</th><th></th></tr>${(u.log||[]).map(x=>`<tr><td>${new Date(x.t).toLocaleTimeString()}</td><td>${esc(x.task)}</td><td>${(x.ms/1000).toFixed(1)} s</td><td>${x.inC}/${x.outC}</td><td>${x.ok?'✓':'✗'}</td></tr>`).join('')||'<tr><td colspan="5">No calls yet</td></tr>'}</table>`}},
+ {id:'state',title:'Wikibuilder state',about:'Queue, pauses, failures and pages read in this book.',book:true,run(){const ai=L.ai||{},pp=ai.pp||{},fl=ai.fail||{};const rows=[];for(let c=B.start;c<B.end;c++){if(!readable(c))continue;const n=chapterChunks(c).length;rows.push(`<tr><td>${esc(B.chapters[c].title)}</td><td>${aiDone(c)?'done':`${pp[c]||0}/${n}`}</td><td>${fl[c]?`${fl[c].n}× ${esc(fl[c].msg||'')}`:''}</td></tr>`)}
+  return`<p class="muted">${AQ.running?`Reading “${esc(AQ.now)}” page ${AQ.page}`:'Idle'} · queue: ${AQ.q.length?AQ.q.map(c=>esc(B.chapters[c].title)).join(', '):'empty'} · paused: ${AQ.paused||'no'} · errors in a row: ${AQ.fails} · descriptions being written: ${DESCQ.size} · names: ${L.entities.length} (${L.entities.filter(e=>e.ai).length} from AI)</p><table class="admt"><tr><th>Chapter</th><th>Pages read</th><th>Failures</th></tr>${rows.join('')}</table>`}},
+ {id:'unstick',title:'Clear failures and pauses',about:'Forget failed pages and restart the Wikibuilder from where you are.',book:true,async run(){AQ.paused='';AQ.fails=0;AQ.stop=false;if(L.ai)L.ai.fail={};await saveLore();aiAfterAdvance();return'Cleared. The Wikibuilder continues from your page.'}},
+ {id:'export',title:'Export wiki as JSON',about:'Download everything the Wikibuilder knows about this book.',book:true,run(){const blob=new Blob([JSON.stringify(L,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(B.title||'book').replace(/[^\p{L}\p{N} _-]+/gu,'').trim()+' wiki.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return'Downloaded.'}},
+ {id:'redesc',title:'Rewrite all descriptions',about:'Delete every short description so they are written again from the notes.',book:true,async run(){let n=0;for(const e of L.entities)if(e.descs){delete e.descs;n++}L.edited=true;await saveLore();return`Cleared ${n} description${n===1?'':'s'}. They are rewritten as you tap names or read on.`}},
+];
+function openAdmin(){if(!isAdmin())return openSettings();panelStack=[()=>openSettings(),()=>openAdmin()];
+ const hasB=!!(B&&!B.bg&&L);
+ panel('Admin tools',`<div class="adm">${ADMIN_TOOLS.map(t=>`<section class="admtool"><div class="admhead"><div><b>${esc(t.title)}</b><div class="muted" style="font-size:13px">${esc(t.about)}</div></div><button data-adm="${t.id}"${t.book&&!hasB?' disabled title="Open a book first"':''}>Run</button></div><div class="admout" id="admo-${t.id}"></div></section>`).join('')}${hasB?'':'<p class="muted" style="font-size:13px">Some tools need an open book.</p>'}</div>`,true);
+ $('#pBody').onclick=async e=>{const b=e.target.closest('[data-adm]');if(!b)return;const t=ADMIN_TOOLS.find(x=>x.id===b.dataset.adm),out=$('#admo-'+t.id);b.disabled=true;try{out.innerHTML=await t.run(out)||''}catch(err){out.textContent='Failed: '+err.message}b.disabled=false}}
 function openSettings(){setTimeout(applyS,0);
  const sw=['#d6334a','#e8590c','#e8a317','#2f9e44','#0c8599','#1c7ed6','#5f3dc4','#c2255c','#495057'];
  panel('Settings',`<div class="setwrap"><div class="pv"><small>Preview — updates as you change settings. The first “Frodo” is a first appearance, the second a later mention.</small><div class="frame" id="pvFrame"><div class="content" id="pv"><h3>The road east</h3><p><span class="nm first" data-t="character">Frodo</span> watched the road wind east from <span class="nm first" data-t="place">Bag End</span>, past the last hedges of the <span class="nm first" data-t="place">Shire</span>, with <span class="nm first" data-t="term">the Ring</span> heavy in his pocket. Somewhere behind him a lamp was still burning, and the evening smelled of rain.</p><p>By morning <span class="nm first" data-t="character">Gandalf</span> would be gone again on some errand of his own, and <span class="nm" data-t="character">Frodo</span> would be left wondering how far the <span class="nm" data-t="place">Shire</span> really reached.</p></div></div></div>
@@ -1505,9 +1527,10 @@ function openSettings(){setTimeout(applyS,0);
  ${B&&!B.bg?`<h3>This book</h3><div class="row"><button id="expL">Export lore file</button><button id="expB">Export backup</button><button id="impL">Import lore or backup</button></div>
  <p class="muted" style="font-size:13px">The lore file holds the character list and profiles. Edit names here, export, then run it through the lore script to add AI profiles and portraits.</p>
  <div class="row"><button id="reDet">Re-detect names</button><button id="resP">Reset…</button></div>`:''}
+ ${adminBlock()}
  <p class="muted" style="font-size:13px;margin-top:24px">${DB.dead?'Storage is unavailable in this browser view, so books and progress last only until you close the page.':'Books, progress and portraits are stored in this browser only.'}</p>
  </div></div>`);
- const body=$('#pBody');
+ const body=$('#pBody');bindAdmin();
  body.onclick=e=>{const b=e.target.closest('[data-v]');if(b){const k=b.parentElement.dataset.key;let v=b.dataset.v;if(v==='true'||v==='false')v=v==='true';S[k]=v;commit(true)}
   const s=e.target.closest('[data-c]');if(s&&s.closest('[data-acc]')){S.acc=s.dataset.c;commit(true)}
   if(e.target.closest('#setAI'))return openAI();
@@ -1790,7 +1813,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.9.3',APP_DATE='2026-12-15 19:13:38';
+const APP_VERSION='2.10.0',APP_DATE='2026-12-15 19:18:37';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
