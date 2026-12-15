@@ -314,6 +314,7 @@ mark.uh{color:inherit!important;border-radius:2px;padding:0;cursor:pointer}
 .poplead{font-family:Literata,serif;font-style:italic;font-size:15px;margin:10px 0 6px;text-wrap:balance}.pop-sum,.popnotes li{text-wrap:pretty}.popnotes{margin:4px 0 6px;padding-left:18px;font-size:14px;line-height:1.45}.popnotes li{margin:2px 0}.jumpl{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;font-size:12px}.jumpl:hover{color:#d6334a}.snip.jumps{cursor:pointer}.snip.jumps:hover{border-left-color:#d6334a}
 .nm.flash{animation:nmflash 2.2s ease-out}@keyframes nmflash{0%,40%{background:rgba(214,51,74,.35);box-shadow:0 0 0 4px rgba(214,51,74,.35)}100%{background:transparent;box-shadow:none}}
 .popmore{font-size:12px;display:block;margin:2px 0 4px}
+.wlink{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;min-height:0;cursor:pointer;text-decoration:underline;text-decoration-color:color-mix(in srgb,#d6334a 55%,transparent);text-decoration-thickness:1.5px;text-underline-offset:.15em;border-radius:3px;display:inline}.wlink:hover{color:#d6334a;text-decoration-color:#d6334a}
 .popfacts{display:flex;flex-wrap:wrap;gap:2px 14px;line-height:1.5}.popfacts>span{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}.popfacts .linkb{line-height:inherit}
 .popfacts{font-size:12px;color:var(--muted);margin:6px 0 2px}
 #toasts{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:60;display:grid;gap:8px;width:min(380px,92vw);pointer-events:none}
@@ -675,7 +676,7 @@ function buildIndex(){
  const byCh=[],pos=new Map,posA=new Map;for(const id of ents.keys()){pos.set(id,[]);posA.set(id,[])}
  B.chapters.forEach((c,ci)=>{const arr=[];if(re&&ci>=B.start&&ci<B.end&&!B.skip.has(ci))for(const m of c.text.matchAll(re)){const id=amap.get(m[1])||amap.get(m[1].replace(/’/g,"'"));if(!id)continue;if(otherTitle(ents.get(id),m[1],c.text,m.index))continue;arr.push({e:id,o:m.index,l:m[1].length,a:m[1]});pos.get(id).push(B.base[ci]+m.index);posA.get(id).push(m[1])}byCh.push(arr)});
  const rar=new Map;for(const t of TYPES){const list=[...ents.values()].filter(e=>e.type===t).sort((a,b)=>pos.get(b.id).length-pos.get(a.id).length);list.forEach((e,i)=>{const q=i/Math.max(1,list.length);rar.set(e.id,e.rarity||(q<.04||i===0?'legendary':q<.12?'epic':q<.28?'rare':q<.5?'uncommon':'common'))})}
- IDX={ents,byCh,pos,posA,rar};
+ IDX={ents,byCh,pos,posA,rar,reSrc,amap};
 }
 const pctRead=()=>{const b0=B.base[B.start]||0,t=(B.end<B.chapters.length?B.base[B.end]:B.total)-b0;return t>0?Math.max(0,Math.min(100,Math.round((Fnum()-b0)/t*100))):0};
 const Fnum=()=>B.base[ST.F.c]+Math.min(ST.F.o,B.chapters[ST.F.c].len);
@@ -894,7 +895,7 @@ function openPop(span){
  const headF=!k.summary?ranked.find(f=>f.w===3):null,head=k.summary||headF?.t||'';
  const extra=ranked.filter(f=>f!==headF&&(f.w>=2||!head)&&!(k.summary&&sameFact(k.summary,f.t))).slice(0,head?2:3);
  const more=k.factsC.length-extra.length-(headF?1:0);
- if(S.popSummary&&(head||extra.length))main=`${head?`<div class="pop-sum">${esc(head)}</div>`:''}${extra.length?`<ul class="popnotes">${extra.map(f=>`<li>${esc(f.t)}</li>`).join('')}</ul>`:''}${more>0?`<button class="linkb popmore" data-open="${esc(id)}">${more} more on the card</button>`:''}`;
+ if(S.popSummary&&(head||extra.length))main=`${head?`<div class="pop-sum">${linkify(head,id)}</div>`:''}${extra.length?`<ul class="popnotes">${extra.map(f=>`<li>${linkify(f.t,id)}</li>`).join('')}</ul>`:''}${more>0?`<button class="linkb popmore" data-open="${esc(id)}">${more} more on the card</button>`:''}`;
  else main=`<div class="poplead">${working?'New discovery. Its wiki entry is being written as you read.':LITTLE[e.type]||LITTLE.term}</div>${snip}`;
  const note=!aiReady()?'<div class="aiwait quiet">Turn on the Wikibuilder in Settings to fill in this card as you read.</div>'
   :AQ.paused?`<div class="aiwait quiet">The Wikibuilder is paused${AQ.paused==='limit'?' (daily limit reached)':AQ.paused==='errors'?' after errors':AQ.paused==='burst'?' (too many calls at once)':AQ.paused==='budget'?' (Prepare budget used)':''}. <button class="linkb" data-airesume>Resume</button></div>`
@@ -928,7 +929,7 @@ $('#content').addEventListener('keydown',e=>{const s=e.target.closest('.nm');if(
 let hovT,hovX,POPHOV=false;$('#content').addEventListener('mouseover',e=>{if(!S.hover||!S.clickable||matchMedia('(hover: none)').matches)return;const s=e.target.closest('.nm');clearTimeout(hovT);if(s&&s!==popEl)hovT=setTimeout(()=>{openPop(s);POPHOV=true},350)});
 document.addEventListener('mouseover',e=>{if(!POPHOV||$('#pop').hidden)return;const inside=e.target.closest('#pop')||(popEl&&e.target.closest('.nm')===popEl);clearTimeout(hovX);if(!inside)hovX=setTimeout(()=>{if(POPHOV)closePop()},300)});
 $('#content').addEventListener('mouseleave',()=>clearTimeout(hovT));
-$('#pop').addEventListener('click',e=>{if(e.target.id==='popX')closePop();const o=e.target.closest('[data-open]');if(o){closePop();openCodex(o.dataset.open)}const r=e.target.closest('[data-rm]');if(r){closePop();removeEnt(r.dataset.rm)}
+$('#pop').addEventListener('click',e=>{if(e.target.id==='popX')closePop();const wl=e.target.closest('.wlink');if(wl){closePop();panelStack=[];openCodex(wl.dataset.card);return}const o=e.target.closest('[data-open]');if(o){closePop();openCodex(o.dataset.open)}const r=e.target.closest('[data-rm]');if(r){closePop();removeEnt(r.dataset.rm)}
  const j=e.target.closest('[data-jump]');if(j){const[jc,jo]=j.dataset.jump.split(':').map(Number);JB={c:CUR.c,o:ST.cur.o,page:CUR.page};closePop();clearTimeout(tickT);tick=[];tickT=null;$('#pfoot').classList.remove('ticking');render(jc,Math.max(0,jo-1));
   requestAnimationFrame(()=>requestAnimationFrame(()=>{const n=document.querySelector(`#content .nm[data-o="${jo}"]`);if(n){n.classList.remove('flash');void n.offsetWidth;n.classList.add('flash')}updateFoot()}));return}
  if(e.target.closest('[data-airesume]')&&popEl){const s=popEl;AIRATE.length=0;AQ.paused='';AQ.fails=0;AQ.stop=false;if(L.ai)L.ai.fail={};aiAfterAdvance();openPop(s)}});
@@ -985,6 +986,12 @@ function openCodex(id){if(id)return openDetail(id);panelStack.push(()=>openCodex
  const q=$('#cq');if(q){q.oninput=()=>{cQ=q.value;const pos=q.selectionStart;panelStack.pop();openCodex();const n=$('#cq');n.focus();n.setSelectionRange(pos,pos)};$('#cs').onchange=e=>{cSort=e.target.value;panelStack.pop();openCodex()}}
 }
 function cardHTML(id){const e=IDX.ents.get(id),lv=level(id),r=IDX.rar.get(id);return`<button class="tcard" data-card="${esc(id)}" data-r="${r}"><img src="${portrait(id)}" alt="" loading="lazy"><b>${esc(nm(id))}</b><small><span>${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}</small><span class="rar">${r}</span></button>`}
+/* wiki text with links: every name you have met opens its own card */
+function linkify(t,self){t=String(t||'');if(!IDX?.reSrc)return esc(t);const re=new RegExp(`(?<![\\p{L}\\p{N}_])(${IDX.reSrc})(?![\\p{L}\\p{N}_])`,'gu');let out='',last=0;
+ for(const m of t.matchAll(re)){let to=IDX.amap.get(m[1])||IDX.amap.get(m[1].replace(/’/g,"'"));if(!to)continue;const ln=revealed(to);if(ln)to=ln.main;
+  const sl=self&&(revealed(self)?.main||self);if(to===sl||!unlocked(to)||IDX.ents.get(to)?.hidden)continue;
+  out+=esc(t.slice(last,m.index))+`<button class="wlink" data-card="${esc(to)}">${esc(m[1])}</button>`;last=m.index+m[1].length}
+ return out+esc(t.slice(last))}
 function openDetail(id){
  panelStack.push(()=>openDetail(id));const k=known(id),e=k.e,lv=level(id),n=k.count,next=LEVELS[lv]||null,prev=LEVELS[lv-1]||0,r=IDX.rar.get(id);
  const relHTML=k.rels.length?`<h3>Connections</h3><div class="row">${k.rels.map(([to,l])=>`<button data-card="${esc(to)}" style="font-size:14px">${esc(l)} <b>${esc(nm(to))}</b></button>`).join('')}</div>`:'';
@@ -995,10 +1002,10 @@ function openDetail(id){
  <div><div class="row" style="gap:6px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game&&S.rarity?`<span class="chip" style="color:var(--r-${r})">${r}</span>`:''}</div><h2>${esc(nm(id))}</h2>
  ${k.aliases.filter(a=>a!==nm(id)).length?`<div class="muted">Also called ${k.aliases.filter(a=>a!==nm(id)).map(esc).join(', ')}</div>`:''}
  ${S.game?`<div class="lvlbar" style="margin-top:14px"><b>Level ${lv}</b><div class="bar"><i style="width:${next?Math.round((n-prev)/(next-prev)*100):100}%"></i></div><span class="muted">${next?`${n}/${next} mentions`:'Max level'}</span></div>`:`<div class="muted" style="margin-top:10px">${n} mentions so far</div>`}
- <h3>What you know so far${k.ai?' <span class="aitag">AI wiki</span>':''}</h3>${k.summary?`<p style="font-size:17px;margin:0">${esc(k.summary)}</p>${k.sinceC!=null?`<div class="upd">${k.lastFull?'Updated after':'Since'} chapter ${k.sinceC-B.start+1}${B.chapters[k.sinceC]?.title&&!/^\d+$/.test(B.chapters[k.sinceC].title)?` · ${esc(B.chapters[k.sinceC].title)}`:''} · ${k.count} mention${k.count===1?'':'s'} so far</div>`:''}`:'<p class="muted" style="margin:0">No written profile yet.</p>'}
+ <h3>What you know so far${k.ai?' <span class="aitag">AI wiki</span>':''}</h3>${k.summary?`<p style="font-size:17px;margin:0">${linkify(k.summary,id)}</p>${k.sinceC!=null?`<div class="upd">${k.lastFull?'Updated after':'Since'} chapter ${k.sinceC-B.start+1}${B.chapters[k.sinceC]?.title&&!/^\d+$/.test(B.chapters[k.sinceC].title)?` · ${esc(B.chapters[k.sinceC].title)}`:''} · ${k.count} mention${k.count===1?'':'s'} so far</div>`:''}`:'<p class="muted" style="margin:0">No written profile yet.</p>'}
  ${aiReady()?`<div class="row" style="margin-top:10px;gap:6px"><button class="up" id="aiProf">${SPARK}${k.summary?'Update wiki page':'Write wiki page with AI'}</button><button id="askAbout">Ask about ${esc(nm(id))}</button></div>`:k.summary?'':`<div class="aiteaser">${SPARK}<span>Let the <b>AI Wikibuilder</b> write this page as you read: connect an AI engine.</span><button class="up" data-upgrade>Connect AI</button></div>`}
- ${k.factsC.length?`<ul class="facts fc">${k.factsC.map(f=>`<li><span>${esc(f.t)}</span>${f.c!=null?`<em title="${esc(B.chapters[f.c]?.title||'')}">${chLabel(f.c)}</em>`:''}</li>`).join('')}</ul>`:''}${relHTML}
- ${k.hist.length>1?`<h3>Through the chapters</h3><ol class="hist">${k.hist.slice(0,-1).reverse().map(x=>`<li><em>${chLabel(x.c)}</em><span>${esc(x.t)}</span></li>`).join('')}</ol>`:''}
+ ${k.factsC.length?`<ul class="facts fc">${k.factsC.map(f=>`<li><span>${linkify(f.t,id)}</span>${f.c!=null?`<em title="${esc(B.chapters[f.c]?.title||'')}">${chLabel(f.c)}</em>`:''}</li>`).join('')}</ul>`:''}${relHTML}
+ ${k.hist.length>1?`<h3>Through the chapters</h3><ol class="hist">${k.hist.slice(0,-1).reverse().map(x=>`<li><em>${chLabel(x.c)}</em><span>${linkify(x.t,id)}</span></li>`).join('')}</ol>`:''}
  ${k.first&&S.snippets?`<h3>First appearance · ${esc(B.chapters[k.first.c].title)}</h3><div class="snip">${k.first.html}</div>`:''}
  ${k.recent.length>1&&S.snippets?`<h3>Latest mentions</h3>${k.recent.map(s=>`<div class="snip" data-go="${s.c}|${s.o}" style="cursor:pointer" title="Go to this place">${s.html}</div>`).join('')}`:''}
  ${qs.length?`<h3>Quotes</h3>${qs.map(q=>`<div class="snip">“${esc(q.text)}”</div>`).join('')}`:''}
@@ -2027,7 +2034,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.18.0',APP_DATE='2026-12-15 21:16:47';
+const APP_VERSION='2.19.0',APP_DATE='2026-12-15 21:21:02';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
