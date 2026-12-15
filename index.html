@@ -616,6 +616,7 @@ async function openBook(id,bg){JB=null;
   for(const k of Object.keys(L.ai.done||{}))if(+k<B.start||+k>=B.end){delete L.ai.done[k];if((L.ai.sums||[]).includes(+k))delete L.chapterSummaries[k];n++}
   if(n)await saveLore()}
  if(L.ai){const n0=L.entities.length;L.entities=L.entities.filter(e=>!(e.ai&&!e.manual&&!validNewName(e.name,e.type)));for(const e of L.entities)if(e.ai&&!e.manual)e.aliases=(e.aliases||[]).filter(a=>a===e.name||validNewName(a,e.type));if(L.entities.length<n0){await saveLore();ST.relevelSoon=true}}
+ if(L.ai&&(L.ai.dv||1)<2){for(const e of L.entities)delete e.descs;L.ai.dv=2;await saveLore()}
  if(L.ai&&!L.ai.unhid){let n=0;for(const e of L.entities)if(e.aiHidden){e.hidden=false;delete e.aiHidden;n++}L.ai.unhid=1;if(n){await saveLore();ST.relevelSoon=true}}
  PORT=new Map;const ks=(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|'));for(const k of ks)PORT.set(k,await DB.get('portraits',k));
  buildIndex();if(relevel||ST.relevelSoon){delete ST.relevelSoon;ST.lvl={};checkLevels(true,true);toast('Names updated','Improved detection: fewer false names')}
@@ -833,7 +834,7 @@ function known(id,extraP){
   return{c,o,html:(a>0?'…':'')+esc(t.slice(a,o)).trimStart()+'<b>'+esc(t.slice(o,o+l))+'</b>'+esc(t.slice(o+l,b))+(b<t.length?'…':'')}};
  const aliasesKnown=[...new Set(IDX.byCh.flatMap((arr,c)=>arr.filter(m=>m.e===id&&ok(B.base[c]+m.o)).map(m=>m.a)))];
  const factsC=facts.map(t=>({t,c:factC.get(normF(t))??null}));
- let noteKey=-1;for(const s of snaps)if(s.ai&&s.facts?.length&&s.at!=null&&s.at>noteKey)noteKey=s.at;
+ const noteKey=noteKeyFrom(e,Pk);
  const dks=Object.keys(e.descs||{}).map(Number).filter(x=>x<=Pk).sort((a,b)=>a-b);let fresh=false,descC=null;
  if(dks.length){const dk=dks[dks.length-1];summary=e.descs[dk];ai=true;fresh=dk===noteKey;descC=chAt(Math.max(0,dk-1));
   const hc=[];for(const x of dks){const c=chAt(Math.max(0,x-1));if(hc.length&&hc[hc.length-1].c===c)hc.pop();hc.push({c,t:e.descs[x]})}hist.splice(0,hist.length,...hc)}
@@ -843,7 +844,7 @@ const pips=lv=>`<span class="pips" aria-label="Level ${lv} of 5">${[1,2,3,4,5].m
 
 /* ---------- popup ---------- */
 let popEl=null;
-function closePop(){const was=!$('#pop').hidden;$('#pop').hidden=true;popEl=null;if(was&&B?.redraw&&CUR&&reading()){B.redraw=false;rerenderKeep()}}
+function closePop(){POPHOV=false;const was=!$('#pop').hidden;$('#pop').hidden=true;popEl=null;if(was&&B?.redraw&&CUR&&reading()){B.redraw=false;rerenderKeep()}}
 /* who else turns up near this name, in what you've read (free, no AI) */
 function seenWith(id){const Pk=knowP(),cnt=new Map;
  B.chapters.forEach((ch,c)=>{const arr=IDX.byCh[c]||[];if(!arr.length||B.base[c]>Pk)return;
@@ -881,7 +882,7 @@ function openPop(span){
  if(behind){const bid=B.id,n0=k.factsC.length;(async()=>{while(B&&B.id===bid&&!pageRead(KC,o)&&(AQ.q.includes(KC)||AQ.running)&&popEl===span&&!$('#pop').hidden)await sleep(700);
    if(popEl!==span||$('#pop').hidden)return;const k2=known(id,g);if(k2.factsC.length!==n0||k2.summary!==k.summary)openPop(span)})()}
 }
-$('#page').addEventListener('click',e=>{const s=e.target.closest('.nm');if(s&&S.clickable){e.preventDefault();openPop(s);return}
+$('#page').addEventListener('click',e=>{const s=e.target.closest('.nm');if(s&&S.clickable){e.preventDefault();clearTimeout(hovT);openPop(s);POPHOV=false;return}
  const a=e.target.closest('a');if(a&&a.dataset.link){e.preventDefault();const[p,h]=a.dataset.link.split('#');const c=B.chapters.findIndex(x=>x.path===p);if(c>=0){if(locked(c))return confirmSkip(c);render(c);if(h)requestAnimationFrame(()=>{const t=document.getElementById('b-'+h);if(!t)return;if(paged()){showPage(Math.floor((t.getBoundingClientRect().left-$('#content').getBoundingClientRect().left+$('#content').scrollLeft)/CUR.W))}else t.scrollIntoView()})}return}
  const mk=e.target.closest('mark.uh');if(mk&&!(getSelection()?.toString().trim())){e.preventDefault();openHlPop(mk);return}
  if(a||e.target.closest('button')||!paged())return;
@@ -894,7 +895,9 @@ let tx=null;$('#page').addEventListener('touchstart',e=>{const t=e.touches[0];tx
 $('#page').addEventListener('touchend',e=>{if(!tx||!paged())return;const t=e.changedTouches[0],dx=t.clientX-tx.x,dy=t.clientY-tx.y;tx=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){e.preventDefault();dx<0?nextPage():prevPage()}});
 $('#pfoot').addEventListener('click',e=>{if(e.target.closest('#tickBtn')){clearTimeout(tickT);tick=[];tickT=null;$('#pfoot').classList.remove('ticking');updateFoot();panelStack=[];openCodex();return}if(e.target.id==='jbBtn'){const t=JB;JB=null;render(t.c,t.o);if(paged())requestAnimationFrame(()=>{if(CUR.c===t.c&&CUR.page!==t.page)showPage(t.page);updateFoot()});return}if(e.target.id==='retBtn')render(ST.F.c,ST.F.o);if(e.target.id==='pPrev')prevPage();if(e.target.id==='pNext')nextPage()});
 $('#content').addEventListener('keydown',e=>{const s=e.target.closest('.nm');if(s&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPop(s)}});
-let hovT;$('#content').addEventListener('mouseover',e=>{if(!S.hover||!S.clickable||matchMedia('(hover: none)').matches)return;const s=e.target.closest('.nm');clearTimeout(hovT);if(s&&s!==popEl)hovT=setTimeout(()=>openPop(s),350)});
+let hovT,hovX,POPHOV=false;$('#content').addEventListener('mouseover',e=>{if(!S.hover||!S.clickable||matchMedia('(hover: none)').matches)return;const s=e.target.closest('.nm');clearTimeout(hovT);if(s&&s!==popEl)hovT=setTimeout(()=>{openPop(s);POPHOV=true},350)});
+document.addEventListener('mouseover',e=>{if(!POPHOV||$('#pop').hidden)return;const inside=e.target.closest('#pop')||(popEl&&e.target.closest('.nm')===popEl);clearTimeout(hovX);if(!inside)hovX=setTimeout(()=>{if(POPHOV)closePop()},300)});
+$('#content').addEventListener('mouseleave',()=>clearTimeout(hovT));
 $('#pop').addEventListener('click',e=>{if(e.target.id==='popX')closePop();const o=e.target.closest('[data-open]');if(o){closePop();openCodex(o.dataset.open)}const r=e.target.closest('[data-rm]');if(r){closePop();removeEnt(r.dataset.rm)}
  const j=e.target.closest('[data-jump]');if(j){const[jc,jo]=j.dataset.jump.split(':').map(Number);JB={c:CUR.c,o:ST.cur.o,page:CUR.page};closePop();clearTimeout(tickT);tick=[];tickT=null;$('#pfoot').classList.remove('ticking');render(jc,Math.max(0,jo-1));
   requestAnimationFrame(()=>requestAnimationFrame(()=>{const n=document.querySelector(`#content .nm[data-o="${jo}"]`);if(n){n.classList.remove('flash');void n.offsetWidth;n.classList.add('flash')}updateFoot()}));return}
@@ -1215,14 +1218,16 @@ ${text.replace(/\s+/g,' ').trim()}
 """
 
 For each person, place, group or special term (invented words, magic, creatures, titles, objects) that this passage tells us something about, list what we learn about it here.
-Return JSON only: {"items":[{"name":"exact name as written in the passage","type":"character|place|group|term","new":["short fact"]}]}
+Types: "character" = a person or other thinking being; "place"; "group" = a people, order or organisation; "term" = an object, weapon, title, invented word, magic, kind of creature, or anything else. If a name listed above has the wrong type, give the right one.
+Set "key" to true only when a fact changes who or what it is: what it is, their role or title, their true name, their side, or their death.
+Return JSON only: {"items":[{"name":"exact name as written in the passage","type":"character|place|group|term","key":false,"new":["short fact"]}]}
 Rules: only what this passage states or clearly shows; skip names we learn nothing new about; at most 8 names and 3 facts each; each fact under 15 words, in plain words, about the person or thing itself (never about paragraphs or "the text").`;
  let data;
  for(let tries=0;;tries++){try{data=await aiCall({task:'page',prompt,json:true,max:900});break}catch(e){if(e.kind!=='model'||tries>=1)throw e}}
  return mergePage(c,k,data);
 }
 function mergePage(c,k,data){
- const ck=chapterChunks(c)[k],text=B.chapters[c].text.slice(ck.start,ck.end),endAt=B.base[c]+ck.end,bl=new Set(L.blocked||[]),segs=chapterSegs(c);let added=0,updated=0;
+ const ck=chapterChunks(c)[k],text=B.chapters[c].text.slice(ck.start,ck.end),endAt=B.base[c]+ck.end,bl=new Set(L.blocked||[]),segs=chapterSegs(c);let added=0,updated=0,retyped=false;
  const atFor=e=>{let last=-1;for(const a of [e.name,...(e.aliases||[])]){if(!a)continue;let i=text.lastIndexOf(a);if(i<0&&/^\p{Ll}/u.test(a))i=text.lastIndexOf(a[0].toUpperCase()+a.slice(1));if(i>last)last=i}if(last<0)return endAt;const o=ck.start+last,s=segs.find(s=>s.end>o);return Math.min(endAt,B.base[c]+(s?s.end:ck.end))};
  const look=new Map;for(const e of L.entities)for(const a of [e.name,...(e.aliases||[])])if(a)look.set(a.toLowerCase(),e);
  for(const x of Array.isArray(data?.items)?data.items.slice(0,10):[]){
@@ -1232,13 +1237,14 @@ function mergePage(c,k,data){
   if(e&&e.hidden)continue;
   if(!e){if(!text.includes(name)||!validNewName(name,x.type))continue; // a new name must really be on this page, and look like a name
    const type=TYPES.includes(x.type)?x.type:'term';let id=slug(name);while(L.entities.some(y=>y.id===id))id+='-2';e={id,name,type,aliases:[name],snapshots:[],portraits:[],ai:true};L.entities.push(e);look.set(name.toLowerCase(),e);added++}
+  if(!e.manual&&TYPES.includes(x.type)){e.tv=e.tv||{};e.tv[x.type]=(e.tv[x.type]||0)+1;if(x.type!==e.type&&e.tv[x.type]>=2&&e.tv[x.type]>(e.tv[e.type]||0)){e.type=x.type;retyped=true}}
   const at=atFor(e);const have=(e.snapshots||[]).filter(s=>snapPos(s)<=endAt&&!(s.pg===c&&s.ck===k)).flatMap(s=>s.facts||[]);
   const facts=(Array.isArray(x.new)?x.new:[]).map(f=>str(f,160)).filter(f=>f&&!junkText(f)&&!have.some(h=>sameFact(h,f))).slice(0,3);
   e.snapshots=(e.snapshots||[]).filter(s=>!(s.pg===c&&s.ck===k));
   if(!facts.length)continue;
-  e.snapshots.push({pg:c,ck:k,at,ai:true,facts});e.snapshots.sort((a,b)=>snapPos(a)-snapPos(b));updated++}
+  e.snapshots.push({pg:c,ck:k,at,ai:true,facts,...(x.key===true?{key:true}:{})});e.snapshots.sort((a,b)=>snapPos(a)-snapPos(b));updated++}
  L.ai=L.ai||{done:{},sums:[]};L.ai.pp=L.ai.pp||{};L.ai.pp[c]=Math.max(ppDone(c),k+1);L.edited=true;
- return{added,updated};
+ return{added:added+(retyped?1:0),updated};
 }
 /* a short chapter summary, from the notes of that chapter (for Story so far, recaps and context) */
 async function chapterSummary(c){
@@ -1263,11 +1269,13 @@ async function readChapter(c){
  return{added,updated,pages:did};
 }
 /* tap: one or two plain sentences from the notes you've reached; cached per reading point */
-function descKey(id){const e=IDX.ents.get(id),Pk=knowP();let key=-1;for(const s of e.snapshots||[])if(s.ai&&s.facts?.length&&s.at!=null&&s.at<=Pk&&s.at>key)key=s.at;return key}
+/* the short description only changes when something important is learned: it is written at the first note and rewritten at each key note */
+function noteKeyFrom(e,Pk){let first=-1,key=-1;for(const s of e.snapshots||[])if(s.ai&&s.facts?.length&&s.at!=null&&s.at<=Pk){if(first<0||s.at<first)first=s.at;if(s.key&&s.at>key)key=s.at}return key>=0?key:first}
+function descKey(id){return noteKeyFrom(IDX.ents.get(id),knowP())}
 async function describe(id){
  const e=L.entities.find(x=>x.id===id),key=descKey(id);if(key<0)return null;
  const k=known(id),notes=k.factsC.length>30?[...k.factsC.slice(0,6),...k.factsC.slice(-24)]:k.factsC;
- const prompt=`Notes about "${nm(id)}" (${TYPE_LABEL[e.type].toLowerCase()}) from the book "${B.title}", in the order the reader learned them:\n${notes.map(f=>'- '+f.t).join('\n')}\n\nWrite a quick reminder for the reader: one or two short sentences in plain, simple words, saying who or what this is and what matters most right now. Use only these notes. Write only the sentences.`;
+ const prompt=`Notes about "${nm(id)}" (${TYPE_LABEL[e.type].toLowerCase()}) from the book "${B.title}", in the order the reader learned them:\n${notes.map(f=>'- '+f.t).join('\n')}\n\nWrite ONE plain, factual sentence that starts with "${nm(id)} is" and says who or what this is: what kind of person, place or thing, their role or title, and their most important tie to others. No opinions, feelings, events or guesses. Under 20 words. Use only these notes. Write only the sentence.`;
  const g=AQ.gen;AQ.hold++;let t;try{t=await aiCall({task:'describe',prompt,max:160})}finally{AQ.hold--}
  if(g!==AQ.gen)return null;
  t=str(t,400).replace(/^["“]|["”]$/g,'');if(!t||junkText(t))return null;
@@ -1776,7 +1784,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.8.4',APP_DATE='2026-12-15 18:55:12';
+const APP_VERSION='2.9.0',APP_DATE='2026-12-15 19:04:12';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
