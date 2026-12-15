@@ -731,8 +731,9 @@ function goChapter(c,atEnd){if(c<0)return;if(c>=B.chapters.length){track();if(!B
  if(locked(c))return confirmSkip(c);render(c,0,atEnd)}
 function confirmSkip(c){modal(`<h3 style="font:600 22px Literata,serif">Skip ahead?</h3><p style="margin:0">Jump to <b>${esc(B.chapters[c].title)}</b>. Everything before it will count as read, so characters, places and lore from the skipped chapters will unlock.</p><p class="muted" style="margin:0;font-size:14px">Handy if you've already read the start elsewhere. It can only be undone by resetting progress.</p>${(()=>{if(!aiReady())return'';let n=0;for(let i=B.start;i<c;i++)if(readable(i)&&!aiDone(i))n++;return n?`<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="skAI" checked style="width:20px;height:20px;flex:none;margin-top:2px"><span>Let the Wikibuilder read the ${n} skipped chapter${n>1?'s':''} in the background, so your wiki is complete <span class="muted">(${n} AI call${n>1?'s':''})</span></span></label>`:''})()}<div class="row"><button class="pri" id="skY">Skip ahead</button><button data-x>Cancel</button></div>`);
  $('#skY').onclick=()=>{const ai=$('#skAI')?.checked;if($('#skAI')&&!ai)ST.aiFrom=Math.max(ST.aiFrom||0,c);$('#modal').hidden=true;$('#panel').hidden=true;panelStack=[];if(ai)B.aiNag=1;advance({c,o:0});render(c,0);if(ai){aiQueue(pendingAI());toast('Wikibuilder is catching up',`${AQ.q.length} chapter${AQ.q.length===1?'':'s'} in the background`)}}}
-function nextPage(){if(paged()&&CUR.page<CUR.pages-1)showPage(CUR.page+1);else{track();goChapter(CUR.c+1)}}
-function prevPage(){if(paged()&&CUR.page>0)showPage(CUR.page-1);else if(CUR.c>0)goChapter(CUR.c-1,true)}
+function redrawPending(){if(B?.redraw&&$('#pop').hidden&&CUR&&reading()){B.redraw=false;rerenderKeep()}}
+function nextPage(){redrawPending();if(paged()&&CUR.page<CUR.pages-1)showPage(CUR.page+1);else{track();goChapter(CUR.c+1)}}
+function prevPage(){redrawPending();if(paged()&&CUR.page>0)showPage(CUR.page-1);else if(CUR.c>0)goChapter(CUR.c-1,true)}
 function updateFoot(){const pct=pctRead();$('#prog i').style.width=pct+'%';
  const behind=CUR.c<ST.F.c&&ST.F.c>=B.start;
  if(JB&&JB.c===CUR.c&&(paged()?JB.page===CUR.page:Math.abs(JB.o-(ST.cur?.o||0))<5))JB=null;
@@ -846,7 +847,7 @@ const pips=lv=>`<span class="pips" aria-label="Level ${lv} of 5">${[1,2,3,4,5].m
 
 /* ---------- popup ---------- */
 let popEl=null;
-function closePop(){POPHOV=false;const was=!$('#pop').hidden;$('#pop').hidden=true;popEl=null;if(was&&B?.redraw&&CUR&&reading()){B.redraw=false;rerenderKeep()}}
+function closePop(){const hov=POPHOV;POPHOV=false;const was=!$('#pop').hidden;$('#pop').hidden=true;popEl=null;if(was&&!hov&&B?.redraw&&CUR&&reading()){B.redraw=false;rerenderKeep()}}
 /* who else turns up near this name, in what you've read (free, no AI) */
 function seenWith(id){const Pk=knowP(),cnt=new Map;
  B.chapters.forEach((ch,c)=>{const arr=IDX.byCh[c]||[];if(!arr.length||B.base[c]>Pk)return;
@@ -1584,7 +1585,11 @@ $('#selbar').addEventListener('click',async e=>{const b=e.target.closest('button
  if(b.dataset.act==='add'){const nm2=i.text.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}.'’-]+$/gu,'').replace(/['’]s$/,'');getSelection().removeAllRanges();$('#selbar').hidden=true;chooseType(nm2,i.s)}
  if(b.dataset.act==='ask'){getSelection().removeAllRanges();$('#selbar').hidden=true;const w=i.text.split(' ').length;openAsk(w<=6?`What does “${i.text}” mean here?`:'Explain this passage.',i.text)}
  if(b.dataset.act==='look'){getSelection().removeAllRanges();$('#selbar').hidden=true;lookup(i.text.replace(/^[^\p{L}]+|[^\p{L}'’-]+$/gu,''))}});
-function rerenderKeep(){const p=CUR.page,o=ST.cur.o;const el=$('#content'),sl=el.scrollLeft;render(CUR.c,o);if(paged()&&CUR.page!==p)showPage(p)}
+function offAtPoint(x,y){let n,i;if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(x,y);if(!r)return null;n=r.startContainer;i=r.startOffset}else if(document.caretPositionFromPoint){const q=document.caretPositionFromPoint(x,y);if(!q)return null;n=q.offsetNode;i=q.offset}else return null;
+ const el=$('#content');if(!el.contains(n)||n.nodeType!==3)return null;let off=0;for(const t of textNodes(el)){if(t===n)return off+i;off+=t.data.length}return null}
+function firstOnPage(){const ct=$('#content'),cr=ct.getBoundingClientRect();for(let y=cr.top+4;y<cr.top+320;y+=6)for(const dx of [2,12,30]){const o=offAtPoint(cr.left+dx,y);if(o!=null)return o}return null}
+function pageAtOff(o){const ct=$('#content');let off=0;for(const t of textNodes(ct)){if(off+t.data.length>o){const r=document.createRange(),i=Math.max(0,o-off);r.setStart(t,i);r.setEnd(t,Math.min(t.data.length,i+1));const b=r.getClientRects()[0];if(!b)return null;const cr=ct.getBoundingClientRect();return Math.max(0,Math.min(CUR.pages-1,Math.floor((b.left-cr.left+ct.scrollLeft+1)/CUR.W)))}off+=t.data.length}return null}
+function rerenderKeep(){const p=CUR.page,o=ST.cur.o,f=paged()?firstOnPage():null;render(CUR.c,o);if(paged()){const q=f!=null?pageAtOff(f):null;const t=q!=null?q:p;if(CUR.page!==t)showPage(t)}}
 function openHlPop(mk){const h=(ST.hl||[]).find(x=>x.id===mk.dataset.h);if(!h)return;const pop=$('#pop');pop.className='';
  pop.innerHTML=`<div class="snip" style="color:var(--ink)">${esc(h.text.length>160?h.text.slice(0,160)+'…':h.text)}</div><div class="row" style="gap:8px;margin-top:8px">${['yellow','green','blue','pink'].map(c=>`<button class="hc sw-${c}" data-rc="${c}" aria-label="${c}" style="${h.color===c?'box-shadow:0 0 0 2px var(--ink)':''}"></button>`).join('')}<button data-hx>Remove</button><button class="ghost" id="popX">Close</button></div>`;
  pop.hidden=false;const r=mk.getBoundingClientRect(),w=pop.offsetWidth,ht=pop.offsetHeight;let top=r.bottom+8;if(top+ht>innerHeight-8)top=Math.max(8,r.top-ht-8);pop.style.top=top+'px';pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px';
@@ -1786,7 +1791,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.9.1',APP_DATE='2026-12-15 19:06:44';
+const APP_VERSION='2.9.2',APP_DATE='2026-12-15 19:11:21';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
