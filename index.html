@@ -1106,7 +1106,7 @@ function parseJ(t){t=String(t||'').trim().replace(/^```(?:json)?\s*|\s*```$/g,''
 const str=(x,n=600)=>String(x??'').replace(/\s+/g,' ').trim().slice(0,n);
 const AIRATE=[];
 async function aiCall({task,system=AI_SYS,prompt,json=false,max=3000}){
- const ac=new AbortController(),lim=['chapter','profile','window','descs','identity'].includes(task)?900:240,tm=setTimeout(()=>ac.abort(),lim*1000);
+ const ac=new AbortController(),lim=['chapter','profile','window','descs','identity','gaps'].includes(task)?900:240,tm=setTimeout(()=>ac.abort(),lim*1000);
  if(!aiReady())throw new AIErr('AI is not connected. Choose an AI engine first.','setup');
  if(capOn()&&usedToday()>=AIS.cap)throw new AIErr(`Today's limit of ${AIS.cap} ${paidAI()?'Claude':'AI'} calls is reached. It resets tomorrow, or raise it in AI settings.`,'limit');
  if(paidAI()&&task!=='test'){const now=Date.now();AIRATE.push(now);while(AIRATE.length&&now-AIRATE[0]>600000)AIRATE.shift();
@@ -1288,7 +1288,7 @@ Rules: only what this passage states or clearly shows; skip names we learn nothi
  for(let tries=0;;tries++){try{data=await aiCall({task:'page',prompt,json:true,max:900});break}catch(e){if(e.kind!=='model'||tries>=1)throw e}}
  return mergePage(c,k,data);
 }
-function mergePage(c,k,data){
+function mergePage(c,k,data,opt){
  const ck=chapterChunks(c)[k],text=B.chapters[c].text.slice(ck.start,ck.end),endAt=B.base[c]+ck.end,bl=new Set(L.blocked||[]),segs=chapterSegs(c);let added=0,updated=0,retyped=false;
  const atFor=e=>{let last=-1;for(const a of [e.name,...(e.aliases||[])]){if(!a)continue;let i=text.lastIndexOf(a);if(i<0&&/^\p{Ll}/u.test(a))i=text.lastIndexOf(a[0].toUpperCase()+a.slice(1));if(i>last)last=i}if(last<0)return endAt;const o=ck.start+last,s=segs.find(s=>s.end>o);return Math.min(endAt,B.base[c]+(s?s.end:ck.end))};
  const look=new Map;for(const e of L.entities)for(const a of [e.name,...(e.aliases||[])])if(a)look.set(a.toLowerCase(),e);
@@ -1303,10 +1303,10 @@ function mergePage(c,k,data){
   const at=atFor(e);const have=(e.snapshots||[]).filter(s=>snapPos(s)<=endAt&&!(s.pg===c&&s.ck===k)).flatMap(s=>s.facts||[]);
   const fw=(Array.isArray(x.new)?x.new:[]).map(f=>typeof f==='string'?{t:cleanJunk(str(f,160)),w:2}:{t:cleanJunk(str(f?.t??f?.fact,160)),w:[1,2,3].includes(+f?.w)?+f.w:2}).filter(f=>f.t&&!junkText(f.t)&&!have.some(h=>sameFact(h,f.t))).slice(0,3);
   const facts=fw.map(f=>f.t),wts=fw.map(f=>f.w);
-  e.snapshots=(e.snapshots||[]).filter(s=>!(s.pg===c&&s.ck===k));
+  if(!opt?.keep)e.snapshots=(e.snapshots||[]).filter(s=>!(s.pg===c&&s.ck===k));
   if(!facts.length)continue;
   e.snapshots.push({pg:c,ck:k,at,ai:true,facts,w:wts,...(x.key===true||wts.includes(3)?{key:true}:{})});e.snapshots.sort((a,b)=>snapPos(a)-snapPos(b));updated++}
- L.ai=L.ai||{done:{},sums:[]};L.ai.pp=L.ai.pp||{};L.ai.pp[c]=Math.max(ppDone(c),k+1);L.edited=true;
+ L.ai=L.ai||{done:{},sums:[]};L.ai.pp=L.ai.pp||{};if(!opt?.keep)L.ai.pp[c]=Math.max(ppDone(c),k+1);L.edited=true;
  return{added:added+(retyped?1:0),updated};
 }
 /* a short chapter summary, from the notes of that chapter (for Story so far, recaps and context) */
@@ -1439,7 +1439,12 @@ Rules: only what these pages state or clearly show; at most 60 names and 6 facts
  let data;for(let tries=0;;tries++){try{data=await aiCall({task:'window',prompt,json:true,max:12000});break}catch(e){if(e.kind!=='model'||tries>=1){PSTEP=null;plog('Failed: '+e.message,'err');throw e}plog('The answer could not be read, trying once more','warn')}}
  {const s=(Date.now()-PSTEP.t0)/1000;PST.calls++;PST.ms+=s*1000;const its=Array.isArray(data?.items)?data.items:[],nf=its.reduce((t,x)=>t+(Array.isArray(x?.new)?x.new.length:0),0),nc=Array.isArray(data?.chapters)?data.chapters.length:0;
   plog(`Got ${its.length} name${its.length===1?'':'s'} and ${nf} fact${nf===1?'':'s'}${nc?`, ${nc} chapter summar${nc===1?'y':'ies'}`:''} in ${Math.round(s)} s`,'ok');PSTEP=null}
- /* split the answer back onto its pages; a new name moves forward to the first page that has it (never back) */
+ L.ai.raw=L.ai.raw||[];L.ai.raw.push({p:pages.map(p=>[p.c,p.k,p.last?1:0]),d:data});
+ const r=mergeWindow(pages,data);if(r.moved)plog(`Spoiler check: moved ${r.moved} fact${r.moved===1?'':'s'} to the later page where the text says it`,'warn');
+ await saveLore();return{added:r.added,updated:r.updated,n:pages.length};
+}
+/* put one answer of Claude's onto its pages; a new name moves forward to the first page that has it (never back) */
+function mergeWindow(pages,data){
  const first=pages[0],prevText=B.chapters.slice(B.start,first.c).map(ch=>ch.text).join('\n')+B.chapters[first.c].text.slice(0,chapterChunks(first.c)[first.k].start);let moved=0;
  const per=pages.map(()=>new Map),look=new Map;for(const e of L.entities)for(const a of [e.name,...(e.aliases||[])])if(a)look.set(a.toLowerCase(),e);
  for(const x of Array.isArray(data?.items)?data.items:[]){if(!x||typeof x!=='object')continue;let name=str(x.name,60).replace(/['’]s$/,'');if(name.length<2)continue;const known=resolveName(name,look);if(known)name=known.name;const isNew=!known;
@@ -1449,13 +1454,12 @@ Rules: only what these pages state or clearly show; at most 60 names and 6 facts
    {const ft=typeof f==='string'?f:String(f?.t||'');const toks=[...ft.matchAll(/(?<=\S\s+)\p{Lu}[\p{L}'’-]{2,}/gu)].map(m=>m[0].replace(/['’]s$/,'')).filter(w=>!isEnglish(w));
     for(const w of toks){if(prevText.includes(w))continue;let j=pages.findIndex(p=>p.t.includes(w));if(j>i){i=j;moved++}}}
    const m=per[i];if(!m.has(name))m.set(name,{name,type:x.type,key:x.key,special:x.special,strong:true,new:[]});m.get(name).new.push(typeof f==='string'?f:{t:f?.t,w:f?.w})}}
- if(moved)plog(`Spoiler check: moved ${moved} fact${moved===1?'':'s'} to the later page where the text says it`,'warn');
  let added=0,updated=0;
  pages.forEach((p,i)=>{const r=mergePage(p.c,p.k,{items:[...per[i].values()]});added+=r.added;updated+=r.updated;if(r.added)buildIndex()});
  for(const s of Array.isArray(data?.chapters)?data.chapters:[]){const t=str(s?.title,200).toLowerCase(),sum=str(s?.summary,600);if(!sum)continue;
   const p=pages.find(p=>p.last&&B.chapters[p.c].title.toLowerCase()===t)||pages.find(p=>p.last&&t&&B.chapters[p.c].title.toLowerCase().includes(t));
   if(p){L.chapterSummaries=L.chapterSummaries||{};L.chapterSummaries[p.c]=sum;L.ai.sums=L.ai.sums||[];if(!L.ai.sums.includes(p.c))L.ai.sums.push(p.c)}}
- await saveLore();return{added,updated,n:pages.length};
+ return{added,updated,moved};
 }
 /* after the whole book is read: write every short description ahead of time, one per important point,
    each only from the notes up to that point (several names per call, close together in the book) */
@@ -1478,9 +1482,38 @@ async function writeAllDescs(progress){const jobs=descJobs();let done=0;
   for(const d of Array.isArray(data?.d)?data.d:[]){const b=batch[(+d?.n||0)-1];const t=str(d?.text,400).replace(/^["“]|["”]$/g,'');if(!b||!t||junkText(t))continue;b.e.descs=b.e.descs||{};b.e.descs[b.K]=t;done++}
   L.edited=true;await saveLore()}
  return done}
-/* after every page is read: find hidden identities once, then write every description */
+/* ---- fill the gaps: names that show up often but have (almost) no notes get a short look at the passages where they appear ---- */
+function gapCandidates(){const out=[];for(const e of L.entities){if(e.hidden||!IDX.ents.has(e.id)||hiddenByLink(e.id))continue;const pos=IDX.pos.get(e.id)||[];if(pos.length<3)continue;
+ const notes=(e.snapshots||[]).filter(s=>s.ai).reduce((t,s)=>t+(s.facts?.length||0),0);if(notes<=1)out.push({e,pos})}return out.sort((a,b)=>b.pos.length-a.pos.length).slice(0,90)}
+function snippetAt(pos){let c=B.start;while(c+1<B.end&&B.base[c+1]<=pos)c++;const t=B.chapters[c].text,o=pos-B.base[c];let a=Math.max(0,t.lastIndexOf('. ',Math.max(0,o-220))),b=t.indexOf('. ',Math.min(t.length,o+220));if(b<0)b=t.length;return t.slice(a?a+2:0,b+1).replace(/\s+/g,' ').trim()}
+async function fillGaps(){const cands=gapCandidates();if(!cands.length)return 0;const pl=pageList();let filled=0;
+ for(let i=0;i<cands.length;i+=15){const batch=cands.slice(i,i+15);if(AQ.stop||!B)break;
+  const items=batch.map((x,n)=>{const ps=x.pos,pick=[...new Set([ps[0],ps[1],ps[2],ps[Math.floor(ps.length/2)],ps[ps.length-1]].filter(v=>v!=null))].slice(0,5);
+   return{x,pages:pick.map(pos=>({pos,no:pageNo(pos),t:snippetAt(pos)}))}});
+  const prompt=`Book: "${B.title}". For each numbered name below you get a few passages where it appears, each with its page number.\n\n${items.map((it,n)=>`${n+1}. ${it.x.e.name} (${it.x.e.type})\n${it.pages.map(p=>`[P${p.no}] ${p.t}`).join('\n')}`).join('\n\n')}\n\nFor each name, write what these passages tell us about it, in plain words. Only what the passages state or clearly show. Each fact gets "p": the page number of the passage it comes from, and "w": 3 = who or what it is or how it relates to the main characters; 2 = an important event, trait or secret; 1 = a minor detail. Never write that something was revealed or mentioned. At most 4 facts per name, each under 15 words. If it is not a real name of a person, place, group or special thing in this story, give "notwiki": true.\nReturn JSON only: {"items":[{"n":1,"type":"character|place|group|term","notwiki":false,"new":[{"t":"short fact","w":2,"p":12}]}]}`;
+  PSTEP={text:`Claude is filling in ${batch.length} names with few notes`,t0:Date.now()};plog(`Sent ${batch.length} names with few notes (${batch.slice(0,4).map(x=>x.e.name).join(', ')}${batch.length>4?' …':''})`);
+  let data;try{data=await aiCall({task:'gaps',prompt,json:true,max:6000})}catch(e){PSTEP=null;plog('Failed: '+e.message,'err');if(e.kind==='limit'||e.kind==='setup')throw e;continue}
+  PSTEP=null;L.ai.rawGaps=L.ai.rawGaps||[];L.ai.rawGaps.push({ids:batch.map(x=>x.e.id),pages:items.map(it=>it.pages.map(p=>p.no)),d:data});
+  filled+=mergeGaps(items,data);await saveLore()}
+ plog(filled?`Filled in ${filled} name${filled===1?'':'s'} that had few notes`:'No gaps to fill',filled?'ok':'');return filled}
+function mergeGaps(items,data){const pl=pageList();let filled=0;
+ for(const y of Array.isArray(data?.items)?data.items:[]){const it=items[(+y?.n||0)-1];if(!it)continue;const e=it.x.e;
+  if(y.notwiki===true&&e.ai&&!e.manual){e.hidden=true;continue}
+  const allowed=it.pages.map(p=>p.no).sort((a,b)=>a-b),per=new Map;
+  for(const f of Array.isArray(y.new)?y.new:[]){let no=+String(f?.p??'').replace(/\D/g,'')||allowed[0];no=allowed.find(a=>a>=no)??allowed[allowed.length-1]; // only pages Claude was shown, never earlier
+   const pg=pl[no-1];if(!pg)continue;const k=pg.c+':'+pg.k;if(!per.has(k))per.set(k,{pg,new:[]});per.get(k).new.push({t:f?.t,w:f?.w})}
+  for(const {pg,new:nw} of per.values()){const r=mergePage(pg.c,pg.k,{items:[{name:e.name,type:y.type,strong:true,new:nw}]},{keep:true});if(r.updated)filled++}}
+ buildIndex();return filled}
+/* rebuild the wiki from Claude's saved answers, without calling it again (after a fix in how answers are read) */
+async function rebuildFromSaved(){const raw=L.ai?.raw||[];if(!raw.length)return null;
+ for(const e of L.entities)e.snapshots=(e.snapshots||[]).filter(s=>!s.ai);L.entities=L.entities.filter(e=>!(e.ai&&!e.manual&&!(e.snapshots||[]).length));buildIndex();
+ let n=0;for(const w of raw){const pages=w.p.map(([c,k,last])=>{const ck=chapterChunks(c)[k];return{c,k,last:!!last,t:B.chapters[c].text.slice(ck.start,ck.end)}});mergeWindow(pages,w.d);n++}
+ for(const g of L.ai.rawGaps||[]){const items=g.ids.map((id,i)=>({x:{e:L.entities.find(e=>e.id===id)},pages:g.pages[i].map(no=>({no}))})).filter(it=>it.x.e);mergeGaps(items,g.d)}
+ L.edited=true;await saveLore();buildIndex();return n}
+/* after every page is read: fill gaps, find hidden identities once, then write every description */
 async function finishWiki(){let err=null;AQ.now='Writing descriptions';aiBusy();if(!$('#library').hidden)renderLib();
- if(!L.ai?.ident){plog('All pages read. Looking for names that are the same person');try{PSTEP={text:'Claude is checking the whole book for names that are the same person',t0:Date.now()};const ni=await findIdentities();PSTEP=null;L.ai.ident=Date.now();await saveLore();plog(ni?`Found ${ni} hidden identit${ni===1?'y':'ies'}: revealed when you reach them`:'No hidden identities found',ni?'ok':'')}catch(e){PSTEP=null;plog('Identity check failed: '+e.message,'err');if(e.kind==='limit'||e.kind==='setup')return e}}
+ if(!L.ai?.gaps){plog('All pages read. Checking for names with few notes');try{await fillGaps();L.ai.gaps=Date.now();await saveLore()}catch(e){PSTEP=null;if(e.kind==='limit'||e.kind==='setup')return e}}
+ if(!L.ai?.ident){plog('Looking for names that are the same person');try{PSTEP={text:'Claude is checking the whole book for names that are the same person',t0:Date.now()};const ni=await findIdentities();PSTEP=null;L.ai.ident=Date.now();await saveLore();plog(ni?`Found ${ni} hidden identit${ni===1?'y':'ies'}: revealed when you reach them`:'No hidden identities found',ni?'ok':'')}catch(e){PSTEP=null;plog('Identity check failed: '+e.message,'err');if(e.kind==='limit'||e.kind==='setup')return e}}
  plog('Writing the descriptions');try{const nd=await writeAllDescs((d,t)=>{AQ.page=`${d}/${t}`;aiBusy();if(!$('#library').hidden)renderLib()});if(nd)toast('Descriptions written',`${nd} short descriptions, revealed as you read`);plog(`Finished: ${nd} description${nd===1?'':'s'} written. The wiki is ready.`,'ok')}catch(e){err=e}
  return err}
 /* ---- what Prepare is doing, live ---- */
@@ -1500,7 +1533,7 @@ function refreshPrepLog(){const el=$('#plogBody');if(!el||$('#panel').hidden||!B
 async function prepareBook(id){if(!aiReady())return openAI();
  if(!(B&&B.id===id)){const ok=await openBook(id,true);if(!ok)return}
  const todo=[];for(let c=B.start;c<B.end;c++)if(readable(c)&&!aiDone(c))todo.push(c);
- if(!todo.length){if(bigMode()&&(!L.ai?.ident||descJobs().length)){AQ.full=true;AQ.manual=true;AQ.spent=0;AQ.budget=Math.ceil(L.entities.length*2/12)+10;AIRATE.length=0;B.lastErr='';AQ.running=true;aiBusy();renderLib();const err=await finishWiki();AQ.running=false;AQ.full=false;AQ.now='';AQ.page='';if(err){B.lastErr=err.message;toast('Wikibuilder paused',esc(err.message))}renderLib();return}toast('Wiki ready','Every chapter is already prepared');renderLib();return}
+ if(!todo.length){if(bigMode()&&(!L.ai?.gaps||!L.ai?.ident||descJobs().length)){AQ.full=true;AQ.manual=true;AQ.spent=0;AQ.budget=Math.ceil(L.entities.length*2/12)+Math.ceil(gapCandidates().length/15)+12;AIRATE.length=0;B.lastErr='';AQ.running=true;aiBusy();renderLib();const err=await finishWiki();AQ.running=false;AQ.full=false;AQ.now='';AQ.page='';if(err){B.lastErr=err.message;toast('Wikibuilder paused',esc(err.message))}renderLib();return}toast('Wiki ready','Every chapter is already prepared');renderLib();return}
  const n=todo.length,free=AIS.provider==='ollama';
  modal(`<h3 style="font:600 22px Literata,serif">${SPARK} Prepare the wiki for “${esc(B.title)}”</h3>
  <p style="margin:0">${free?`The Wikibuilder reads the book from the first chapter, page by page: ${n} chapter${n>1?'s':''}. On every page it notes what we learn about the names there, building on what came before.`:`Claude reads all ${n} chapter${n>1?'s':''} from the start and notes what we learn about every name, page by page.`}</p>
@@ -1702,6 +1735,7 @@ const ADMIN_TOOLS=[
   return`<p class="muted">${AQ.running?`Reading “${esc(AQ.now)}” page ${AQ.page}`:'Idle'} · queue: ${AQ.q.length?AQ.q.map(c=>esc(B.chapters[c].title)).join(', '):'empty'} · paused: ${AQ.paused||'no'} · errors in a row: ${AQ.fails} · descriptions being written: ${DESCQ.size} · names: ${L.entities.length} (${L.entities.filter(e=>e.ai).length} from AI)</p><table class="admt"><tr><th>Chapter</th><th>Pages read</th><th>Failures</th></tr>${rows.join('')}</table>`}},
  {id:'unstick',title:'Clear failures and pauses',about:'Forget failed pages and restart the Wikibuilder from where you are.',book:true,async run(){AQ.paused='';AQ.fails=0;AQ.stop=false;if(L.ai)L.ai.fail={};await saveLore();aiAfterAdvance();return'Cleared. The Wikibuilder continues from your page.'}},
  {id:'export',title:'Export wiki as JSON',about:'Download everything the Wikibuilder knows about this book.',book:true,run(){const blob=new Blob([JSON.stringify(L,null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(B.title||'book').replace(/[^\p{L}\p{N} _-]+/gu,'').trim()+' wiki.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);return'Downloaded.'}},
+ {id:'rebuild',title:'Rebuild wiki from saved answers',about:'Reads Claude\'s saved answers for this book again with the current app, without calling Claude. Use after an update that fixes how answers are read.',book:true,async run(){const n=await rebuildFromSaved();if(n==null)return'No saved answers for this book yet (they are kept from version 2.20 on).';return`Rebuilt from ${n} saved answer${n===1?'':'s'}. Press Prepare wiki to fill any gaps and write missing descriptions.`}},
  {id:'redesc',title:'Rewrite all descriptions',about:'Delete every short description so they are written again from the notes.',book:true,async run(){let n=0;for(const e of L.entities)if(e.descs){delete e.descs;n++}L.edited=true;await saveLore();return`Cleared ${n} description${n===1?'':'s'}. They are rewritten as you tap names or read on.`}},
 ];
 function openAdmin(){if(!isAdmin())return openSettings();panelStack=[()=>openSettings(),()=>openAdmin()];
@@ -2038,7 +2072,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.19.2',APP_DATE='2026-12-15 21:27:31';
+const APP_VERSION='2.20.0',APP_DATE='2026-12-15 21:32:16';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
