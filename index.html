@@ -1776,14 +1776,16 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  const TOCROWS=['Leaving the Shire','The Old Forest Road','The Inn at Bree','Weathertop','The Ford'];
  const ROK='<span class="okc">✓ AI read</span>',RLK=`<span class="lkc">${LK} AI can\'t see this</span>`,RRD=`<span class="rdc">${SPARK} Wikibuilder reading…</span>`;
  const tocRow=(t,cls,right,pct)=>`<a class="${cls}"><span>${t}</span><span class="tr">${right}</span>${pct!=null?`<i class="tbar" style="width:${pct}%"></i>`:''}</a>`;
- function drawToc(st){$('#tocDemo').innerHTML=TOCROWS.map((t,i)=>{const s=st[i];return tocRow(t,s.cls||'',s.r,s.p)}).join('')}
+ function drawToc(st){const el=$('#tocDemo'),rows=TOCROWS.map((t,i)=>{const s=st[i];return tocRow(t,s.cls||'',s.r,s.p)});
+  if(el.children.length!==rows.length||!el._rows){el.innerHTML=rows.join('');el._rows=rows;return}
+  rows.forEach((r,i)=>{if(el._rows[i]!==r){el.children[i].outerHTML=r;el._rows[i]=r}})}
  loopDemo($('#tocDemo'),async wait=>{
   const base=()=>[{r:ROK},{r:ROK},{cls:'cur',r:'40%',p:40},{cls:'unread',r:RLK},{cls:'unread',r:RLK}];
   let st=base();drawToc(st);await wait(1200);
   for(let p=40;p<=100;p+=3){st[2]={cls:'cur',r:Math.min(p,100)+'%',p:Math.min(p,100)};drawToc(st);await wait(55)}
   st[2]={cls:'cur',r:'100%',p:100};drawToc(st);await wait(500);
   st[2]={r:RRD};drawToc(st);await wait(1700);
-  st[2]={r:ROK,cls:'flash'};drawToc(st);await wait(700);
+  st[2]={r:ROK,cls:'flash'};drawToc(st);await wait(700);st[2]={r:ROK};
   st[3]={cls:'cur unlock',r:'0%',p:0};drawToc(st);await wait(900);
   for(let p=0;p<=35;p++){st[3]={cls:'cur',r:p+'%',p};drawToc(st);await wait(70)}
   await wait(2200)},
@@ -1813,7 +1815,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.10.0',APP_DATE='2026-12-15 19:18:37';
+const APP_VERSION='2.10.1',APP_DATE='2026-12-15 19:20:56';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
