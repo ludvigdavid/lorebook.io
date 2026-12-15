@@ -871,9 +871,9 @@ function openPop(span){
  if(!unlocked(id)){ST.tapped[id]=1;checkLevels();checkAch();updateXP();saveState()}
  const k=known(id,g),e=k.e,lv=level(id),pop=$('#pop');
  const mode=S.popStyle==='auto'?(innerWidth<640?'sheet':'pop'):S.popStyle;pop.className=mode==='pop'?'':mode;pop.onclick=null;
- const KC=c,flc=L.ai?.fail?.[KC],seen=(IDX.pos.get(id)||[]).some(x=>x<=knowP()),on=aiReady()&&AIS.onTap;
+ const KC=c,flc=L.ai?.fail?.[KC],seen=(IDX.pos.get(id)||[]).some(x=>x<=knowP()),on=tapOn();
  /* the Wikibuilder hasn't reached this page yet: put it first in line, quietly; the popup never waits */
- const behind=on&&seen&&readable(KC)&&!pageRead(KC,o)&&!AQ.paused&&!(flc&&flc.n>=2);
+ const behind=on&&autoOn()&&seen&&readable(KC)&&!pageRead(KC,o)&&!AQ.paused&&!(flc&&flc.n>=2);
  if(behind&&!AQ.q.includes(KC))aiQueue([KC],true);
  /* new notes since the description was written: rewrite it in the background */
  const desc=on&&k.noteKey>=0&&!k.fresh&&!DESCFAIL.has(id+':'+k.noteKey);
@@ -893,7 +893,7 @@ function openPop(span){
  if(S.popSummary&&(head||extra.length))main=`${head?`<div class="pop-sum">${esc(head)}</div>`:''}${extra.length?`<ul class="popnotes">${extra.map(f=>`<li>${esc(f.t)}</li>`).join('')}</ul>`:''}${more>0?`<button class="linkb popmore" data-open="${esc(id)}">${more} more on the card</button>`:''}`;
  else main=`<div class="poplead">${working?'New discovery. Its wiki entry is being written as you read.':LITTLE[e.type]||LITTLE.term}</div>${snip}`;
  const note=!aiReady()?'<div class="aiwait quiet">Turn on the Wikibuilder in Settings to fill in this card as you read.</div>'
-  :AQ.paused?`<div class="aiwait quiet">The Wikibuilder is paused${AQ.paused==='limit'?' (daily limit reached)':AQ.paused==='errors'?' after errors':''}. <button class="linkb" data-airesume>Resume</button></div>`
+  :AQ.paused?`<div class="aiwait quiet">The Wikibuilder is paused${AQ.paused==='limit'?' (daily limit reached)':AQ.paused==='errors'?' after errors':AQ.paused==='burst'?' (too many calls at once)':AQ.paused==='budget'?' (Prepare budget used)':''}. <button class="linkb" data-airesume>Resume</button></div>`
   :flc&&flc.n>=2?'<div class="aiwait quiet">The Wikibuilder couldn’t read this page. <button class="linkb" data-airesume>Try again</button></div>':'';
  pop.innerHTML=`<div class="ph">${S.popPortrait?`<img src="${portrait(id)}" alt="">`:'<span></span>'}<div><h3>${esc(nm(id))}</h3><div class="row" style="gap:6px;margin-top:4px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}<span class="muted" style="font-size:12px">${k.count} mention${k.count===1?'':'s'} so far</span></div></div></div>${main}${working?`<div class="wbwork" id="popWork"><span class="quill">${SPARK}</span><span>${k.summary||k.factsC.length?'Updating the wiki':'Writing the wiki'}<i class="dots"><b>.</b><b>.</b><b>.</b></i></span></div>`:''}${factLine}${note}<div class="poprow"><button class="pri" data-open="${esc(id)}">Open card</button><button data-rm="${esc(id)}">Remove</button></div><button class="popx" id="popX" aria-label="Close">×</button>`;
  pop.hidden=false;popEl=span;pop.classList.toggle('working',!!working);
@@ -927,7 +927,7 @@ $('#content').addEventListener('mouseleave',()=>clearTimeout(hovT));
 $('#pop').addEventListener('click',e=>{if(e.target.id==='popX')closePop();const o=e.target.closest('[data-open]');if(o){closePop();openCodex(o.dataset.open)}const r=e.target.closest('[data-rm]');if(r){closePop();removeEnt(r.dataset.rm)}
  const j=e.target.closest('[data-jump]');if(j){const[jc,jo]=j.dataset.jump.split(':').map(Number);JB={c:CUR.c,o:ST.cur.o,page:CUR.page};closePop();clearTimeout(tickT);tick=[];tickT=null;$('#pfoot').classList.remove('ticking');render(jc,Math.max(0,jo-1));
   requestAnimationFrame(()=>requestAnimationFrame(()=>{const n=document.querySelector(`#content .nm[data-o="${jo}"]`);if(n){n.classList.remove('flash');void n.offsetWidth;n.classList.add('flash')}updateFoot()}));return}
- if(e.target.closest('[data-airesume]')&&popEl){const s=popEl;AQ.paused='';AQ.fails=0;AQ.stop=false;if(L.ai)L.ai.fail={};aiAfterAdvance();openPop(s)}});
+ if(e.target.closest('[data-airesume]')&&popEl){const s=popEl;AIRATE.length=0;AQ.paused='';AQ.fails=0;AQ.stop=false;if(L.ai)L.ai.fail={};aiAfterAdvance();openPop(s)}});
 document.addEventListener('click',e=>{if(!$('#pop').hidden&&!e.target.closest('#pop,.nm,#selbar,mark.uh'))closePop()});
 
 /* ---------- toasts ---------- */
@@ -1007,7 +1007,7 @@ function openDetail(id){
  $('#rmP')&&($('#rmP').onclick=async()=>{for(const l of[lv,0]){const key=`${B.id}|${id}|${l}`;if(PORT.has(key)){PORT.delete(key);await DB.del('portraits',key);break}}panelStack.pop();openDetail(id)});
  $('#cpP').onclick=async()=>{const p=k.pp||`Portrait of ${nm(id)}${k.appearance?', '+k.appearance:''}, ${k.summary?k.summary.split('.')[0].toLowerCase()+', ':''}character from the novel "${B.title}". Painterly illustrated ${e.type==='place'?'landscape':'head-and-shoulders portrait'}, soft dramatic light, trading card art, no text.`;try{await navigator.clipboard.writeText(p);toast('Prompt copied','Paste it into any image generator, then upload the result.')}catch(err){modal(`<h3>Image prompt</h3><textarea rows="6" style="width:100%">${esc(p)}</textarea><button class="pri" data-x>Done</button>`)}};
  $('#edE').onclick=()=>editEntity(id);
- if(aiReady()&&AIS.onTap&&k.noteKey>=0&&!k.fresh){const p=$('#aiProf');if(p){p.disabled=true;p.lastChild.textContent='Writing a short summary…'}autoDescribe(id).then(()=>{if($('#pTitle').textContent===nm(id)&&!$('#panel').hidden){panelStack.pop();openDetail(id)}}).catch(()=>{})}
+ if(tapOn()&&k.noteKey>=0&&!k.fresh){const p=$('#aiProf');if(p){p.disabled=true;p.lastChild.textContent='Writing a short summary…'}autoDescribe(id).then(()=>{if($('#pTitle').textContent===nm(id)&&!$('#panel').hidden){panelStack.pop();openDetail(id)}}).catch(()=>{})}
  else if(wantPage(id)&&$('#aiProf'))$('#aiProf').click();
  $('#askAbout')&&($('#askAbout').onclick=()=>openAsk(`Who is ${nm(id)}?`));
  $('#aiProf')&&($('#aiProf').onclick=async ev=>{const b=ev.currentTarget;b.disabled=true;b.lastChild.textContent='Writing…';try{if(descKey(id)>=0){const en=L.entities.find(x=>x.id===id);if(en.descs)delete en.descs[descKey(id)];await autoDescribe(id)}else await autoProfile(id);panelStack.pop();openDetail(id);toast('Wiki page updated',esc(nm(id)))}catch(err){b.disabled=false;b.lastChild.textContent='Try again';toast('AI could not write the profile',esc(err.message))}});
@@ -1073,7 +1073,7 @@ function openRecap(){const F=ST.F,sums=L.chapterSummaries||{},anySum=Object.keys
    Providers: the local bridge (lore.py serve -> Claude Code -> your Claude subscription), Ollama, or a Claude API key.
    Every call is counted against a daily limit kept in this browser; the bridge keeps its own limits too. */
 const SPARK='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex:none"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" opacity=".7"/></svg>';
-const AID={provider:'off',bridgeUrl:'http://127.0.0.1:8787',bridgeCode:'',bridgeInfo:null,ollamaUrl:'http://127.0.0.1:11434',ollamaModel:'qwen2.5:7b',apiKey:'',apiModel:'claude-haiku-5-5',cap:60,auto:true,onTap:true,maxChars:48000,capOllama:false};
+const AID={provider:'off',bridgeUrl:'http://127.0.0.1:8787',bridgeCode:'',bridgeInfo:null,ollamaUrl:'http://127.0.0.1:11434',ollamaModel:'qwen2.5:7b',apiKey:'',apiModel:'claude-haiku-5-5',cap:60,auto:true,onTap:true,maxChars:48000,capOllama:false,paidAuto:false,paidTap:false};
 let AIS={...AID};try{AIS={...AID,...JSON.parse(localStorage.getItem('lorebook.ai')||'{}')}}catch(e){}
 const saveAI=()=>{try{localStorage.setItem('lorebook.ai',JSON.stringify(AIS))}catch(e){}};
 const PROV={off:'Off',bridge:'Claude subscription',ollama:'Ollama',anthropic:'Claude API key'};
@@ -1081,16 +1081,25 @@ const AI_SYS="You are Lorebook, a spoiler-free reading companion. You only know 
 class AIErr extends Error{constructor(m,kind){super(m);this.kind=kind}}
 const dayStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const capOn=()=>AIS.provider!=='ollama'||AIS.capOllama;
+const paidAI=()=>AIS.provider==='bridge'||AIS.provider==='anthropic';
+/* automatic use: free with Ollama; with Claude only if you switched it on yourself */
+const autoOn=()=>aiReady()&&AIS.auto&&(!paidAI()||AIS.paidAuto);
+const tapOn=()=>aiReady()&&AIS.onTap&&(!paidAI()||AIS.paidTap);
 function aiReady(){const p=AIS.provider;return p==='bridge'?!!AIS.bridgeCode.trim():p==='anthropic'?!!AIS.apiKey.trim():p==='ollama'}
 function aiLabel(){if(!aiReady())return'';const p=AIS.provider;return p==='bridge'?'Claude'+(AIS.bridgeInfo?.model?' · '+AIS.bridgeInfo.model:''):p==='ollama'?'Ollama · '+AIS.ollamaModel:'Claude API · '+AIS.apiModel.replace(/^claude-/,'')}
 function aiUsage(){let u;try{u=JSON.parse(localStorage.getItem('lorebook.aiusage')||'{}')}catch(e){u={}}if(u.day!==dayStr())u={day:dayStr(),calls:0,chars:0,log:u.log||[]};return u}
 function aiLog(task,ms,inC,outC,ok){const u=aiUsage();u.calls++;u.chars+=inC+outC;u.log=[{t:Date.now(),task,ms,inC,outC,ok,m:aiLabel()},...(u.log||[])].slice(0,400);try{localStorage.setItem('lorebook.aiusage',JSON.stringify(u))}catch(e){}}
 function parseJ(t){t=String(t||'').trim().replace(/^```(?:json)?\s*|\s*```$/g,'');try{return JSON.parse(t)}catch(e){}const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a>=0&&b>a){try{return JSON.parse(t.slice(a,b+1))}catch(e){}}throw new AIErr('The AI answer could not be read. Try again.','model')}
 const str=(x,n=600)=>String(x??'').replace(/\s+/g,' ').trim().slice(0,n);
+const AIRATE=[];
 async function aiCall({task,system=AI_SYS,prompt,json=false,max=3000}){
  const ac=new AbortController(),lim=['chapter','profile','window','descs'].includes(task)?900:240,tm=setTimeout(()=>ac.abort(),lim*1000);
  if(!aiReady())throw new AIErr('AI is not connected. Choose an AI engine first.','setup');
  if(capOn()&&aiUsage().calls>=AIS.cap)throw new AIErr(`Today's AI limit of ${AIS.cap} calls is reached. It resets tomorrow, or raise it in AI settings.`,'limit');
+ if(paidAI()&&task!=='test'){const now=Date.now();AIRATE.push(now);while(AIRATE.length&&now-AIRATE[0]>600000)AIRATE.shift();
+  /* Prepare has a budget from its estimate; anything else may not burst */
+  if(AQ.full&&AQ.budget){AQ.spent=(AQ.spent||0)+1;if(AQ.spent>AQ.budget){AQ.paused='budget';throw new AIErr(`Prepare used more calls than expected (${AQ.budget}) and was paused so nothing runs away. Press Prepare wiki again to continue.`,'limit')}}
+  else if(AIRATE.length>20){AQ.paused='burst';throw new AIErr('More than 20 Claude calls in 10 minutes without Prepare, so the Wikibuilder paused itself. Nothing is lost; resume from the AI menu if this was you.','limit')}}
  const t0=Date.now();let text='',sent=false;
  const net=m=>e=>{throw new AIErr(ac.signal.aborted?`The AI didn't answer within ${lim/60} minutes. It may be overloaded; try again.`:m,'net')};
  try{
@@ -1323,7 +1332,7 @@ async function describe(id){
 }
 const DESCQ=new Map;
 /* keep the cards of names you've just read about up to date, one at a time, so a tap shows text at once */
-async function bgDescribe(){if(capOn()||!aiReady()||!AIS.onTap||!B||!IDX||AQ.paused||DESCQ.size)return false;const Pk=knowP();
+async function bgDescribe(){if(capOn()||!tapOn()||!B||!IDX||AQ.paused||DESCQ.size)return false;const Pk=knowP();
  const near=new Map;B.chapters.forEach((ch,c)=>{if(B.base[c]>Pk||B.base[c]+ch.text.length<Pk-5000)return;for(const m of IDX.byCh[c]||[]){const p=B.base[c]+m.o;if(p<=Pk&&p>=Pk-5000)near.set(m.e,Math.max(near.get(m.e)||0,p))}});
  const todo=[...near].sort((a,b)=>b[1]-a[1]).map(([x])=>x).filter(x=>{const kk=known(x);return kk.noteKey>=0&&!kk.fresh});
  if(!todo.length)return false;try{await autoDescribe(todo[0])}catch(e){}return true}
@@ -1336,7 +1345,7 @@ async function aiRun(){if(AQ.running||!B)return;AQ.running=true;const bid=B.id;l
  while(AQ.q.length&&B&&B.id===bid&&!AQ.stop){{const t0=Date.now();while(AQ.hold>0&&Date.now()-t0<120000)await sleep(300)}if(!AQ.q.length||!B||B.id!==bid||AQ.stop)break;const c=AQ.q[0];if(aiDone(c)){AQ.q.shift();continue}AQ.now=B.chapters[c].title;aiBusy();
   try{const r=await readChapter(c);AQ.q=AQ.q.filter(x=>x!==c);if(!$('#library').hidden)renderLib();if(L.ai?.fail?.[c])delete L.ai.fail[c];AQ.fails=0;if(B&&B.id===bid&&!r.skipped){n++;add+=r.added;upd+=r.updated;await saveLore();buildIndex()}}
   catch(e){err=e;L.ai=L.ai||{done:{},sums:[]};L.ai.fail=L.ai.fail||{};const f=L.ai.fail[c]||{n:0};L.ai.fail[c]={n:f.n+1,at:Date.now(),msg:String(e.message).slice(0,160)};saveLore();AQ.fails++;
-   if(e.kind==='limit'||e.kind==='setup'||AQ.fails>=3)AQ.paused=e.kind==='limit'?'limit':e.kind==='setup'?'setup':'errors';break}}
+   if(e.kind==='limit'||e.kind==='setup'||AQ.fails>=3)AQ.paused=AQ.paused||(e.kind==='limit'?'limit':e.kind==='setup'?'setup':'errors');break}}
  if(!err&&AQ.full&&bigMode()&&B&&B.id===bid&&!AQ.stop&&bookAllRead()){AQ.now='Writing descriptions';aiBusy();if(!$('#library').hidden)renderLib();try{const nd=await writeAllDescs((d,t)=>{AQ.page=`${d}/${t}`;aiBusy();if(!$('#library').hidden)renderLib()});if(nd)toast('Descriptions written',`${nd} short descriptions, revealed as you read`)}catch(e){err=e}}
  AQ.running=false;AQ.stop=false;AQ.now='';AQ.page='';AQ.full=false;
  const manual=AQ.manual;AQ.manual=false;
@@ -1347,7 +1356,7 @@ async function aiRun(){if(AQ.running||!B)return;AQ.running=true;const bid=B.id;l
 function aiBusy(){const b=$('#askBtn');if(b){b.classList.toggle('busy',AQ.running);b.title=AQ.running?`Wikibuilder is reading “${AQ.now}”, page ${AQ.page}`:'Ask the book'}const p=$('#aiProg');if(p)p.textContent=AQ.running?`Wikibuilder is reading “${AQ.now}”, page ${AQ.page}`:'';
  const w=$('#wbS');if(w){w.className=AQ.running||DESCQ.size?'on':'';w.innerHTML=AQ.running||DESCQ.size?`<i></i><span>Wikibuilder ${DESCQ.size&&!AQ.page?'writing':'reading'}</span> · `:'';w.title=AQ.running?`Reading “${AQ.now}”, page ${AQ.page}`:''}}
 /* read ahead: keep the Wikibuilder a couple of pages ahead of the reader (called on every step forward) */
-function aiAfterAdvance(){if(!AIS.auto||!aiReady()||!B||AQ.paused)return;
+function aiAfterAdvance(){if(!autoOn()||!B||AQ.paused)return;
  const F=ST.F,fl=L.ai?.fail||{},ok=c=>c>=B.start&&c<B.end&&readable(c)&&!aiDone(c)&&!AQ.q.includes(c)&&c>=(ST.aiFrom||0)&&!(fl[c]&&(fl[c].n>=2||Date.now()-fl[c].at<10*60e3));
  const target=Fnum()+AHEAD,now=[];
  for(let c=F.c;c<B.end&&B.base[c]<=target;c++)if(ok(c))now.push(c);
@@ -1424,7 +1433,7 @@ async function prepareBook(id){if(!aiReady())return openAI();
  <div class="shield" style="margin:0">${SHIELD}<span>Everything is saved with the paragraph where it's revealed, so you only ever see what you've read. Pages still grow as you go.</span></div>
  <p class="muted" style="margin:0;font-size:14px">${free?`Free with Ollama. It runs in the background, one small call per page (a few seconds each on a home graphics card). You can keep reading meanwhile.`:`Claude reads the whole book in large pieces of about 30 pages, then writes every short description ahead of time: roughly ${Math.ceil(B.chapters.filter((c,i)=>todo.includes(i)).reduce((t,c)=>t+c.len,0)/WIN)} calls to read, plus a few dozen for descriptions, from ${AIS.provider==='bridge'?'your Claude plan':'your API key'}. Afterwards the wiki works without AI.${AIS.provider==='bridge'?' Start the bridge with higher limits for a whole book, e.g. <code>python lore.py serve --max-calls 150 --daily 150</code>, and raise “AI calls per day” here too. If a limit is hit, press Prepare again later to continue.':''}`} You can stop any time and continue later.</p>
  <div class="row"><button class="up" id="prepGo">${SPARK}Start preparing</button><button data-x>Cancel</button></div>`);
- $('#prepGo').onclick=()=>{$('#modal').hidden=true;AQ.paused='';AQ.fails=0;AQ.stop=false;AQ.manual=true;AQ.full=true;if(L.ai)L.ai.fail={};aiQueue(todo);renderLib()}}
+ $('#prepGo').onclick=()=>{$('#modal').hidden=true;AQ.paused='';AQ.fails=0;AQ.stop=false;AQ.manual=true;AQ.full=true;AQ.spent=0;AIRATE.length=0;AQ.budget=bigMode()?Math.ceil(B.chapters.filter((c,i)=>todo.includes(i)).reduce((t,c)=>t+c.len,0)/WIN*1.5)+Math.ceil(L.entities.length*2/12)+15:0;if(L.ai)L.ai.fail={};aiQueue(todo);renderLib()}}
 
 /* ---- 2. ask the book ---- */
 function askContext(q,sel){
@@ -1505,7 +1514,7 @@ function pageStale(id){if(descKey(id)>=0)return false;const P=knowP(),pos=(IDX.p
  if(!s||(s.upTo==null&&s.afterChapter==null))return false;const from=s.upTo??(s.afterChapter+1<B.chapters.length?B.base[s.afterChapter+1]:B.total);return pos.filter(g=>g>from).length>=3}
 const PROFQ=new Map;
 function autoProfile(id,cap){if(!PROFQ.has(id)){AQ.hold++;PROFQ.set(id,aiProfile(id,cap).finally(()=>{PROFQ.delete(id);AQ.hold--}))}return PROFQ.get(id)}
-const wantPage=id=>aiReady()&&AIS.onTap&&pageStale(id);
+const wantPage=id=>tapOn()&&pageStale(id);
 
 /* ---- 4. "previously on…" ---- */
 async function aiRecap(){const s=sumsUpTo(ST.F.c+(chDone(ST.F.c)?1:0),20000);if(!s)throw new AIErr('No chapter summaries yet. Let the AI read your finished chapters first.','model');
@@ -1537,8 +1546,8 @@ function openAI(keep){panelStack=[()=>openAI(true)];const y=keep?$('#pBody').scr
  <h3>Limits</h3>
  ${p==='ollama'&&!AIS.capOllama?`<p style="margin:0">No daily limit: Ollama is free and runs on your own computer. <b>${u.calls}</b> calls today.</p>${togAI('capOllama','Set a daily limit anyway','For example if your computer gets hot or slow')}`:`${F('AI calls per day',`<div class="row"><input type="range" data-ai="cap" min="5" max="300" step="5" value="${AIS.cap}" style="flex:1"><span style="width:56px;text-align:right">${AIS.cap}</span></div>`,'Counted in this browser. One finished chapter is one call; each question is one call.')}
  <p style="margin:4px 0 0">Today: <b>${u.calls}</b> of ${AIS.cap} calls${AIS.provider==='bridge'&&AIS.bridgeInfo?` · bridge: ${AIS.bridgeInfo.calls_today??'?'}/${AIS.bridgeInfo.daily||'∞'} today`:''}</p>${p==='ollama'?togAI('capOllama','Set a daily limit anyway',''):''}`}
- ${togAI('auto','Wikibuilder: read along as I read','Background, one small call per page, a couple of pages ahead of you. Off: only when you press Catch up or Prepare.')}
- ${togAI('onTap','Write a short summary when I tap a name','Turns the notes you have reached into one or two plain sentences: one small call, then saved until something new comes up.')}
+ ${paidAI()?`<p class="muted" style="font-size:13px;margin:6px 0 2px">With Claude, the Wikibuilder only works when you ask: Prepare, Ask, Recap or the button on a card. Turn these on to let it work by itself; each uses your ${AIS.provider==='bridge'?'Claude plan':'API credit'}.</p>${togAI('paidAuto','Claude reads along as I read','One call per page, a couple of pages ahead of you. Not needed after Prepare.')}${togAI('paidTap','Claude writes a summary when I tap a name','One call each time something new is known about the name you tap.')}`:`${togAI('auto','Wikibuilder: read along as I read','Background, one small call per page, a couple of pages ahead of you. Off: only when you press Catch up or Prepare.')}
+ ${togAI('onTap','Write a short summary when I tap a name','Turns the notes you have reached into one or two plain sentences: one small call, then saved until something new comes up.')}`}
  ${F('Text sent per chapter',`<select data-ai="maxChars">${[[24000,'Up to 24,000 characters · lightest'],[48000,'Up to 48,000 characters'],[90000,'Up to 90,000 characters · whole long chapters']].map(([v,l])=>`<option value="${v}" ${+AIS.maxChars===v?'selected':''}>${l}</option>`).join('')}</select>`,'Longer chapters are trimmed in the middle')}
  ${bk}
  ${u.log?.length?`<h3>Recent calls</h3><div class="log">${u.log.slice(0,8).map(l=>`<div><span>${new Date(l.t).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span><span>${esc(l.task)}</span><span>${Math.round((l.inC+l.outC)/4/100)/10}k tokens est.</span><span>${(l.ms/1000).toFixed(1)} s</span><span>${l.ok?'✓':'✕'}</span></div>`).join('')}</div>`:''}
@@ -1548,7 +1557,7 @@ function openAI(keep){panelStack=[()=>openAI(true)];const y=keep?$('#pBody').scr
  body.onclick=e=>{const b=e.target.closest('[data-v]');if(b&&b.parentElement.dataset.aikey){AIS[b.parentElement.dataset.aikey]=b.dataset.v;saveAI();openAI(true);renderLibAI()}
   const t=e.target.closest('[data-at]');if(t){AIS[t.dataset.at]=!AIS[t.dataset.at];saveAI();openAI(true)}
   if(e.target.id==='aiTest')aiTest();
-  if(e.target.closest('#aiCatch')){AQ.paused='';AQ.fails=0;AQ.manual=true;AQ.full=true;if(L.ai)L.ai.fail={};aiQueue(pendingAI());aiAfterAdvance();openAI(true)}
+  if(e.target.closest('#aiCatch')){AIRATE.length=0;AQ.paused='';AQ.fails=0;AQ.manual=true;AQ.full=true;if(L.ai)L.ai.fail={};aiQueue(pendingAI());aiAfterAdvance();openAI(true)}
   if(e.target.id==='aiStop'){AQ.stop=true;AQ.q=[];e.target.disabled=true}
   if(e.target.id==='aiClear')confirmBox('Remove everything the AI added to this book: its profiles, summaries and the names it found?',async()=>{L.entities=L.entities.filter(x=>!x.ai);for(const x of L.entities){x.snapshots=(x.snapshots||[]).filter(s=>!s.ai);if(x.aiHidden){x.hidden=false;delete x.aiHidden}}for(const c of L.ai?.sums||[])delete L.chapterSummaries[c];delete L.ai;await saveLore();buildIndex();openAI(true)})};
  body.oninput=e=>{const k=e.target.dataset.ai;if(!k)return;let v=e.target.value;if(e.target.type==='range'){v=+v;e.target.nextElementSibling.textContent=v}if(k==='maxChars')v=+v;AIS[k]=v;if(k==='bridgeCode'||k==='bridgeUrl')AIS.bridgeInfo=null;saveAI();renderLibAI()};
@@ -1953,7 +1962,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.15.1',APP_DATE='2026-12-15 20:57:11';
+const APP_VERSION='2.16.0',APP_DATE='2026-12-15 21:01:18';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
