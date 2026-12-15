@@ -2,7 +2,7 @@
 
 Fantasy reading, powered by AI. Zero spoilers.
 
-An EPUB reader with an AI Wikibuilder that reads along with you, and only as far as you have. It builds a spoiler-free wiki of the book, with a page for every character, place and lore term that grows chapter by chapter, answers questions about the book, writes recaps, and turns everything into collectible cards. It also works without AI, using built-in rules.
+An ebook reader (EPUB, MOBI, AZW3) with an AI Wikibuilder that reads along with you, and only as far as you have. It builds a spoiler-free wiki of the book, with a page for every character, place and lore term that grows chapter by chapter, answers questions about the book, writes recaps, and turns everything into collectible cards. It also works without AI, using built-in rules.
 
 ## AI: quick start with your Claude subscription
 
@@ -113,3 +113,5 @@ You have three options, and you can mix them:
 ## Credits
 
 `words.txt` (ordinary English words, used so everyday words are never added to the wiki) comes from the SUBTLEX-US word frequencies via the `subtlex-word-frequencies` package (ISC licence).
+
+`mobi.js` (reading MOBI, AZW and AZW3) is the MOBI parser from [foliate-js](https://github.com/johnfactotum/foliate-js) by John Factotum, MIT licence (see `LICENSE-foliate.txt`).

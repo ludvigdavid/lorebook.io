@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lorebook — fantasy reading, powered by AI</title>
-<meta name="claude:search" content="Lorebook: AI-powered, spoiler-free fantasy reading. An EPUB reader with an AI Wikibuilder that reads along with you, only as far as you have read: it builds a spoiler-free wiki of the book with pages that grow chapter by chapter, answers questions about the book, recaps the story and finds names, places and lore terms. Tap a name in the text to see what you know about them so far; characters unlock as collectible cards that level up, with XP and achievements. Reading settings cover fonts, text size, themes including dark mode, highlighting and popup style. Similar to Kindle X-Ray combined with a trading-card collection.">
+<meta name="claude:search" content="Lorebook: AI-powered, spoiler-free fantasy reading. An ebook reader (EPUB, MOBI, AZW3) with an AI Wikibuilder that shows only what you have read: it builds a spoiler-free wiki of the book with pages that grow chapter by chapter, answers questions about the book, recaps the story and finds names, places and lore terms. Tap a name in the text to see what you know about them so far; characters unlock as collectible cards that level up, with XP and achievements. Reading settings cover fonts, text size, themes including dark mode, highlighting and popup style. Similar to Kindle X-Ray combined with a trading-card collection.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -40,11 +40,12 @@ h1,h2,h3{line-height:1.1;margin:0}
 .showcase{width:100%;margin:0}
 .lib-head .herotitle{margin:0;text-align:center}
 @media(max-width:999px){.lib-head:has(.showcase) .herotx{display:contents}.herotitle{order:1}.herotx .tag{order:2}.lib-head .showcase{order:3;margin:18px auto 6px;max-width:620px}.herotx .lead{order:4}.herotx .chips{order:5}.herotx .row{order:6}.herotx .aistate{order:7}}
-@media(min-width:1000px){.lib-head:has(.showcase){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-areas:"title title" "text show";column-gap:48px;row-gap:26px;align-items:center;padding-top:26px}
+@media(min-width:1000px){.lib-head:has(.showcase){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-areas:"title title" "text show";column-gap:48px;row-gap:26px;align-items:stretch;padding-top:26px}
+ .lib-head:has(.showcase) .herotx{display:flex;flex-direction:column;justify-content:space-between;gap:18px;align-self:stretch}.lib-head:has(.showcase) .herotx>*{margin-top:0!important;margin-bottom:0!important}.lib-head:has(.showcase) .showcase{align-self:start}
  .lib-head:has(.showcase) .herotitle{grid-area:title}.lib-head:has(.showcase) .herotx{grid-area:text;text-align:left}.lib-head:has(.showcase) .showcase{grid-area:show}
  .lib-head:has(.showcase) .herotx .tag{margin-top:0}.lib-head:has(.showcase) .herotx .chips,.lib-head:has(.showcase) .herotx .row,.lib-head:has(.showcase) .herotx .aistate{justify-content:flex-start}.lib-head:has(.showcase) .herotx .lead{margin-left:0;margin-right:0}
  .lib-head:has(.showcase) .herotx .row{flex-wrap:nowrap}.lib-head:has(.showcase) .herotx .row button{white-space:nowrap}}
-.showcase,.showcase p{text-align:left}.lib-head .scframe p{color:#e7e5ec;max-width:none;font-size:inherit;line-height:inherit;margin:0 0 14px}.lib-head .scpage p{text-align:justify}@media(max-width:640px){.lib-head .scpage p{text-align:left}}.lib-head .scpop .scd{margin:10px 0 6px;font-size:14px;line-height:1.45}
+.showcase,.showcase p{text-align:left}.lib-head .scframe p{color:#e7e5ec;max-width:none;font-size:inherit;line-height:inherit;margin:0 0 14px}.lib-head .scpage p{text-align:left;hyphens:manual}.lib-head .scpop .scd{margin:10px 0 6px;font-size:14px;line-height:1.45}
 .scpage p{margin:0 0 14px;text-align:justify}.scpop .scd{margin:10px 0 6px;font-size:14px;line-height:1.45;color:#e7e5ec}
 
 .showcase{width:100%;margin:6px 0 0}
@@ -223,10 +224,10 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
     <h1 class="herotitle">Lorebook<span class="tld">.io</span></h1>
     <div class="herotx">
       <p class="tag">Fantasy reading, <span class="legend">powered by AI</span>.<br>Zero spoilers.</p>
-      <p class="lead">Your book's own wiki, built by AI as you read. Tap any name to see what you know so far, ask the book anything, and catch up with a recap when you've been away. It grows chapter by chapter and never looks ahead.</p>
-      <ul class="chips" aria-label="Features"><li>AI Wikibuilder</li><li>Ask the book</li><li>Chapter recaps</li><li>Smart name recognition</li><li>Cards, XP &amp; levels</li></ul>
+      <p class="lead">Your book's own wiki, built by AI. Tap any name to see what you know so far, ask the book anything, and catch up with a recap when you've been away. It grows page by page and only ever shows what you've read.</p>
+      <ul class="chips" aria-label="Features"><li>AI Wikibuilder</li><li>Ask the book</li><li>Chapter recaps</li><li>Hidden identities revealed</li><li>Cards, XP &amp; levels</li></ul>
       <div class="row">
-        <button class="pri" id="addBtn">Add an EPUB</button>
+        <button class="pri" id="addBtn">Add ebook</button>
         <button id="sampleBtn">Try the sample book</button>
         <button class="up" id="aiBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex:none"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" opacity=".7"/></svg>Connect AI</button>
       </div>
@@ -237,7 +238,7 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
     <section class="showcase" id="showcase" aria-label="Preview: tapping a name opens its wiki card"></section>
   </div>
   <div class="books" id="books"></div>
-  <p class="muted" id="libEmpty" hidden>No books yet. Add an EPUB or open the sample to see how it works.</p>
+  <p class="muted" id="libEmpty" hidden>No books yet. Add an ebook (EPUB, MOBI or AZW3) or open the sample to see how it works.</p>
   <section id="tour" aria-label="How Lorebook works"></section>
   <div class="ver" id="ver"><span id="verTxt"></span><button id="verBtn">Check for updates</button><span id="verMsg" aria-live="polite"></span></div>
 </main>
@@ -496,8 +497,37 @@ function parseXML(s,type){const d=new DOMParser();let doc=d.parseFromString(s,ty
 const byLocal=(root,name)=>[...root.getElementsByTagName('*')].filter(e=>e.localName===name);
 const MIME={jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',svg:'image/svg+xml',webp:'image/webp'};
 
+/* ---- Kindle books (MOBI, AZW, AZW3) without DRM, read with foliate-js's parser (mobi.js) ---- */
+let MOBIMOD=null;
+async function bookKind(buf){const u=new Uint8Array(buf.slice?buf.slice(0,80):buf);const s=String.fromCharCode(...u.slice(60,68));
+ if(s==='BOOKMOBI')return'mobi';if(String.fromCharCode(...u.slice(0,4))==='CONT'||String.fromCharCode(...u.slice(0,8)).includes('\xeaDRMION'))return'kfx';
+ if(u[0]===0x50&&u[1]===0x4b)return'epub';return''}
+function mobiDRM(buf){const dv=new DataView(buf),n=dv.getUint16(76);if(n<1)return false;const r0=dv.getUint32(78);return dv.getUint16(r0+12)!==0}
+async function parseMobi(buf){
+ if(mobiDRM(buf))throw new Error('This Kindle book is protected with DRM, so it can’t be opened. Only DRM-free books work (EPUB, MOBI, AZW3).');
+ MOBIMOD=MOBIMOD||await import('./mobi.js');
+ const book=await new MOBIMOD.MOBI({unzlib:async()=>new Uint8Array()}).open(new Blob([buf]));
+ const md=book.metadata||{},str=v=>typeof v==='string'?v:Array.isArray(v)?v.map(str).filter(Boolean).join(', '):v?.name?str(v.name):v&&typeof v==='object'?str(Object.values(v)[0]):'';
+ const titles=new Map;const walk=async items=>{for(const it of items||[]){try{const r=await book.resolveHref(it.href);if(r&&!titles.has(r.index))titles.set(r.index,(it.label||'').trim())}catch(e){}await walk(it.subitems)}};await walk(book.toc);
+ let startPath=null;try{const lm=(book.landmarks||[]).find(l=>/bodymatter|\btext\b|start/.test(String(l.type||'')));if(lm){const r=await book.resolveHref(lm.href);if(r)startPath='s'+r.index}}catch(e){}
+ const chapters=[];for(let i=0;i<book.sections.length;i++){let doc;try{doc=await book.sections[i].createDocument()}catch(e){continue}
+  doc.querySelectorAll('img,image,svg').forEach(e=>e.remove()); // pictures inside Kindle books are not shown yet
+  chapters.push({path:'s'+i,raw:'<html><body>'+(doc.body?doc.body.innerHTML:doc.documentElement.outerHTML)+'</body></html>',title:titles.get(i)||''})}
+ let cover=null;try{cover=await book.getCover?.()}catch(e){}
+ const zip={get:async p=>p==='cover'&&cover?new Uint8Array(await cover.arrayBuffer()):null,text:async()=>null};
+ return{title:str(md.title)||'Untitled',author:str(md.author),publisher:str(md.publisher),chapters,coverPath:cover?'cover':null,coverMime:cover?.type,zip,startPath}}
+/* EPUBs sold with DRM have their text encrypted: say so instead of showing garbage */
+async function epubDRM(z){if(await z.text('META-INF/rights.xml'))return true;if(await z.text('META-INF/sinf.xml'))return true;
+ const enc=await z.text('META-INF/encryption.xml');if(!enc)return false;const algs=[...enc.matchAll(/Algorithm="([^"]+)"/g)].map(m=>m[1]);
+ return algs.some(a=>!/idpf\.org\/2008\/embedding|ns\.adobe\.com\/pdf\/enc#RC/.test(a))}
+async function parseBook(buf){const k=await bookKind(buf);
+ if(k==='mobi')return parseMobi(buf);
+ if(k==='kfx')throw new Error('This is a Kindle KFX file, which can’t be opened. Convert it to EPUB or AZW3 first (for example with Calibre), if it is DRM-free.');
+ if(k!=='epub')throw new Error('This doesn’t look like an ebook. Lorebook reads EPUB, MOBI and AZW3 files without DRM.');
+ return parseEpub(buf)}
 async function parseEpub(buf){
  const z=await unzip(buf);
+ if(await epubDRM(z))throw new Error('This EPUB is protected with DRM, so its text is encrypted and can’t be read. Only DRM-free books work.');
  const cont=await z.text('META-INF/container.xml');if(!cont)throw new Error('Missing META-INF/container.xml — is this an EPUB?');
  const opfPath=byLocal(parseXML(cont,'application/xml'),'rootfile')[0]?.getAttribute('full-path');
  const opf=parseXML(await z.text(opfPath),'application/xml'),base=dirOf(opfPath);
@@ -643,12 +673,11 @@ async function hashBuf(buf){try{const h=await crypto.subtle.digest('SHA-256',buf
 
 async function addEpub(file){
  if(/\.lorebook(\.json)?$/i.test(file.name)||file.type==='application/json'||(await file.slice(0,1).text())==='{')return addBundle(file);
- if(!/\.epub$/i.test(file.name)&&(await file.slice(0,2).text())!=='PK'){toast('Not a book file',`Pick an EPUB or a .lorebook file. “${esc(file.name)}” is neither.`);return}
  try{busy('Reading '+file.name+'…');const buf=await file.arrayBuffer();const id='b'+await hashBuf(buf);
   const had=await DB.get('books',id);let title=had?.title||file.name;
-  if(!had){const ep=await parseEpub(buf);let cover='';title=ep.title||title;
-   if(ep.coverPath){const d=await ep.zip.get(ep.coverPath);if(d)cover=await shrink(new Blob([d],{type:MIME[ep.coverPath.split('.').pop().toLowerCase()]||'image/jpeg'}),240)}
-   await DB.put('books',id,{id,title:ep.title,author:ep.author,publisher:ep.publisher,kind:'epub',data:buf,cover,added:Date.now()})}
+  if(!had){const ep=await parseBook(buf);let cover='';title=ep.title||title;
+   if(ep.coverPath){const d=await ep.zip.get(ep.coverPath);if(d)cover=await shrink(new Blob([d],{type:ep.coverMime||MIME[ep.coverPath.split('.').pop().toLowerCase()]||'image/jpeg'}),240)}
+   await DB.put('books',id,{id,title:ep.title,author:ep.author,publisher:ep.publisher,kind:(await bookKind(buf))||'epub',data:buf,cover,added:Date.now()})}
   /* a new book just goes on the shelf: nothing opens and no AI runs until you open it */
   busy(false);if(!$('#reader').hidden)$('#backBtn').click();await renderLib();toast(had?'Already in your library':'Added to your library',`“${esc(title)}”${had?'':' · open it when you’re ready'}`)}catch(e){busy(false);toast('Could not open that file',esc(e.message||e))}
 }
@@ -658,7 +687,7 @@ async function openBook(id,bg){JB=null;
  try{
  if(!bg&&B&&B.id===id&&B.bg){B.bg=false;$('#library').hidden=true;$('#reader').hidden=false;render(ST.cur.c,ST.cur.o);updateXP();setTimeout(aiAfterAdvance,400);return}
  if(!(B&&B.id===id)){AQ.q=[];AQ.stop=false}busy(bg?'Loading book…':'Opening book…');const rec=await DB.get('books',id);if(!rec)throw new Error('Book not found');
- const ep=rec.kind==='sample'?sampleBook():await parseEpub(rec.data);
+ const ep=rec.kind==='sample'?sampleBook():await parseBook(rec.data);
  B={id,title:rec.title||ep.title,author:rec.author,zip:ep.zip,chapters:[],res:new Map};
  for(let i=0;i<ep.chapters.length;i++){if(i%8===0){busy(`Preparing chapters ${i+1}/${ep.chapters.length}…`);await sleep(0)}const c=ep.chapters[i],p=prepare(c.raw,c.path);B.chapters.push({path:c.path,title:c.title||p.head||'Section '+(i+1),head:p.head,clean:p.clean,text:p.text,len:p.text.length})}
  let acc=0;B.base=B.chapters.map(c=>{const b=acc;acc+=c.len;return b});B.total=acc;
@@ -1901,7 +1930,7 @@ $('#loreIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
   if(d.format==='lorebook-backup'){await DB.put('lore',id,d.lore);await DB.put('state',id,d.state);for(const[k,v] of Object.entries(d.portraits||{}))await DB.put('portraits',id+'|'+k,v)}
   else if(d.format==='lorebook'&&Array.isArray(d.entities)){const cur=await DB.get('state',id);await DB.put('lore',id,d);if(cur){cur.relevel=true;await DB.put('state',id,cur)}}
   else throw new Error('This is not a Lorebook lore or backup file');
-  const nch=(d.lore||d).book?.chapters;toast('Imported',`${(d.lore||d).entities.length} entries${nch&&B&&B.id===id&&nch!==B.chapters.length?' · chapter count differs from this EPUB, check it is the same edition':''}`);
+  const nch=(d.lore||d).book?.chapters;toast('Imported',`${(d.lore||d).entities.length} entries${nch&&B&&B.id===id&&nch!==B.chapters.length?' · chapter count differs from this book, check it is the same edition':''}`);
   if(B&&B.id===id){$('#panel').hidden=true;await DB.put('state',id,{...ST,relevel:true});await openBook(id)}else renderLib()}catch(err){toast('Import failed',esc(err.message))}};
 
 /* selection toolbar: highlight, quote, look up, copy */
@@ -1983,9 +2012,9 @@ $('#epubIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)addEp
 $('#sampleBtn').onclick=openSample;
 $('#libSettings').onclick=()=>{panelStack=[];openSettings()};
 $('#aiBtn').onclick=()=>openAI();
-/* dropping an .epub anywhere on the front page still adds it */
+/* dropping an ebook anywhere on the front page still adds it */
 ['dragenter','dragover'].forEach(t=>addEventListener(t,e=>{if($('#library').hidden)return;e.preventDefault()}));
-addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();const f=[...e.dataTransfer.files].find(f=>/\.(epub|lorebook)$/i.test(f.name));if(f)addEpub(f)});
+addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();const f=[...e.dataTransfer.files].find(f=>/\.(epub|mobi|azw3?|prc|lorebook)$/i.test(f.name));if(f)addEpub(f)});
 
 /* product tour on the front page: static mockups built from the same parts as the real app (sample-story names) */
 (()=>{const ents=[['Frodo Baggins','character'],['Gandalf','character'],['Rivendell','place'],['The One Ring','term'],['Strider','character'],['Aragorn','character'],['Sam','character'],['Bree','place']];
@@ -1995,28 +2024,28 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  const LK='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
  const ASKM=(q,a)=>`<div class="q">${q}</div><div class="a">${a}</div>`;
  const feats=[
- ['The AI only knows what you\'ve read','Every time you finish a chapter, the Wikibuilder reads it too, and nothing more. It never sees the pages ahead, so it can\'t spoil them, even for books it might know.',['Chapters ahead stay locked, for you and the AI','Profiles appear only after the chapter they come from','Cover, contents and copyright pages never count'],
+ ['You only see what you\'ve read','The Wikibuilder can read ahead of you, but every fact is pinned to the page where the book reveals it. Nothing shows until you get there, so it can\'t spoil anything, even in books it might know.',['Every fact waits for the page it comes from','Hidden identities stay hidden until the reveal','Cover, contents and copyright pages never count'],
   `<div class="mk"><div class="toc tocdemo" id="tocDemo"></div></div>`],
  ['Ask the book anything','Who was that again? What does that word mean? What just happened? Ask in plain words and get an answer built only from the chapters you\'ve read.',['Characters, places, words and plot','Select any passage and tap Ask AI','Says so when the book hasn\'t told you yet'],
   `<div class="mk"><div class="ask" style="padding:18px"><div class="shield" style="margin:0 0 12px">${SHIELD}<span>Answers use only the 3 chapters you've reached.</span></div><div class="msgs demo" id="askDemo" style="max-height:none"></div><div class="askrow mock"><div class="fakein" id="askFake"><span class="hint">Ask anything about what you've read…</span></div><span class="fakebtn" id="askFakeBtn">Ask</span></div></div></div>`],
- ['A wiki that grows with you','Every character, place and piece of lore gets its own wiki page, and it only knows what you know. Meet someone new and their page is a few lines. Keep reading and the Wikibuilder fills it in: who they are, what they\'ve done, how they look, who they\'re connected to.',['Starts small, grows chapter by chapter','Locked lines show there is more to learn, never what','Names change when the book reveals them'],
+ ['A wiki that grows with you','Every character, place and piece of lore gets its own wiki page, and it only knows what you know. Meet someone new and their page is a few lines. Keep reading and the Wikibuilder fills it in: who they are, what they\'ve done, how they look, who they\'re connected to.',['Starts small, grows page by page','Names in every page link to their own cards','Hidden identities merge only when the book reveals them'],
   `<div class="mk"><div class="bar2"><i></i><i></i><i></i><span style="margin-left:6px">The Inn at Bree · 3 / 12</span></div><div class="pg"><p>That evening ${N('character','Sam')} kept close to the fire. The common room of the inn at ${N('place','Bree',1)} was louder than any tavern in the ${N('place','Shire')}, and every face in it seemed to turn their way.</p><p>In the corner sat a tall man in a weathered cloak, his hood drawn low. The innkeeper called him ${N('character','Strider',1)}.</p><p>${N('character','Frodo')} felt ${N('term','the Ring')} in his pocket and wished that ${N('character','Gandalf')} were there.</p></div>
   <div class="mpop grow" id="growPop" aria-live="polite"></div></div>`],
  ['Never lose the thread','Back after a week? Get a short "previously" written from everything you\'ve read, plus a summary of every chapter and who you met in it.',['AI recap of the story so far','Summaries for every finished chapter','Your highlights in context'],
   `<div class="mk rcmk" style="padding:20px 22px;text-align:left"><div id="rcmkLive"><div class="recap" style="margin:0"><div class="row" style="justify-content:space-between;align-items:center"><b style="display:flex;gap:6px;align-items:center">${SPARK} Previously…</b><span class="fakebtn sm" id="rcBtn">Write a recap</span></div><div class="rctxt" id="rcTxt"></div></div><div id="rcCh"></div></div></div>`],
  ['Every character becomes a card','Cards unlock the first time someone appears and level up as you read more about them. The people who matter most get the rarest cards.',['Characters, places, lore and groups','Levels, XP and achievements','Add your own portraits, or copy an AI image prompt'],
   `<div class="mk" id="cardDemo"></div>`],
- ['Read your way','Pages or scrolling, four themes, fonts and spacing you choose. Highlight in four colours, bookmark pages and look up any word.',['Light, sepia, dark and black','Highlights, bookmarks and quotes','Dictionary, or ask the AI'],
+ ['Read your way','Pages or scrolling, four themes, fonts and spacing you choose. Highlight in four colours, bookmark pages and look up any word.',['Light, sepia, dark and black','Highlights, bookmarks, quotes and a dictionary','Send a book and its wiki to your phone'],
   `<div class="mk" id="themeDemo"></div>`]];
  const UP=`<button class="up" data-upgrade>${SPARK}Connect AI</button>`;
  const ORD=[2,1,0,3,4,5].map(i=>feats[i]);
- $('#tour').innerHTML=`<section class="how" aria-label="How it works"><h2>How it works</h2><ol><li><b>Add any EPUB</b><span>DRM-free books from your own library. They stay on your device.</span></li><li><b>Just read</b><span>Tap names, highlight, bookmark. Your wiki fills up as you go.</span></li><li><b>The Wikibuilder reads along</b><span>After every chapter, the AI Wikibuilder updates your book's wiki: new pages, updated profiles and a chapter summary. Never ahead.</span></li></ol></section>`+
+ $('#tour').innerHTML=`<section class="how" aria-label="How it works"><h2>How it works</h2><ol><li><b>Add any ebook</b><span>EPUB, MOBI or AZW3 without DRM, from your own library. They stay on your device.</span></li><li><b>Let the Wikibuilder read</b><span>Prepare the whole book in one go with Claude, or let it read along page by page. You can start reading right away.</span></li><li><b>Just read</b><span>Tap names, ask questions, catch up with recaps. Everything appears only when you reach it.</span></li></ol></section>`+
   ORD.map(([h,p,li,mk])=>`<div class="feat"><div><h2>${h}</h2><p>${p}</p><ul>${li.map(x=>`<li>${x}</li>`).join('')}</ul></div><div class="fx">${mk}</div></div>`).join('')+
   `<section class="plans" aria-label="AI engines"><h2>Choose your AI engine</h2><p>Use the AI you already have. Switch any time.</p>
    <div class="plan"><h3>Without AI</h3><div class="muted">Free · smart rules</div><ul><li>Automatic names, places and lore</li><li>Cards, levels, XP and achievements</li><li>Story so far with who you met</li><li>Highlights, bookmarks, quotes and dictionary</li></ul><div class="foot"><button class="pri" data-go="sample">Start reading free</button></div></div>
-   <div class="plan ai"><h3>Your own AI <span class="soon">Available now</span></h3><div class="muted">The full Wikibuilder, powered by AI</div><ul><li><span><b>Claude subscription</b>: through a small helper on your computer, inside your plan's limits, no extra cost</span></li><li><span><b>Ollama</b>: free and private, runs on your computer</span></li><li><span><b>Claude API key</b>: pay per use, works anywhere</span></li><li>Daily limits you choose, so you never go over</li></ul><div class="foot">${UP}</div></div>
+   <div class="plan ai"><h3>Your own AI <span class="soon">Available now</span></h3><div class="muted">The full Wikibuilder, powered by AI</div><ul><li><span><b>Claude subscription</b>: through a small helper on your computer, inside your plan's limits, no extra cost</span></li><li><span><b>Ollama</b>: free and private, runs on your computer</span></li><li><span><b>Claude API key</b>: pay per use, works anywhere</span></li><li>Prepare a whole book once, then read without AI</li><li>Never runs without you asking, with daily limits you choose</li></ul><div class="foot">${UP}</div></div>
    <div class="plan"><h3>Lorebook AI <span class="soon muted2">Coming soon</span></h3><div class="muted">Hosted · nothing to set up</div><ul><li>Works on your phone, no helper needed</li><li>Wikis built once per book, ready instantly</li><li>AI portraits that change as characters develop</li><li>Relationship maps</li></ul><div class="foot"><button disabled>Coming soon</button></div></div></section>`+
-  `<div class="cta"><h2>See it in ten seconds</h2><p class="muted" style="font-size:17px;margin:0">Open the sample book and tap a name. Free, runs in your browser, and your books never leave your device unless you connect an AI.</p><div class="row"><button class="pri" data-go="sample">Try the sample book</button><button data-go="add">Add your own EPUB</button></div></div>`;
+  `<div class="cta"><h2>See it in ten seconds</h2><p class="muted" style="font-size:17px;margin:0">Open the sample book and tap a name. Free, runs in your browser, and your books never leave your device unless you connect an AI.</p><div class="row"><button class="pri" data-go="sample">Try the sample book</button><button data-go="add">Add your own ebook</button></div></div>`;
 
  /* the growing page: same card at three points in the book */
  const GROW=[
@@ -2027,7 +2056,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  function growHTML(gi){const g=GROW[gi];return`<div class="gsteps" role="tablist" aria-label="How far you've read">${GROW.map((x,i)=>`<button role="tab" aria-selected="${i===gi}" class="${i===gi?'on':''}" data-gi="${i}">${x.n}</button>`).join('')}<span>how far you've read</span></div>
   ${g.rev?`<div class="reveal">${SPARK}<span><b>New name learned</b> · the stranger called Strider is Aragorn</span></div>`:''}
   <div class="ph"><img src="${IMG[g.nm]}" alt=""><div><h3>${g.nm} <span class="aitag">AI</span></h3><div class="row" style="gap:6px;margin-top:3px"><span class="chip t-character">Character</span>${pips(g.lv)}</div>${g.aka?`<div class="muted" style="font-size:12px;margin-top:2px">Also called ${g.aka}</div>`:''}</div></div>
-  <div class="pop-sum" style="font-size:14px">${g.s}</div><ul class="gfacts">${g.f.map(x=>`<li>${x}</li>`).join('')}${Array.from({length:2},(_,i)=>`<li class="lk">${LK}<i style="width:${[70,52,80,60][i%4]}%"></i></li>`).join('')}</ul>
+  <div class="pop-sum" style="font-size:14px">${g.s}</div><ul class="gfacts">${g.f.map(x=>`<li>${x}</li>`).join('')}</ul>
   <div class="muted" style="font-size:12px">Updated after chapter ${g.n.slice(3)} · ${g.m} mentions so far</div>`}
  function drawGrow(){const el=$('#growPop');if(!el)return;if(!$('#growLive'))el.innerHTML=`<div class="stack">${GROW.map((_,i)=>`<div class="sizer" aria-hidden="true">${growHTML(i)}</div>`).join('')}<div id="growLive"></div></div>`;$('#growLive').innerHTML=growHTML(gi)}
  const cycle=()=>{clearInterval(gT);if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;gT=setInterval(()=>{if($('#library').hidden)return;gi=(gi+1)%GROW.length;drawGrow()},3600)};
@@ -2131,7 +2160,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
 
  /* the spoiler shield: finish a chapter, the Wikibuilder reads it, the next one unlocks */
  const TOCROWS=['Leaving the Shire','The Old Forest Road','The Inn at Bree','Weathertop','The Ford'];
- const ROK='<span class="okc">✓ AI read</span>',RLK=`<span class="lkc">${LK} AI can\'t see this</span>`,RRD=`<span class="rdc">${SPARK} Wikibuilder reading…</span>`;
+ const ROK='<span class="okc">✓ In your wiki</span>',RLK=`<span class="lkc">${LK} Hidden until you get there</span>`,RRD=`<span class="rdc">${SPARK} Unlocking…</span>`;
  const tocRow=(t,cls,right,pct)=>`<a class="${cls}"><span>${t}</span><span class="tr">${right}</span>${pct!=null?`<i class="tbar" style="width:${pct}%"></i>`:''}</a>`;
  function drawToc(st){const el=$('#tocDemo'),rows=TOCROWS.map((t,i)=>{const s=st[i];return tocRow(t,s.cls||'',s.r,s.p)});
   if(el.children.length!==rows.length||!el._rows){el.innerHTML=rows.join('');el._rows=rows;return}
@@ -2172,7 +2201,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.23.1',APP_DATE='2026-12-15 22:48:20';
+const APP_VERSION='2.24.0',APP_DATE='2026-12-15 23:01:15';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
