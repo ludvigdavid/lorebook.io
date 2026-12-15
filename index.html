@@ -35,6 +35,33 @@ h1,h2,h3{line-height:1.1;margin:0}
 <style>
 #library{max-width:1040px;margin:0 auto;padding:20px 18px 60px;text-align:center;position:relative}
 .libcog{position:absolute;top:14px;right:14px;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:var(--card);color:var(--muted);z-index:2}.libcog:hover{color:var(--ink)}.libcog svg{width:20px;height:20px}
+/* hero with the live preview: two columns on wide screens, preview right under the slogan on phones */
+.lib-head:has(.showcase) .fan{display:none}
+.showcase,.showcase p{text-align:left}.lib-head .scframe p{color:#e7e5ec;max-width:none;font-size:inherit;line-height:inherit;margin:0 0 14px}.lib-head .scpage p{text-align:justify}.lib-head .scpop .scd{margin:10px 0 6px;font-size:14px;line-height:1.45}
+.scpage p{margin:0 0 14px;text-align:justify}.scpop .scd{margin:10px 0 6px;font-size:14px;line-height:1.45;color:#e7e5ec}
+@media(min-width:1000px){.lib-head:has(.showcase) .herotx .row{flex-wrap:nowrap}.lib-head:has(.showcase) .herotx .row button{white-space:nowrap}}
+.showcase{width:100%;margin:6px 0 0}
+@media(max-width:999px){.lib-head:has(.showcase) .herotx{display:contents}.herotx h1{order:1}.herotx .tag{order:2}.lib-head .showcase{order:3;margin:10px 0 14px}.herotx .lead{order:4}.herotx .chips{order:5}.herotx .row{order:6}.herotx .aistate{order:7}}
+@media(min-width:1000px){.lib-head:has(.showcase){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:44px;align-items:center;padding-top:28px}
+ .lib-head:has(.showcase) .herotx{text-align:left}.lib-head:has(.showcase) .herotx .chips,.lib-head:has(.showcase) .herotx .row,.lib-head:has(.showcase) .herotx .aistate{justify-content:flex-start}.lib-head:has(.showcase) .herotx .lead{margin-left:0}}
+
+.scframe{position:relative;overflow:hidden;border-radius:18px;background:#16171c;color:#e7e5ec;border:1px solid #2c2d35;box-shadow:0 24px 60px rgba(10,10,20,.35),0 0 0 1px rgba(255,255,255,.02) inset;height:430px}
+.scbar{display:flex;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid #2c2d35;font:600 12.5px var(--ui);color:#e7e5ec;white-space:nowrap;overflow:hidden}.scbar .scch{color:#9a98a6;font-weight:500;overflow:hidden;text-overflow:ellipsis}
+.scpage{padding:18px clamp(18px,7%,64px);font:18px/1.75 Literata,Georgia,serif;text-align:justify;hyphens:auto}.scpage p{margin:0 0 14px}
+.snm{font-weight:700;border-radius:4px;transition:background .25s,box-shadow .25s}.snm.t-character{color:#ef4d64}.snm.t-place{color:#3d93e8}.snm.t-group{color:#b55ad0}.snm.t-term{color:#46b863}
+.snm.on{background:rgba(214,51,74,.22);box-shadow:0 0 0 3px rgba(214,51,74,.22)}
+.sccur{position:absolute;left:0;top:0;z-index:3;opacity:0;transition:transform 1s cubic-bezier(.45,.05,.25,1),opacity .3s;pointer-events:none}.sccur.vis{opacity:1}.sccur svg{display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
+.sccur i{position:absolute;left:-10px;top:-10px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;opacity:0}.sccur.tap i{animation:sctap .5s ease-out}@keyframes sctap{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(1.6)}}
+.scpop{position:absolute;z-index:2;width:min(330px,calc(100% - 20px));background:#1d1e25;border:1px solid #33343d;border-radius:14px;padding:13px 14px;box-shadow:0 18px 44px rgba(0,0,0,.5);font-family:var(--ui);font-size:13.5px;color:#e7e5ec;opacity:0;transform:translateY(6px) scale(.97);transform-origin:top center;transition:opacity .25s,transform .25s;pointer-events:none}
+.scpop.in{opacity:1;transform:none}
+.scph{display:grid;grid-template-columns:52px 1fr auto;gap:11px;align-items:start}.scav{width:52px;height:52px;border-radius:11px;display:grid;place-items:center;font:700 15px Literata,serif;color:#f2f0f5}.scav.t-character{background:#5a6b2e}.scav.t-group{background:#5b3a73}.scav.t-term{background:#2f6b45}.scav.t-place{background:#2b5a8a}
+.scph b{font:600 17px Literata,serif;display:block}.scmeta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;font-size:11.5px;color:#9a98a6}.scchip{border-radius:99px;padding:1px 8px;font-size:11px;font-weight:600;border:1px solid}.scchip.t-character{color:#ef4d64;border-color:rgba(239,77,100,.4);background:rgba(239,77,100,.1)}.scchip.t-group{color:#b55ad0;border-color:rgba(181,90,208,.4);background:rgba(181,90,208,.1)}.scchip.t-term{color:#46b863;border-color:rgba(70,184,99,.4);background:rgba(70,184,99,.1)}
+.scpips{display:inline-flex;gap:3px}.scpips i{width:7px;height:7px;border-radius:50%;background:#3a3b45}.scpips i.on{background:#ef4d64}.scx{color:#9a98a6;font-size:18px;line-height:1}
+.scd{margin:10px 0 6px;font-size:14px;line-height:1.45;text-wrap:pretty}.scpop ul{margin:0 0 6px;padding-left:18px;line-height:1.45}.scpop u{text-decoration-color:rgba(239,77,100,.6);text-underline-offset:.15em;text-decoration-thickness:1.5px}
+.scmore{color:#ef4d64;font-size:12px;text-decoration:underline;margin:4px 0 8px}.scfirst{font-size:11.5px;color:#9a98a6;text-decoration:underline dotted;margin-bottom:10px}
+.scbtns{display:grid;grid-template-columns:1fr auto;gap:8px}.scbtns span{display:block;text-align:center;border-radius:10px;padding:9px 12px;font-weight:600;font-size:13.5px}.scopen{background:#d6334a;color:#fff}.scrm{background:#24252d;border:1px solid #33343d}
+@media(max-width:640px){.scframe{height:470px}.scpage{font-size:16px;line-height:1.7;padding:14px 18px}.scbar .scch{display:none}}
+@media(prefers-reduced-motion:reduce){.sccur,.scpop{transition:none}}
 .lib-head{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0 44px;border-bottom:1px solid var(--line)}
 .lib-head .row{justify-content:center;gap:12px}
 .lib-head h1{font:600 clamp(36px,6vw,52px)/1.05 Literata,Georgia,serif;letter-spacing:-.01em}
@@ -186,7 +213,7 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
   <button class="libcog" id="libSettings" aria-label="Settings" title="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
   <div class="lib-head">
     <div class="fan" id="fan" aria-hidden="true"></div>
-    <div>
+    <div class="herotx">
       <h1>Lorebook<span class="tld">.io</span></h1>
       <p class="tag">Fantasy reading, <span class="legend">powered by AI</span>.<br>Zero spoilers.</p>
       <p class="lead">Your book's own wiki, built by AI as you read. Tap any name to see what you know so far, ask the book anything, and catch up with a recap when you've been away. It grows chapter by chapter and never looks ahead.</p>
@@ -200,6 +227,7 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
       <input type="file" id="epubIn" hidden>
       <input type="file" id="loreIn" accept=".json,application/json" hidden>
     </div>
+    <section class="showcase" id="showcase" aria-label="Preview: tapping a name opens its wiki card"></section>
   </div>
   <div class="books" id="books"></div>
   <p class="muted" id="libEmpty" hidden>No books yet. Add an EPUB or open the sample to see how it works.</p>
@@ -2050,6 +2078,38 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  function loopDemo(el,fn,still){if(!el)return;if(RM){still();return}let vis=false,stop=0;new IntersectionObserver(es=>{vis=es.some(e=>e.isIntersecting)},{threshold:.25}).observe(el);
   const wait=async ms=>{await sleep(ms);while(!vis||$('#library').hidden)await sleep(400)};(async()=>{for(;;)await fn(wait)})()}
 
+ /* ---- the showcase at the top: a page of a book, a name is tapped, its wiki card opens ---- */
+ {const SC=$('#showcase');if(SC){
+  const N=(id,t,txt)=>`<span class="snm t-${t}" data-s="${id}">${txt}</span>`;
+  SC.innerHTML=`<div class="scframe"><div class="scbar"><span>The Brass Key</span><span class="scch">CHAPTER 3 · BENEATH THE WEEPING GATE</span></div>
+   <div class="scpage" id="scPage">
+    <p>‘Keep the lantern low,’ said ${N('tamsin','character','Tamsin Reed')} as the barge slid beneath the ${N('gate','place','Weeping Gate')}. Behind her, ${N('orrin','character','Orrin Vale')} counted out the toll in silence, coin by careful coin. The river city of ${N('halvard','place','Halvard')} was asleep, but the ${N('guild','group','Lamplighters’ Guild')} never slept, and tonight its lanterns were turned towards the water.</p>
+    <p>${N('tamsin','character','Tamsin')} had carried the ${N('key','term','brass key')} since the night her mother vanished. ${N('orrin','character','Orrin')} knew only that it opened something beneath the ${N('archive','place','Old Archive')}, and that the ${N('guild','group','Guild')} would do anything to have it. ‘They’re watching the bridges,’ he said at last. ‘Then we go under them,’ said ${N('tamsin','character','Tamsin')}.</p>
+   </div>
+   <div class="sccur" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10 19z" fill="#fff" stroke="#16171c" stroke-width="1.5" stroke-linejoin="round"/></svg><i></i></div>
+   <div class="scpop" id="scPop" aria-live="off"></div></div>`;
+  const CARDS={
+   tamsin:{n:'Tamsin Reed',t:'character',lv:3,m:14,d:'Tamsin Reed is a young river smuggler who carries the [brass key] her mother left behind.',b:['Steers the barge through the [Weeping Gate] at night','Her mother vanished without a trace'],more:4,f:'Chapter 1'},
+   orrin:{n:'Orrin Vale',t:'character',lv:2,m:9,d:'Orrin Vale is [Tamsin]’s quiet partner, who pays the tolls and keeps the accounts.',b:['Knows the key opens something under the [Old Archive]','Fears the [Lamplighters’ Guild]'],more:2,f:'Chapter 2'},
+   guild:{n:'Lamplighters’ Guild',t:'group',lv:2,m:7,d:'The Lamplighters’ Guild keeps the lamps of [Halvard] lit, and watches the river by night.',b:['Wants the [brass key] at any cost'],more:3,f:'Chapter 1'},
+   key:{n:'Brass key',t:'term',lv:1,m:5,d:'The brass key is the only thing [Tamsin]’s mother left her.',b:['Opens something beneath the [Old Archive]'],more:1,f:'Chapter 1'}};
+  const TL={character:'Character',place:'Place',group:'Group',term:'Lore'};
+  const ln=t=>esc(t).replace(/\[(.+?)\]/g,'<u>$1</u>');
+  const card=c=>`<div class="scph"><span class="scav t-${c.t}">${c.n.split(/\s+/).filter(w=>/^\p{Lu}/u.test(w)).slice(0,2).map(w=>w[0]).join('')}</span><div><b>${esc(c.n)}</b><div class="scmeta"><span class="scchip t-${c.t}">${TL[c.t]}</span><span class="scpips">${[1,2,3,4,5].map(i=>`<i class="${i<=c.lv?'on':''}"></i>`).join('')}</span><span>${c.m} mentions so far</span></div></div><span class="scx">×</span></div>
+   <p class="scd">${ln(c.d)}</p><ul>${c.b.map(x=>`<li>${ln(x)}</li>`).join('')}</ul><div class="scmore">${c.more} more on the card</div><div class="scfirst">First appeared in ${c.f} ↗</div><div class="scbtns"><span class="scopen">Open card</span><span class="scrm">Remove</span></div>`;
+  const pop=$('#scPop'),cur=SC.querySelector('.sccur'),page=$('#scPage');
+  function place(id){const el=[...SC.querySelectorAll(`[data-s="${id}"]`)].pop(),fr=SC.querySelector('.scframe').getBoundingClientRect(),r=el.getBoundingClientRect();
+   return{el,x:r.left-fr.left+Math.min(r.width/2,40),y:r.top-fr.top+r.height/2,r,fr}}
+  function show(id,still){const c=CARDS[id],p=place(id);SC.querySelectorAll('.snm.on').forEach(x=>x.classList.remove('on'));p.el.classList.add('on');pop.innerHTML=card(c);
+   const W=pop.offsetWidth,H=pop.offsetHeight,FW=p.fr.width,FH=p.fr.height;let left=Math.max(10,Math.min(FW-W-10,p.x-W/2)),top=p.y+18;if(top+H>FH-8)top=Math.max(8,p.y-H-18);
+   pop.style.left=left+'px';pop.style.top=top+'px';pop.classList.add('in')}
+  function hide(){pop.classList.remove('in');SC.querySelectorAll('.snm.on').forEach(x=>x.classList.remove('on'))}
+  const order=['tamsin','guild','orrin','key'];
+  loopDemo(SC,async wait=>{for(const id of order){const p=place(id);cur.style.transform=`translate(${p.x}px,${p.y}px)`;cur.classList.add('vis');await wait(1100);cur.classList.remove('tap');void cur.offsetWidth;cur.classList.add('tap');await wait(220);show(id);await wait(3600);hide();await wait(500)}},
+   ()=>{show('tamsin',true);const p=place('tamsin');cur.style.transform=`translate(${p.x}px,${p.y}px)`;cur.classList.add('vis')});
+  addEventListener('resize',()=>{if(pop.classList.contains('in')){const id=SC.querySelector('.snm.on')?.dataset.s;if(id)show(id)}});
+ }}
+
  /* the spoiler shield: finish a chapter, the Wikibuilder reads it, the next one unlocks */
  const TOCROWS=['Leaving the Shire','The Old Forest Road','The Inn at Bree','Weathertop','The Ford'];
  const ROK='<span class="okc">✓ AI read</span>',RLK=`<span class="lkc">${LK} AI can\'t see this</span>`,RRD=`<span class="rdc">${SPARK} Wikibuilder reading…</span>`;
@@ -2093,7 +2153,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.22.0',APP_DATE='2026-12-15 21:57:37';
+const APP_VERSION='2.23.0',APP_DATE='2026-12-15 22:37:02';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
