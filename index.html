@@ -629,7 +629,7 @@ async function openBook(id,bg){JB=null;
  if(L.ai){const cut=B.base[B.start]||0;let n=0;for(const e of L.entities){const s0=(e.snapshots||[]).length;e.snapshots=(e.snapshots||[]).filter(s=>!(s.ai&&((s.upTo!=null&&s.upTo<=cut)||(s.afterChapter!=null&&s.afterChapter<B.start))));n+=s0-e.snapshots.length}
   for(const k of Object.keys(L.ai.done||{}))if(+k<B.start||+k>=B.end){delete L.ai.done[k];if((L.ai.sums||[]).includes(+k))delete L.chapterSummaries[k];n++}
   if(n)await saveLore()}
- if(L.ai){const n0=L.entities.length;L.entities=L.entities.filter(e=>!(e.ai&&!e.manual&&!validNewName(e.name,e.type)));for(const e of L.entities)if(e.ai&&!e.manual)e.aliases=(e.aliases||[]).filter(a=>a===e.name||validNewName(a,e.type));if(L.entities.length<n0){await saveLore();ST.relevelSoon=true}}
+ if(L.ai){await loadWords();const n0=L.entities.length;L.entities=L.entities.filter(e=>!(e.ai&&!e.manual&&!validNewName(e.name,e.type,true)));for(const e of L.entities)if(e.ai&&!e.manual)e.aliases=(e.aliases||[]).filter(a=>a===e.name||validNewName(a,e.type,true));if(L.entities.length<n0){await saveLore();ST.relevelSoon=true}}
  if(L.ai&&(L.ai.dv||1)<2){for(const e of L.entities)delete e.descs;L.ai.dv=2;await saveLore()}
  if(L.ai&&!L.ai.unhid){let n=0;for(const e of L.entities)if(e.aiHidden){e.hidden=false;delete e.aiHidden;n++}L.ai.unhid=1;if(n){await saveLore();ST.relevelSoon=true}}
  PORT=new Map;const ks=(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|'));for(const k of ks)PORT.set(k,await DB.get('portraits',k));
@@ -1201,9 +1201,14 @@ function snapPos(s){if(s.at!=null)return s.at;if(s.afterChapter==null)return -1;
 const PRON=/^(he|she|it|they|we|you|i|him|her|them|us|me|his|hers|its|their|our|your|my|mine|this|that|these|those|someone|somebody|everyone|everybody|nobody|one)$/i;
 const COMMON=new Set('mother father mum mom dad son daughter brother sister wife husband uncle aunt friend friends boss director caretaker nurse doctor soldier man woman men women boy girl child children people person old young little sir madam lady lord king queen captain judge lawyer priest prisoner guard officer servant master stranger neighbour neighbor bus car train boat ship road street house home room door window office table chair bed village town city country church prison court funeral vigil coffin mortuary courtyard garden beach sea sun water day night morning evening afternoon week month year time today yesterday tomorrow dog cat horse bird sword knife gun letter telegram file money ticket tickets'.split(' '));
 const NAMEJOIN=/^(of|the|de|la|le|von|van|da|del|du|and|al|bin|ibn)$/;
-function validNewName(n,t){n=String(n||'').trim();if(n.length<2||PRON.test(n))return false;const w=n.split(/\s+/);if(w.length>4)return false;
+/* ordinary English words (from SUBTLEX film and TV subtitles, words.txt) are never wiki terms on their own */
+let WORDS=null,WORDSP=null;
+function loadWords(){if(WORDS)return Promise.resolve(WORDS);if(!WORDSP)WORDSP=fetch('words.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>WORDS=new Set(t.split('\n'))).catch(()=>{WORDSP=null;return null});return WORDSP}
+function isEnglish(w){if(!WORDS)return true;w=w.toLowerCase();if(WORDS.has(w))return true;
+ for(const [a,b] of [['ies','y'],['es',''],['s',''],['ed',''],['ed','e'],['ing',''],['ing','e'],['er',''],['ers','']])if(w.endsWith(a)&&w.length-a.length>=3&&WORDS.has(w.slice(0,-a.length)+b))return true;return false}
+function validNewName(n,t,special){n=String(n||'').trim();if(n.length<2||PRON.test(n))return false;const w=n.split(/\s+/);if(w.length>4)return false;
  if(STOP.has(n)||NONNAME.has(n)||(w.length===1&&COMMON.has(n.toLowerCase())))return false;
- if(!/^\p{Lu}/u.test(n)){if(t!=='term'||w.length>1||n.length<5||COMMON.has(n.toLowerCase()))return false;return true}
+ if(!/^\p{Lu}/u.test(n)){if(t!=='term'||w.length>1||n.length<4||COMMON.has(n.toLowerCase())||special!==true||isEnglish(n))return false;return true}
  if(/^(The|A|An|Old|Young|Little|My|His|Her|Their|Our|Your)$/.test(w[0])&&w.length>1&&w.slice(1).every(x=>/^\p{Ll}/u.test(x)))return false;
  if(w.length>1&&w.some(x=>/^\p{Ll}/u.test(x)&&!NAMEJOIN.test(x)))return false;
  return true}
@@ -1220,6 +1225,7 @@ const ppDone=c=>(L.ai?.pp?.[c]||0);
 const chunkOf=(c,o)=>{const ck=chapterChunks(c);const i=ck.findIndex(k=>k.end>o);return i<0?ck.length-1:i};
 const pageRead=(c,o)=>aiDone(c)||ppDone(c)>chunkOf(c,o);
 async function readChunk(c,k){
+ await loadWords();
  const ch=B.chapters[c],ck=chapterChunks(c)[k],text=ch.text.slice(ck.start,ck.end),base=B.base[c];
  const here=[...new Set((IDX.byCh[c]||[]).filter(m=>m.o>=ck.start&&m.o<ck.end).map(m=>m.e))].map(id=>IDX.ents.get(id)).filter(Boolean);
  const sums=sumsUpTo(c,2500,true);
@@ -1231,10 +1237,12 @@ Passage:
 ${text.replace(/\s+/g,' ').trim()}
 """
 
-For each person, place, group or special term (invented words, magic, creatures, titles, objects) that this passage tells us something about, list what we learn about it here.
+List only things a reader would look up in a wiki for this book: characters, named places, groups and organisations, and words particular to this book's world (magic, invented creatures or peoples, titles, named or special objects). Never list ordinary things from everyday life (coffee, light, a hearse, insects, rooms, weather), even when the passage mentions them.
+For each one this passage tells us something about, list what we learn about it here.
 Types: "character" = a person or other thinking being; "place"; "group" = a people, order or organisation; "term" = an object, weapon, title, invented word, magic, kind of creature, or anything else. If a name listed above has the wrong type, give the right one.
 Set "key" to true only when a fact changes who or what it is: what it is, their role or title, their true name, their side, or their death.
-Return JSON only: {"items":[{"name":"exact name as written in the passage","type":"character|place|group|term","key":false,"new":["short fact"]}]}
+For a lowercase word, set "special" to true only if it was invented for this world or has a meaning here that it does not have in everyday English.
+Return JSON only: {"items":[{"name":"exact name as written in the passage","type":"character|place|group|term","key":false,"special":false,"new":["short fact"]}]}
 Rules: only what this passage states or clearly shows; skip names we learn nothing new about; at most 8 names and 3 facts each; each fact under 15 words, in plain words, about the person or thing itself (never about paragraphs or "the text").`;
  let data;
  for(let tries=0;;tries++){try{data=await aiCall({task:'page',prompt,json:true,max:900});break}catch(e){if(e.kind!=='model'||tries>=1)throw e}}
@@ -1249,7 +1257,7 @@ function mergePage(c,k,data){
   const name=str(x.name,60).replace(/['’]s$/,'');if(name.length<2||bl.has(name))continue;
   let e=look.get(name.toLowerCase());
   if(e&&e.hidden)continue;
-  if(!e){if(!text.includes(name)||!validNewName(name,x.type))continue; // a new name must really be on this page, and look like a name
+  if(!e){if(!text.includes(name)||!validNewName(name,x.type,x.special))continue; // a new name must really be on this page, and look like a name
    const type=TYPES.includes(x.type)?x.type:'term';let id=slug(name);while(L.entities.some(y=>y.id===id))id+='-2';e={id,name,type,aliases:[name],snapshots:[],portraits:[],ai:true};L.entities.push(e);look.set(name.toLowerCase(),e);added++}
   if(!e.manual&&TYPES.includes(x.type)){e.tv=e.tv||{};e.tv[x.type]=(e.tv[x.type]||0)+1;if(x.type!==e.type&&e.tv[x.type]>=2&&e.tv[x.type]>(e.tv[e.type]||0)){e.type=x.type;retyped=true}}
   const at=atFor(e);const have=(e.snapshots||[]).filter(s=>snapPos(s)<=endAt&&!(s.pg===c&&s.ck===k)).flatMap(s=>s.facts||[]);
@@ -1868,7 +1876,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.12.1',APP_DATE='2026-12-15 19:57:35';
+const APP_VERSION='2.13.0',APP_DATE='2026-12-15 20:01:20';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';

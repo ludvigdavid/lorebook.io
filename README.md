@@ -109,3 +109,7 @@ You have three options, and you can mix them:
 
 - Books, progress and portraits live in your browser's storage (IndexedDB). Use Settings → *Export backup* to move them to another device.
 - The automatic name finder is tuned for English. Swedish and other languages work, but expect more false hits to hide.
+
+## Credits
+
+`words.txt` (ordinary English words, used so everyday words are never added to the wiki) comes from the SUBTLEX-US word frequencies via the `subtlex-word-frequencies` package (ISC licence).
