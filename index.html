@@ -849,7 +849,7 @@ function seenWith(id){const Pk=knowP(),cnt=new Map;
  B.chapters.forEach((ch,c)=>{const arr=IDX.byCh[c]||[];if(!arr.length||B.base[c]>Pk)return;
   for(const m of arr){if(m.e!==id||B.base[c]+m.o>Pk)continue;for(const x of arr)if(x.e!==id&&Math.abs(x.o-m.o)<350&&B.base[c]+x.o<=Pk)cnt.set(x.e,(cnt.get(x.e)||0)+1)}});
  return[...cnt].filter(([x,n])=>n>=2&&IDX.ents.get(x)?.type==='character'&&unlocked(x)).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([x])=>x)}
-const LITTLE={character:'Little is known about them… yet.',place:'Little is known about this place… yet.',group:'Little is known about them… yet.',term:'Little is known about this… yet.'};
+const LITTLE={character:'Someone new. More to come.',place:'Somewhere new. More to come.',group:'A new group. More to come.',term:'Something new. More to come.'};
 function openPop(span){
  const id=span.dataset.e,c=CUR.c,o=+span.dataset.o,g=B.base[c]+o;
  if(!unlocked(id)){ST.tapped[id]=1;checkLevels();checkAch();updateXP();saveState()}
@@ -1776,7 +1776,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.8.2',APP_DATE='2026-12-15 18:48:19';
+const APP_VERSION='2.8.3',APP_DATE='2026-12-15 18:53:54';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
