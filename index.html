@@ -1537,7 +1537,7 @@ function renderAsk(pre){
  panelStack=[()=>renderAsk()];const chat=ST.chat||[],F=ST.F;
  const ents=[...IDX.ents.values()].filter(e=>e.type==='character'&&unlocked(e.id)).sort((a,b)=>seenCount(b.id)-seenCount(a.id)).slice(0,2);
  const sugg=[...ents.map(e=>`Who is ${nm(e.id)}?`),'What just happened?','Remind me where the story is'];
- const md=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+ const md=t=>linkify(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
  panel('Ask the book',`<div class="ask">
  ${aiReady()?'':`<div class="aicard">${SPARK}<div><b>Connect an AI first</b><div class="muted">Use your Claude subscription, a free local model or an API key.</div></div><button class="up" data-ai>Connect AI</button></div>`}
  <div class="shield">${SHIELD}<span>Answers use only the ${F.c-B.start+1} chapter${F.c-B.start?'s':''} you've reached${chDone(F.c)?'':' (up to where you are)'}. Nothing ahead.</span></div>
@@ -1554,7 +1554,7 @@ function renderAsk(pre){
   const t0=Date.now(),wt=setInterval(()=>{const w=m.querySelector('.typing .wait');if(!w)return clearInterval(wt);const s=Math.round((Date.now()-t0)/1000);w.textContent=AQ.running?`Waiting for the Wikibuilder to finish “${AQ.now}” · ${s} s`:s<4?'':AIS.provider==='ollama'&&s>8?`Thinking · ${s} s · the first answer loads the model into your graphics card, which can take a minute`:`Thinking · ${s} s`},1000);
   try{const a=await askAI(q,askSel);clearInterval(wt);ST.chat=[...(ST.chat||[]),{q,a,at:Date.now(),F:Fnum()}].slice(-30);askSel='';saveState();renderAsk()}
   catch(err){clearInterval(wt);m.lastElementChild.outerHTML=`<div class="a err">${esc(err.message)}${err.kind==='setup'?' <button data-ai>AI settings</button>':''}</div>`;$('#askGo').disabled=false}};
- $('#pBody').onclick=e=>{const s=e.target.closest('[data-q]');if(s){inp.value=s.dataset.q;$('#askF').requestSubmit()}if(e.target.id==='askClr'){ST.chat=[];saveState();renderAsk()}if(e.target.closest('[data-ai]'))openAI()};
+ $('#pBody').onclick=e=>{const wl=e.target.closest('.wlink');if(wl){openDetail(wl.dataset.card);return}const s=e.target.closest('[data-q]');if(s){inp.value=s.dataset.q;$('#askF').requestSubmit()}if(e.target.id==='askClr'){ST.chat=[];saveState();renderAsk()}if(e.target.closest('[data-ai]'))openAI()};
 }
 
 /* ---- 3. a card profile written from every mention you've read ---- */
@@ -2034,7 +2034,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.19.0',APP_DATE='2026-12-15 21:21:02';
+const APP_VERSION='2.19.1',APP_DATE='2026-12-15 21:22:29';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
