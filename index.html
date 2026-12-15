@@ -40,8 +40,7 @@ h1,h2,h3{line-height:1.1;margin:0}
 .showcase{width:100%;margin:0}
 .lib-head .herotitle{margin:0;text-align:center}
 @media(max-width:999px){.lib-head:has(.showcase) .herotx{display:contents}.herotitle{order:1}.herotx .tag{order:2}.lib-head .showcase{order:3;margin:18px auto 6px;max-width:620px}.herotx .lead{order:4}.herotx .chips{order:5}.herotx .row{order:6}.herotx .aistate{order:7}}
-@media(min-width:1000px){.lib-head:has(.showcase){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-areas:"title title" "text show";column-gap:48px;row-gap:26px;align-items:stretch;padding-top:26px}
- .lib-head:has(.showcase) .herotx{display:flex;flex-direction:column;justify-content:space-between;gap:18px;align-self:stretch}.lib-head:has(.showcase) .herotx>*{margin-top:0!important;margin-bottom:0!important}.lib-head:has(.showcase) .showcase{align-self:start}
+@media(min-width:1000px){.lib-head:has(.showcase){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-areas:"title title" "text show";column-gap:48px;row-gap:26px;align-items:center;padding-top:26px}
  .lib-head:has(.showcase) .herotitle{grid-area:title}.lib-head:has(.showcase) .herotx{grid-area:text;text-align:left}.lib-head:has(.showcase) .showcase{grid-area:show}
  .lib-head:has(.showcase) .herotx .tag{margin-top:0}.lib-head:has(.showcase) .herotx .chips,.lib-head:has(.showcase) .herotx .row,.lib-head:has(.showcase) .herotx .aistate{justify-content:flex-start}.lib-head:has(.showcase) .herotx .lead{margin-left:0;margin-right:0}
  .lib-head:has(.showcase) .herotx .row{flex-wrap:nowrap}.lib-head:has(.showcase) .herotx .row button{white-space:nowrap}}
@@ -2201,7 +2200,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.24.0',APP_DATE='2026-12-15 23:01:15';
+const APP_VERSION='2.24.1',APP_DATE='2026-12-15 23:02:35';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
