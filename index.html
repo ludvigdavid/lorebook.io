@@ -1321,7 +1321,9 @@ async function chapterSummary(c){
 async function readChapter(c){
  const ck=chapterChunks(c),bid=B.id,g=AQ.gen;let added=0,updated=0,k=ppDone(c),did=0;
  if(AQ.full&&bigMode()){while(ppDone(c)<ck.length){if(!B||B.id!==bid||AQ.stop||g!==AQ.gen)return{added,updated,partial:true};{const t0=Date.now();while(AQ.hold>0&&Date.now()-t0<120000)await sleep(200)}
-   AQ.now=B.chapters[c].title;AQ.page=`${ppDone(c)+1}/${ck.length}`;aiBusy();const r=await readWindow(c);if(!B||B.id!==bid||g!==AQ.gen)return{skipped:true};added+=r.added;updated+=r.updated;did+=r.n;buildIndex();if(!$('#library').hidden)renderLib();if(!r.n)break}k=ppDone(c)}
+   AQ.now=B.chapters[c].title;AQ.page=`${ppDone(c)+1}/${ck.length}`;aiBusy();const r=await readWindow(c);if(!B||B.id!==bid||g!==AQ.gen)return{skipped:true};added+=r.added;updated+=r.updated;did+=r.n;buildIndex();if(!$('#library').hidden)renderLib();if(!r.n)break;
+   if(r.end){const pend=descJobs().filter(j=>j.K<=r.end);if(pend.length&&(pend.length>=10||pend[0].K<=Math.max(Fnum(),knowP())+WIN)){AQ.now='Writing descriptions';aiBusy();const nd=await writeAllDescs(null,r.end);if(nd)plog(`${nd} description${nd===1?'':'s'} ready up to page ${pageNo(r.end)}`,'ok');AQ.now=B.chapters[c].title}
+    if(!L.ai.startMsg){L.ai.startMsg=Date.now();await saveLore();plog(`You can start reading: pages 1–${pageNo(r.end)} are ready, the rest follows ahead of you`,'ok');toast('Ready to read',`The first ${pageNo(r.end)} pages of the wiki are done. Keep reading; the rest fills in ahead of you.`)}}}k=ppDone(c)}
  while(k<ck.length){
   if(!B||B.id!==bid||AQ.stop||g!==AQ.gen)return{added,updated,partial:true};
   {const t0=Date.now();while(AQ.hold>0&&Date.now()-t0<120000)await sleep(200)}
@@ -1442,7 +1444,7 @@ Rules: only what these pages state or clearly show; at most 60 names and 6 facts
   plog(`Got ${its.length} name${its.length===1?'':'s'} and ${nf} fact${nf===1?'':'s'}${nc?`, ${nc} chapter summar${nc===1?'y':'ies'}`:''} in ${Math.round(s)} s`,'ok');PSTEP=null}
  L.ai.raw=L.ai.raw||[];L.ai.raw.push({p:pages.map(p=>[p.c,p.k,p.last?1:0]),d:data});
  const r=mergeWindow(pages,data);if(r.moved)plog(`Spoiler check: moved ${r.moved} fact${r.moved===1?'':'s'} to the later page where the text says it`,'warn');
- await saveLore();return{added:r.added,updated:r.updated,n:pages.length};
+ await saveLore();const lp=pages[pages.length-1];return{added:r.added,updated:r.updated,n:pages.length,end:B.base[lp.c]+chapterChunks(lp.c)[lp.k].end};
 }
 /* put one answer of Claude's onto its pages; a new name moves forward to the first page that has it (never back) */
 function mergeWindow(pages,data){
@@ -1473,7 +1475,7 @@ function descJobs(){const jobs=[];
   me.snapshots.filter(s=>s.ai&&s.facts?.length&&s.at!=null&&s.at<=l.at).sort((a,b)=>a.at-b.at).forEach(s=>s.facts.forEach((f,i)=>{const t=cleanJunk(f);if(t&&!notes.some(n=>sameFact(n.t,t)))notes.push({t,w:s.w?.[i]??(s.key?3:2)})}));
   notes.unshift({t:`Also known as ${me.other.name}`,w:3});jobs.push({e:main,K:l.at,notes:notes.sort((a,b)=>b.w-a.w).slice(0,16)})}
  return jobs.sort((a,b)=>a.K-b.K)}
-async function writeAllDescs(progress){const jobs=descJobs();let done=0;
+async function writeAllDescs(progress,upTo=Infinity){const jobs=descJobs().filter(j=>j.K<=upTo);let done=0;
  for(let i=0;i<jobs.length;){const batch=[jobs[i]];let j=i+1;while(j<jobs.length&&batch.length<12&&jobs[j].K-jobs[i].K<=10*CHUNK){batch.push(jobs[j]);j++}i=j;
   if(AQ.stop||!B)return done;progress&&progress(done,jobs.length);
   const prompt=`Book: "${B.title}". For each numbered entry below, write ONE plain, factual sentence that starts with the entry's name followed by "is", saying who or what it is: what kind of person, place or thing, their role or title, and their most important tie to others. Use only the notes listed under that entry, never notes from other entries. No opinions, feelings, events or guesses, and never write that something was revealed, mentioned or present. Under 20 words each.\n\n${batch.map((b,n)=>`${n+1}. ${nm(b.e.id)||b.e.name} (${TYPE_LABEL[b.e.type].toLowerCase()})\n${b.notes.map(x=>'- '+x.t).join('\n')}`).join('\n\n')}\n\nReturn JSON only: {"d":[{"n":1,"text":"..."}]}`;
@@ -1515,7 +1517,7 @@ async function rebuildFromSaved(){const raw=L.ai?.raw||[];if(!raw.length)return 
 async function finishWiki(){let err=null;AQ.now='Writing descriptions';aiBusy();if(!$('#library').hidden)renderLib();
  if(!L.ai?.gaps){plog('All pages read. Checking for names with few notes');try{await fillGaps();L.ai.gaps=Date.now();await saveLore()}catch(e){PSTEP=null;if(e.kind==='limit'||e.kind==='setup')return e}}
  if(!L.ai?.ident){plog('Looking for names that are the same person');try{PSTEP={text:'Claude is checking the whole book for names that are the same person',t0:Date.now()};const ni=await findIdentities();PSTEP=null;L.ai.ident=Date.now();await saveLore();plog(ni?`Found ${ni} hidden identit${ni===1?'y':'ies'}: revealed when you reach them`:'No hidden identities found',ni?'ok':'')}catch(e){PSTEP=null;plog('Identity check failed: '+e.message,'err');if(e.kind==='limit'||e.kind==='setup')return e}}
- plog('Writing the descriptions');try{const nd=await writeAllDescs((d,t)=>{AQ.page=`${d}/${t}`;aiBusy();if(!$('#library').hidden)renderLib()});if(nd)toast('Descriptions written',`${nd} short descriptions, revealed as you read`);plog(`Finished: ${nd} description${nd===1?'':'s'} written. The wiki is ready.`,'ok')}catch(e){err=e}
+ plog('Writing the descriptions');try{const nd=await writeAllDescs((d,t)=>{AQ.page=`${d}/${t}`;aiBusy();if(!$('#library').hidden)renderLib()});if(nd)toast('Descriptions written',`${nd} short descriptions, revealed as you read`);plog(nd?`Finished: ${nd} more description${nd===1?'':'s'} written. The wiki is ready.`:'Finished: every description was already written. The wiki is ready.','ok')}catch(e){err=e}
  return err}
 /* ---- what Prepare is doing, live ---- */
 function openPrepLog(){panelStack=[()=>openPrepLog()];panel('Wiki progress',`<div id="plogBody"></div>`);refreshPrepLog()}
@@ -1539,9 +1541,9 @@ async function prepareBook(id){if(!aiReady())return openAI();
  modal(`<h3 style="font:600 22px Literata,serif">${SPARK} Prepare the wiki for “${esc(B.title)}”</h3>
  <p style="margin:0">${free?`The Wikibuilder reads the book from the first chapter, page by page: ${n} chapter${n>1?'s':''}. On every page it notes what we learn about the names there, building on what came before.`:`Claude reads all ${n} chapter${n>1?'s':''} from the start and notes what we learn about every name, page by page.`}</p>
  <div class="shield" style="margin:0">${SHIELD}<span>Everything is saved with the paragraph where it's revealed, so you only ever see what you've read. Pages still grow as you go.</span></div>
- <p class="muted" style="margin:0;font-size:14px">${free?`Free with Ollama. It runs in the background, one small call per page (a few seconds each on a home graphics card). You can keep reading meanwhile.`:`Claude reads the whole book in large pieces of about 30 pages, then writes every short description ahead of time: roughly ${Math.ceil(B.chapters.filter((c,i)=>todo.includes(i)).reduce((t,c)=>t+c.len,0)/WIN)} calls to read, plus a few dozen for descriptions, from ${AIS.provider==='bridge'?'your Claude plan':'your API key'}. Afterwards the wiki works without AI.${AIS.provider==='bridge'?' Start the bridge with higher limits for a whole book, e.g. <code>python lore.py serve --max-calls 150 --daily 150</code>, and raise “AI calls per day” here too. If a limit is hit, press Prepare again later to continue.':''}`} You can stop any time and continue later.</p>
+ <p class="muted" style="margin:0;font-size:14px">${free?`Free with Ollama. It runs in the background, one small call per page (a few seconds each on a home graphics card). You can keep reading meanwhile.`:`Claude reads the book in pieces of about 30 pages and writes the descriptions for each part as it goes, so you can start reading after the first minute or two while it keeps working ahead of you: roughly ${Math.ceil(B.chapters.filter((c,i)=>todo.includes(i)).reduce((t,c)=>t+c.len,0)/WIN)} calls to read, plus a few dozen for descriptions, from ${AIS.provider==='bridge'?'your Claude plan':'your API key'}. When it is done, the wiki works without AI.${AIS.provider==='bridge'?' Start the bridge with higher limits for a whole book, e.g. <code>python lore.py serve --max-calls 150 --daily 150</code>, and raise “AI calls per day” here too. If a limit is hit, press Prepare again later to continue.':''}`} You can stop any time and continue later.</p>
  <div class="row"><button class="up" id="prepGo">${SPARK}Start preparing</button><button data-x>Cancel</button></div>`);
- $('#prepGo').onclick=()=>{$('#modal').hidden=true;AQ.paused='';AQ.fails=0;AQ.stop=false;AQ.manual=true;AQ.full=true;AQ.spent=0;AIRATE.length=0;B.lastErr='';plog(`Started preparing “${B.title}” with ${aiLabel()}`);AQ.budget=bigMode()?Math.ceil(B.chapters.filter((c,i)=>todo.includes(i)).reduce((t,c)=>t+c.len,0)/WIN*1.5)+Math.ceil(L.entities.length*2/12)+15:0;if(L.ai)L.ai.fail={};aiQueue(todo);renderLib()}}
+ $('#prepGo').onclick=()=>{$('#modal').hidden=true;AQ.paused='';AQ.fails=0;AQ.stop=false;AQ.manual=true;AQ.full=true;AQ.spent=0;AIRATE.length=0;B.lastErr='';plog(`Started preparing “${B.title}” with ${aiLabel()}`);AQ.budget=bigMode()?Math.ceil(B.chapters.filter((c,i)=>todo.includes(i)).reduce((t,c)=>t+c.len,0)/WIN*2.5)+Math.ceil(L.entities.length/4)+15:0;if(L.ai)L.ai.fail={};aiQueue(todo);renderLib()}}
 
 /* ---- 2. ask the book ---- */
 function askContext(q,sel){
@@ -2091,7 +2093,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.21.1',APP_DATE='2026-12-15 21:43:48';
+const APP_VERSION='2.22.0',APP_DATE='2026-12-15 21:57:37';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
