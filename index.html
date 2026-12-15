@@ -860,11 +860,6 @@ const pips=lv=>`<span class="pips" aria-label="Level ${lv} of 5">${[1,2,3,4,5].m
 /* ---------- popup ---------- */
 let popEl=null;
 function closePop(){const hov=POPHOV;POPHOV=false;const was=!$('#pop').hidden;$('#pop').hidden=true;popEl=null;if(was&&!hov&&B?.redraw&&CUR&&reading()){B.redraw=false;rerenderKeep()}}
-/* who else turns up near this name, in what you've read (free, no AI) */
-function seenWith(id){const Pk=knowP(),cnt=new Map;
- B.chapters.forEach((ch,c)=>{const arr=IDX.byCh[c]||[];if(!arr.length||B.base[c]>Pk)return;
-  for(const m of arr){if(m.e!==id||B.base[c]+m.o>Pk)continue;for(const x of arr)if(x.e!==id&&Math.abs(x.o-m.o)<350&&B.base[c]+x.o<=Pk)cnt.set(x.e,(cnt.get(x.e)||0)+1)}});
- return[...cnt].filter(([x,n])=>n>=2&&IDX.ents.get(x)?.type==='character'&&unlocked(x)).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([x])=>x)}
 const DESCFAIL=new Set;
 const LITTLE={term:'New discovery, keep reading to learn more.'}; // one line for every kind of name
 function openPop(span){
@@ -881,9 +876,9 @@ function openPop(span){
  if(desc)autoDescribe(id).then(t=>{if(!t)DESCFAIL.add(id+':'+k.noteKey);if(popEl===span&&!$('#pop').hidden)openPop(span)}).catch(()=>{DESCFAIL.add(id+':'+k.noteKey);if(popEl===span&&!$('#pop').hidden)openPop(span)});
  /* is the Wikibuilder working on this name right now? then show it, without making you wait */
  const working=on&&(desc||DESCQ.has(id)||(behind&&(AQ.q.includes(KC)||AQ.running)));
- const sw=seenWith(id),firstC=k.first?B.chapters[k.first.c].title:'';
+ const firstC=k.first?B.chapters[k.first.c].title:'';
  const jump=k.first?` data-jump="${k.first.c}:${k.first.o}"`:'';
- const facts=[firstC&&`<button class="linkb jumpl"${jump} title="Jump to where they first appeared">First appeared in ${esc(firstC)} ↗</button>`,sw.length&&`Seen with ${sw.map(x=>esc(nm(x))).join(' and ')}`].filter(Boolean);
+ const facts=[firstC&&`<button class="linkb jumpl"${jump} title="Jump to where they first appeared">First appeared in ${esc(firstC)} ↗</button>`].filter(Boolean);
  const factLine=facts.length?`<div class="popfacts">${facts.map(f=>`<span>${f}</span>`).join('')}</div>`:'';
  const snip=S.snippets&&k.first?`<div class="snip jumps"${jump} role="button" tabindex="0" title="Jump to this passage">${k.first.html}</div>`:'';
  let main;
@@ -1873,7 +1868,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.12.0',APP_DATE='2026-12-15 19:51:33';
+const APP_VERSION='2.12.1',APP_DATE='2026-12-15 19:57:35';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
