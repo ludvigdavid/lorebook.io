@@ -253,7 +253,7 @@ body:not(.typecol) .nm{--nc:var(--acc)}
 .hlf-badge .nm.first{background:color-mix(in srgb,var(--nc) 18%,transparent)!important;color:var(--nc)!important;font-weight:700;padding:.02em .35em;border-radius:.4em;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--nc) 45%,transparent)}
 .nm.plain{text-decoration:none!important;background:none!important;color:inherit!important;font-weight:inherit!important;cursor:auto}
 #selbar{position:fixed;left:50%;bottom:58px;transform:translateX(-50%);z-index:35;display:flex;gap:6px;align-items:center;padding:6px 8px;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.25);max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center;font-family:var(--ui)}
-#selbar button{min-height:40px;padding:6px 10px;font-size:14px}
+#selbar button{min-height:40px;padding:6px 10px;font-size:14px}#selbar{flex-direction:column}.selsw{display:flex;gap:6px;justify-content:center}.selacts{display:flex;gap:6px;width:100%}.selacts button{flex:1 1 auto;justify-content:center;white-space:nowrap}.selacts button[hidden]{display:none}@media(max-width:480px){#selbar .lg{display:none}}
 .hc{width:30px!important;height:30px;min-height:30px!important;padding:0!important;border-radius:50%;border:2px solid var(--bg)!important;box-shadow:0 0 0 1px var(--line)}
 :root{--h-yellow:rgba(250,204,21,.42);--h-green:rgba(74,222,128,.38);--h-blue:rgba(96,165,250,.38);--h-pink:rgba(244,114,182,.38)}
 mark.uh{color:inherit!important;border-radius:2px;padding:0;cursor:pointer}
@@ -279,10 +279,11 @@ mark.uh{color:inherit!important;border-radius:2px;padding:0;cursor:pointer}
   <div id="prog"><i></i></div>
   <div id="page"><article class="content" id="content"></article><div class="chfoot"><button id="prevCh">← Previous</button><button id="nextCh" class="pri">Next chapter →</button></div></div>
   <div id="pfoot"><span id="pfL"></span><span id="pfC"></span><span id="pfR"></span></div>
-  <div id="selbar" hidden role="toolbar" aria-label="Selected text"><button class="hc sw-yellow" data-hc="yellow" aria-label="Highlight yellow"></button><button class="hc sw-green" data-hc="green" aria-label="Highlight green"></button><button class="hc sw-blue" data-hc="blue" aria-label="Highlight blue"></button><button class="hc sw-pink" data-hc="pink" aria-label="Highlight pink"></button><button data-act="quote">Save quote</button><button data-act="add">Add to codex</button><button data-act="ask" class="askai"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex:none"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" opacity=".7"/></svg>Ask AI</button><button data-act="look">Look up</button><button data-act="copy">Copy</button></div>
+  <div id="selbar" hidden role="toolbar" aria-label="Selected text"><div class="selsw"><button class="hc sw-yellow" data-hc="yellow" aria-label="Highlight yellow"></button><button class="hc sw-green" data-hc="green" aria-label="Highlight green"></button><button class="hc sw-blue" data-hc="blue" aria-label="Highlight blue"></button><button class="hc sw-pink" data-hc="pink" aria-label="Highlight pink"></button></div><div class="selacts"><button data-act="quote">Save<span class="lg"> quote</span></button><button data-act="add">Add<span class="lg"> to codex</span></button><button data-act="ask" class="askai"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex:none"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" opacity=".7"/></svg>Ask AI</button><button data-act="look">Look up</button><button data-act="copy">Copy</button></div></div>
 </section>
 
 <style>
+#pop .poprow{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:12px}#pop .popx{position:absolute;top:8px;right:8px;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none;color:var(--muted);font-size:22px;line-height:1;cursor:pointer}#pop .popx:hover{background:var(--line);color:inherit}#pop .ph{padding-right:28px}
 #pop{position:fixed;z-index:40;width:min(360px,94vw);background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.28);padding:14px;font-family:var(--ui)}
 #pop.sheet{left:0!important;right:0;bottom:0;top:auto!important;width:100%;max-width:640px;margin:0 auto;border-radius:16px 16px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 #pop.side{top:0!important;right:0;left:auto!important;bottom:0;width:min(380px,94vw);border-radius:0;overflow:auto}
@@ -297,6 +298,7 @@ mark.uh{color:inherit!important;border-radius:2px;padding:0;cursor:pointer}
 .pop-sum{font-size:15px;margin:10px 0 6px}
 .poplead{font-family:Literata,serif;font-style:italic;font-size:15px;margin:10px 0 6px}.popnotes{margin:4px 0 6px;padding-left:18px;font-size:14px;line-height:1.45}.popnotes li{margin:2px 0}.jumpl{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;font-size:12px}.jumpl:hover{color:#d6334a}.snip.jumps{cursor:pointer}.snip.jumps:hover{border-left-color:#d6334a}
 .nm.flash{animation:nmflash 2.2s ease-out}@keyframes nmflash{0%,40%{background:rgba(214,51,74,.35);box-shadow:0 0 0 4px rgba(214,51,74,.35)}100%{background:transparent;box-shadow:none}}
+.popfacts{display:flex;flex-wrap:wrap;gap:2px 14px;line-height:1.5}.popfacts>span{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}.popfacts .linkb{line-height:inherit}
 .popfacts{font-size:12px;color:var(--muted);margin:6px 0 2px}
 #toasts{position:fixed;top:62px;left:50%;transform:translateX(-50%);z-index:60;display:grid;gap:8px;width:min(380px,92vw);pointer-events:none}
 @media(max-width:600px){.top .ttl,#xpTxt{display:none}.xp{margin-left:auto}.top button{padding:6px 8px}}
@@ -383,12 +385,12 @@ const LEVELS=[1,5,15,40,100];
 const RARS=['common','uncommon','rare','epic','legendary'];
 
 /* ---------- settings ---------- */
-const DEF={v:5,layout:'pages',font:'Literata',size:19,lh:1.65,para:.9,width:680,margin:22,justify:true,hyph:true,skin:'auto',acc:'#d6334a',customColors:false,cbg:'#fdfaf3',cink:'#222222',
+const DEF={v:6,layout:'pages',font:'Literata',size:19,lh:1.65,para:.9,width:680,margin:22,justify:true,hyph:true,skin:'auto',acc:'#d6334a',customColors:false,cbg:'#fdfaf3',cink:'#222222',
  hl:'faded',hlFirst:'color',typeColors:true,colChar:'#d6334a',colPlace:'#1c7ed6',colTerm:'#2f9e44',colGroup:'#9c36b5',clickable:true,clickTypes:{character:true,place:true,term:true,group:true},mentions:'all',
  popStyle:'auto',hover:false,popPortrait:true,popSummary:true,popCloseScroll:true,
  game:true,toastUnlock:true,toastLevel:true,toastAch:true,rarity:true,undiscovered:'hide',knowledge:'furthest',snippets:true};
 let S={...DEF};
-try{const raw=JSON.parse(localStorage.getItem('lorebook.settings')||'{}');if((raw.v||1)<2){raw.justify=true;raw.hyph=true;raw.layout='pages'}if((raw.v||1)<4){raw.hlFirst='color';raw.hl='underline'}if((raw.v||1)<5&&raw.hl==='underline')raw.hl='faded';delete raw.newDot;S={...DEF,...raw,v:5};S.clickTypes={...DEF.clickTypes,...S.clickTypes}}catch(e){}
+try{const raw=JSON.parse(localStorage.getItem('lorebook.settings')||'{}');if((raw.v||1)<2){raw.justify=true;raw.hyph=true;raw.layout='pages'}if((raw.v||1)<4){raw.hlFirst='color';raw.hl='underline'}if((raw.v||1)<6)raw.hl='faded';delete raw.newDot;S={...DEF,...raw,v:6};S.clickTypes={...DEF.clickTypes,...S.clickTypes}}catch(e){}
 const saveS=()=>{try{localStorage.setItem('lorebook.settings',JSON.stringify(S))}catch(e){}};
 const FONTS={Literata:'Literata, Georgia, serif','Source Serif':'"Source Serif 4", Georgia, serif','Atkinson Hyperlegible':'"Atkinson Hyperlegible", system-ui, sans-serif',Inter:'Inter, system-ui, sans-serif','System serif':'Georgia, "Times New Roman", serif','System sans':'system-ui, -apple-system, "Segoe UI", sans-serif',Monospace:'ui-monospace, Menlo, Consolas, monospace'};
 function skinNow(){if(S.skin!=='auto')return S.skin;const t=document.documentElement.dataset.theme;if(t==='dark')return'dark';if(t==='light')return'light';return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
@@ -865,7 +867,7 @@ function openPop(span){
  const sw=seenWith(id),firstC=k.first?B.chapters[k.first.c].title:'';
  const jump=k.first?` data-jump="${k.first.c}:${k.first.o}"`:'';
  const facts=[firstC&&`<button class="linkb jumpl"${jump} title="Jump to where they first appeared">First appeared in ${esc(firstC)} ↗</button>`,sw.length&&`Seen with ${sw.map(x=>esc(nm(x))).join(' and ')}`].filter(Boolean);
- const factLine=facts.length?`<div class="popfacts">${facts.join(' · ')}</div>`:'';
+ const factLine=facts.length?`<div class="popfacts">${facts.map(f=>`<span>${f}</span>`).join('')}</div>`:'';
  const snip=S.snippets&&k.first?`<div class="snip jumps"${jump} role="button" tabindex="0" title="Jump to this passage">${k.first.html}</div>`:'';
  let main;
  if(k.summary&&S.popSummary)main=`<div class="pop-sum">${esc(k.summary)}</div>`;
@@ -874,7 +876,7 @@ function openPop(span){
  const note=!aiReady()?'<div class="aiwait quiet">Turn on the Wikibuilder in Settings to fill in this card as you read.</div>'
   :AQ.paused?`<div class="aiwait quiet">The Wikibuilder is paused${AQ.paused==='limit'?' (daily limit reached)':AQ.paused==='errors'?' after errors':''}. <button class="linkb" data-airesume>Resume</button></div>`
   :flc&&flc.n>=2?'<div class="aiwait quiet">The Wikibuilder couldn’t read this page. <button class="linkb" data-airesume>Try again</button></div>':'';
- pop.innerHTML=`<div class="ph">${S.popPortrait?`<img src="${portrait(id)}" alt="">`:'<span></span>'}<div><h3>${esc(nm(id))}</h3><div class="row" style="gap:6px;margin-top:4px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}<span class="muted" style="font-size:12px">${k.count} mention${k.count===1?'':'s'} so far</span></div></div></div>${main}${factLine}${note}<div class="row" style="margin-top:10px"><button class="pri" data-open="${esc(id)}">Open card</button><button data-rm="${esc(id)}">Remove from codex</button><button class="ghost" id="popX">Close</button></div>`;
+ pop.innerHTML=`<div class="ph">${S.popPortrait?`<img src="${portrait(id)}" alt="">`:'<span></span>'}<div><h3>${esc(nm(id))}</h3><div class="row" style="gap:6px;margin-top:4px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}<span class="muted" style="font-size:12px">${k.count} mention${k.count===1?'':'s'} so far</span></div></div></div>${main}${factLine}${note}<div class="poprow"><button class="pri" data-open="${esc(id)}">Open card</button><button data-rm="${esc(id)}">Remove</button></div><button class="popx" id="popX" aria-label="Close">×</button>`;
  pop.hidden=false;popEl=span;
  if(mode==='pop'){const r=span.getBoundingClientRect(),h=pop.offsetHeight,w=pop.offsetWidth;let top=r.bottom+8;if(top+h>innerHeight-8)top=Math.max(8,r.top-h-8);pop.style.top=top+'px';pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px'}else{pop.style.top='';pop.style.left=''}
  pop.querySelector('[data-open]').focus({preventScroll:true});
@@ -1784,7 +1786,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.9.0',APP_DATE='2026-12-15 19:04:12';
+const APP_VERSION='2.9.1',APP_DATE='2026-12-15 19:06:44';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
