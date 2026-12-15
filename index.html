@@ -2127,7 +2127,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
   const CARDS={
    strider:{n:'Strider',t:'character',lv:4,m:23,d:'Strider is a grim Ranger who watches the hobbits at [The Prancing Pony] and warns [Frodo] of danger.',b:['Knows far more about [the Ring] than he says','[Sam] does not trust him'],more:6,f:'Chapter 9'},
    riders:{n:'Black Riders',t:'group',lv:3,m:31,d:'The Black Riders are hooded horsemen hunting for a hobbit named Baggins.',b:['Rode through [Bree] tonight','Even [Strider] fears them'],more:5,f:'Chapter 3'},
-   ring:{n:'The Ring',t:'term',lv:5,m:58,d:'The Ring is the magic ring [Frodo] carries, left to him by Bilbo.',b:['[Gandalf] warned him to keep it secret and safe'],more:9,f:'Chapter 1'},
+   ring:{n:'The One Ring',t:'term',lv:5,m:58,d:'The One Ring is the magic ring [Frodo] carries, left to him by Bilbo.',b:['[Gandalf] warned him to keep it secret and safe'],more:9,f:'Chapter 1'},
    butterbur:{n:'Barliman Butterbur',t:'character',lv:2,m:12,d:'Barliman Butterbur is the busy, forgetful landlord of [The Prancing Pony] in [Bree].',b:['Forgot to send on a letter from [Gandalf]'],more:2,f:'Chapter 9'}};
   const TL={character:'Character',place:'Place',group:'Group',term:'Lore'};
   const ln=t=>esc(t).replace(/\[(.+?)\]/g,'<u>$1</u>');
@@ -2200,7 +2200,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.24.1',APP_DATE='2026-12-15 23:02:35';
+const APP_VERSION='2.24.2',APP_DATE='2026-12-15 23:04:17';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
