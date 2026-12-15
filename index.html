@@ -246,7 +246,6 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
 body:not(.typecol) .nm{--nc:var(--acc)}
 /* later mentions use hl-*, a name's first appearance in the book uses hlf-* */
 .hl-underline .nm:not(.first),.hlf-underline .nm.first{text-decoration:underline;text-decoration-color:color-mix(in srgb,var(--nc) 70%,transparent);text-underline-offset:.18em;text-decoration-thickness:1.5px}
-.hl-faded .nm:not(.first){color:color-mix(in srgb,var(--nc) 50%,currentColor)!important;font-weight:500}
 .hl-dotted .nm:not(.first),.hlf-dotted .nm.first{text-decoration:underline dotted;text-decoration-color:var(--nc);text-underline-offset:.2em;text-decoration-thickness:2px}
 .hl-color .nm:not(.first),.hlf-color .nm.first{color:var(--nc)!important;font-weight:600}
 .hl-tint .nm:not(.first),.hlf-tint .nm.first{background:color-mix(in srgb,var(--nc) 16%,transparent)!important;padding:0 .1em}
@@ -385,12 +384,12 @@ const LEVELS=[1,5,15,40,100];
 const RARS=['common','uncommon','rare','epic','legendary'];
 
 /* ---------- settings ---------- */
-const DEF={v:6,layout:'pages',font:'Literata',size:19,lh:1.65,para:.9,width:680,margin:22,justify:true,hyph:true,skin:'auto',acc:'#d6334a',customColors:false,cbg:'#fdfaf3',cink:'#222222',
- hl:'faded',hlFirst:'color',typeColors:true,colChar:'#d6334a',colPlace:'#1c7ed6',colTerm:'#2f9e44',colGroup:'#9c36b5',clickable:true,clickTypes:{character:true,place:true,term:true,group:true},mentions:'all',
+const DEF={v:7,layout:'pages',font:'Literata',size:19,lh:1.65,para:.9,width:680,margin:22,justify:true,hyph:true,skin:'auto',acc:'#d6334a',customColors:false,cbg:'#fdfaf3',cink:'#222222',
+ hl:'underline',hlFirst:'color',typeColors:true,colChar:'#d6334a',colPlace:'#1c7ed6',colTerm:'#2f9e44',colGroup:'#9c36b5',clickable:true,clickTypes:{character:true,place:true,term:true,group:true},mentions:'all',
  popStyle:'auto',hover:false,popPortrait:true,popSummary:true,popCloseScroll:true,
  game:true,toastUnlock:true,toastLevel:true,toastAch:true,rarity:true,undiscovered:'hide',knowledge:'furthest',snippets:true};
 let S={...DEF};
-try{const raw=JSON.parse(localStorage.getItem('lorebook.settings')||'{}');if((raw.v||1)<2){raw.justify=true;raw.hyph=true;raw.layout='pages'}if((raw.v||1)<4){raw.hlFirst='color';raw.hl='underline'}if((raw.v||1)<6)raw.hl='faded';delete raw.newDot;S={...DEF,...raw,v:6};S.clickTypes={...DEF.clickTypes,...S.clickTypes}}catch(e){}
+try{const raw=JSON.parse(localStorage.getItem('lorebook.settings')||'{}');if((raw.v||1)<2){raw.justify=true;raw.hyph=true;raw.layout='pages'}if((raw.v||1)<4){raw.hlFirst='color';raw.hl='underline'}if(raw.hl==='faded')raw.hl='underline';delete raw.newDot;S={...DEF,...raw,v:7};S.clickTypes={...DEF.clickTypes,...S.clickTypes}}catch(e){}
 const saveS=()=>{try{localStorage.setItem('lorebook.settings',JSON.stringify(S))}catch(e){}};
 const FONTS={Literata:'Literata, Georgia, serif','Source Serif':'"Source Serif 4", Georgia, serif','Atkinson Hyperlegible':'"Atkinson Hyperlegible", system-ui, sans-serif',Inter:'Inter, system-ui, sans-serif','System serif':'Georgia, "Times New Roman", serif','System sans':'system-ui, -apple-system, "Segoe UI", sans-serif',Monospace:'ui-monospace, Menlo, Consolas, monospace'};
 function skinNow(){if(S.skin!=='auto')return S.skin;const t=document.documentElement.dataset.theme;if(t==='dark')return'dark';if(t==='light')return'light';return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
@@ -1487,7 +1486,7 @@ function openSettings(){setTimeout(applyS,0);
  <h3>Names in the text</h3>
  ${tog('clickable','Tap names to see what you know')}
  ${F('First appearance',seg('hlFirst',[['color','Coloured'],['same','Same as later'],['badge','Badge'],['tint','Tinted'],['underline','Underline'],['dotted','Dotted'],['none','None']]),'The first time a name shows up in the book')}
- ${F('Later mentions',seg('hl',[['faded','Faded'],['underline','Underline'],['dotted','Dotted'],['color','Coloured'],['tint','Tinted'],['none','None']]))}
+ ${F('Later mentions',seg('hl',[['underline','Underline'],['dotted','Dotted'],['color','Coloured'],['tint','Tinted'],['none','None']]))}
  ${F('Which mentions',seg('mentions',[['all','Every mention'],['first','First per chapter']]))}
  ${F('Clickable types',`<div class="row">${TYPES.map(t=>`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-ct="${t}" ${S.clickTypes[t]!==false?'checked':''}>${TYPE_LABEL[t]}</label>`).join('')}</div>`)}
  ${tog('typeColors','Colour by type')}
@@ -1791,7 +1790,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.9.2',APP_DATE='2026-12-15 19:11:21';
+const APP_VERSION='2.9.3',APP_DATE='2026-12-15 19:13:38';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
