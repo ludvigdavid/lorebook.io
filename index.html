@@ -604,10 +604,12 @@ async function hashBuf(buf){try{const h=await crypto.subtle.digest('SHA-256',buf
 
 async function addEpub(file){
  try{busy('Reading '+file.name+'…');const buf=await file.arrayBuffer();const id='b'+await hashBuf(buf);
-  if(!(await DB.get('books',id))){const ep=await parseEpub(buf);let cover='';
+  const had=await DB.get('books',id);let title=had?.title||file.name;
+  if(!had){const ep=await parseEpub(buf);let cover='';title=ep.title||title;
    if(ep.coverPath){const d=await ep.zip.get(ep.coverPath);if(d)cover=await shrink(new Blob([d],{type:MIME[ep.coverPath.split('.').pop().toLowerCase()]||'image/jpeg'}),240)}
    await DB.put('books',id,{id,title:ep.title,author:ep.author,publisher:ep.publisher,kind:'epub',data:buf,cover,added:Date.now()})}
-  busy(false);openBook(id)}catch(e){busy(false);toast('Could not open that file',esc(e.message||e))}
+  /* a new book just goes on the shelf: nothing opens and no AI runs until you open it */
+  busy(false);if(!$('#reader').hidden)$('#backBtn').click();await renderLib();toast(had?'Already in your library':'Added to your library',`“${esc(title)}”${had?'':' · open it when you’re ready'}`)}catch(e){busy(false);toast('Could not open that file',esc(e.message||e))}
 }
 async function openSample(){const id='sample-saltmere';if(!(await DB.get('books',id)))await DB.put('books',id,{id,title:SAMPLE_LORE.book.title,author:SAMPLE_LORE.book.author,kind:'sample',cover:'',added:Date.now()});if(!(await DB.get('lore',id)))await DB.put('lore',id,JSON.parse(JSON.stringify(SAMPLE_LORE)));openBook(id)}
 
@@ -1420,7 +1422,7 @@ async function prepareBook(id){if(!aiReady())return openAI();
  modal(`<h3 style="font:600 22px Literata,serif">${SPARK} Prepare the wiki for “${esc(B.title)}”</h3>
  <p style="margin:0">${free?`The Wikibuilder reads the book from the first chapter, page by page: ${n} chapter${n>1?'s':''}. On every page it notes what we learn about the names there, building on what came before.`:`Claude reads all ${n} chapter${n>1?'s':''} from the start and notes what we learn about every name, page by page.`}</p>
  <div class="shield" style="margin:0">${SHIELD}<span>Everything is saved with the paragraph where it's revealed, so you only ever see what you've read. Pages still grow as you go.</span></div>
- <p class="muted" style="margin:0;font-size:14px">${free?`Free with Ollama. It runs in the background, one small call per page (a few seconds each on a home graphics card). You can keep reading meanwhile.`:`Claude reads the whole book in large pieces of about 30 pages, then writes every short description ahead of time: roughly ${Math.ceil(B.chapters.filter((c,i)=>todo.includes(i)).reduce((t,c)=>t+c.len,0)/WIN)} calls to read, plus a few dozen for descriptions, from ${AIS.provider==='bridge'?'your Claude plan':'your API key'}. Afterwards the wiki works without AI.${AIS.provider==='bridge'?' Start the bridge with higher limits for a whole book, e.g. <code>python lore.py serve --max-calls 300 --daily 300</code>, and raise “AI calls per day” here too. If a limit is hit, press Prepare again later to continue.':''}`} You can stop any time and continue later.</p>
+ <p class="muted" style="margin:0;font-size:14px">${free?`Free with Ollama. It runs in the background, one small call per page (a few seconds each on a home graphics card). You can keep reading meanwhile.`:`Claude reads the whole book in large pieces of about 30 pages, then writes every short description ahead of time: roughly ${Math.ceil(B.chapters.filter((c,i)=>todo.includes(i)).reduce((t,c)=>t+c.len,0)/WIN)} calls to read, plus a few dozen for descriptions, from ${AIS.provider==='bridge'?'your Claude plan':'your API key'}. Afterwards the wiki works without AI.${AIS.provider==='bridge'?' Start the bridge with higher limits for a whole book, e.g. <code>python lore.py serve --max-calls 150 --daily 150</code>, and raise “AI calls per day” here too. If a limit is hit, press Prepare again later to continue.':''}`} You can stop any time and continue later.</p>
  <div class="row"><button class="up" id="prepGo">${SPARK}Start preparing</button><button data-x>Cancel</button></div>`);
  $('#prepGo').onclick=()=>{$('#modal').hidden=true;AQ.paused='';AQ.fails=0;AQ.stop=false;AQ.manual=true;AQ.full=true;if(L.ai)L.ai.fail={};aiQueue(todo);renderLib()}}
 
@@ -1951,7 +1953,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.15.0',APP_DATE='2026-12-15 20:41:41';
+const APP_VERSION='2.15.1',APP_DATE='2026-12-15 20:57:11';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
