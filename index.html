@@ -197,7 +197,7 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
         <button class="up" id="aiBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex:none"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" opacity=".7"/></svg>Connect AI</button>
       </div>
       <div class="aistate" id="aiState" role="status"></div>
-      <input type="file" id="epubIn" accept=".epub,application/epub+zip" hidden>
+      <input type="file" id="epubIn" accept=".epub,.lorebook,application/epub+zip" hidden>
       <input type="file" id="loreIn" accept=".json,application/json" hidden>
     </div>
   </div>
@@ -607,6 +607,7 @@ function busy(t){$('#busy').hidden=!t;if(t)$('#busyTxt').textContent=t}
 async function hashBuf(buf){try{const h=await crypto.subtle.digest('SHA-256',buf);return[...new Uint8Array(h).slice(0,8)].map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){let h=2166136261;const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=7)h=Math.imul(h^u[i],16777619);return(h>>>0).toString(16)+u.length}}
 
 async function addEpub(file){
+ if(/\.lorebook$/i.test(file.name)||file.type==='application/json')return addBundle(file);
  try{busy('Reading '+file.name+'…');const buf=await file.arrayBuffer();const id='b'+await hashBuf(buf);
   const had=await DB.get('books',id);let title=had?.title||file.name;
   if(!had){const ep=await parseEpub(buf);let cover='';title=ep.title||title;
@@ -637,7 +638,6 @@ async function openBook(id,bg){JB=null;
   for(const k of Object.keys(L.ai.done||{}))if(+k<B.start||+k>=B.end){delete L.ai.done[k];if((L.ai.sums||[]).includes(+k))delete L.chapterSummaries[k];n++}
   if(n)await saveLore()}
  if(L.ai){await loadWords();const n0=L.entities.length;L.entities=L.entities.filter(e=>!(e.ai&&!e.manual&&!validNewName(e.name,e.type,true)));for(const e of L.entities)if(e.ai&&!e.manual)e.aliases=(e.aliases||[]).filter(a=>a===e.name||validNewName(a,e.type,true));if(L.entities.length<n0){await saveLore();ST.relevelSoon=true}}
- if(L.ai&&(L.ai.dv||1)<2){for(const e of L.entities)delete e.descs;L.ai.dv=2;await saveLore()}
  if(L.ai&&!L.ai.unhid){let n=0;for(const e of L.entities)if(e.aiHidden){e.hidden=false;delete e.aiHidden;n++}L.ai.unhid=1;if(n){await saveLore();ST.relevelSoon=true}}
  PORT=new Map;const ks=(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|'));for(const k of ks)PORT.set(k,await DB.get('portraits',k));
  buildIndex();if(relevel||ST.relevelSoon){delete ST.relevelSoon;ST.lvl={};checkLevels(true,true);toast('Names updated','Improved detection: fewer false names')}
@@ -897,7 +897,7 @@ function openPop(span){
  const more=k.factsC.length-extra.length-(headF?1:0);
  if(S.popSummary&&(head||extra.length))main=`${head?`<div class="pop-sum">${linkify(head,id)}</div>`:''}${extra.length?`<ul class="popnotes">${extra.map(f=>`<li>${linkify(f.t,id)}</li>`).join('')}</ul>`:''}${more>0?`<button class="linkb popmore" data-open="${esc(id)}">${more} more on the card</button>`:''}`;
  else main=`<div class="poplead">${working?'New discovery. Its wiki entry is being written as you read.':LITTLE[e.type]||LITTLE.term}</div>${snip}`;
- const note=!aiReady()?'<div class="aiwait quiet">Turn on the Wikibuilder in Settings to fill in this card as you read.</div>'
+ const note=!aiReady()?(bookAllRead()?'':'<div class="aiwait quiet">Turn on the Wikibuilder in Settings to fill in this card as you read.</div>')
   :AQ.paused?`<div class="aiwait quiet">The Wikibuilder is paused${AQ.paused==='limit'?' (daily limit reached)':AQ.paused==='errors'?' after errors':AQ.paused==='burst'?' (too many calls at once)':AQ.paused==='budget'?' (Prepare budget used)':''}. <button class="linkb" data-airesume>Resume</button></div>`
   :flc&&flc.n>=2?'<div class="aiwait quiet">The Wikibuilder couldn’t read this page. <button class="linkb" data-airesume>Try again</button></div>':'';
  pop.innerHTML=`<div class="ph">${S.popPortrait?`<img src="${portrait(id)}" alt="">`:'<span></span>'}<div><h3>${esc(nm(id))}</h3><div class="row" style="gap:6px;margin-top:4px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}<span class="muted" style="font-size:12px">${k.count} mention${k.count===1?'':'s'} so far</span></div></div></div>${main}${working?`<div class="wbwork" id="popWork"><span class="quill">${SPARK}</span><span>${k.summary||k.factsC.length?'Updating the wiki':'Writing the wiki'}<i class="dots"><b>.</b><b>.</b><b>.</b></i></span></div>`:''}${factLine}${note}<div class="poprow"><button class="pri" data-open="${esc(id)}">Open card</button><button data-rm="${esc(id)}">Remove</button></div><button class="popx" id="popX" aria-label="Close">×</button>`;
@@ -1777,7 +1777,7 @@ function openSettings(){setTimeout(applyS,0);
  <h3>Spoilers</h3>
  ${F('Knowledge based on',seg('knowledge',[['furthest','Furthest point read'],['current','Current page']]),'“Current page” hides things when you re-read earlier chapters')}
  ${tog('snippets','Show text snippets of earlier mentions')}
- ${B&&!B.bg?`<h3>This book</h3><div class="row"><button id="expL">Export lore file</button><button id="expB">Export backup</button><button id="impL">Import lore or backup</button></div>
+ ${B&&!B.bg?`<h3>This book</h3><button class="pri" id="expP" style="width:100%">Send to phone</button><p class="muted" style="font-size:13px;margin:6px 0 12px">One file with the book, its wiki and your progress. Add it on another device with Add book.</p><div class="row"><button id="expL">Export lore file</button><button id="expB">Export backup</button><button id="impL">Import lore or backup</button></div>
  <p class="muted" style="font-size:13px">The lore file holds the character list and profiles. Edit names here, export, then run it through the lore script to add AI profiles and portraits.</p>
  <div class="row"><button id="reDet">Re-detect names</button><button id="resP">Reset…</button></div>`:''}
  ${adminBlock()}
@@ -1787,7 +1787,7 @@ function openSettings(){setTimeout(applyS,0);
  body.onclick=e=>{const b=e.target.closest('[data-v]');if(b){const k=b.parentElement.dataset.key;let v=b.dataset.v;if(v==='true'||v==='false')v=v==='true';S[k]=v;commit(true)}
   const s=e.target.closest('[data-c]');if(s&&s.closest('[data-acc]')){S.acc=s.dataset.c;commit(true)}
   if(e.target.closest('#setAI'))return openAI();
-  if(e.target.id==='expL')exportJSON('lore');if(e.target.id==='expB')exportJSON('backup');if(e.target.id==='impL'){importTarget=B.id;$('#loreIn').click()}
+  if(e.target.id==='expP')exportBundle();if(e.target.id==='expL')exportJSON('lore');if(e.target.id==='expB')exportJSON('backup');if(e.target.id==='impL'){importTarget=B.id;$('#loreIn').click()}
   if(e.target.id==='reDet')confirmBox('Re-detect names? Your edits and any AI profiles will be replaced by a fresh automatic scan.',async()=>{L.entities=userChoices(detect(B.chapters.map((c,i)=>i>=B.start&&i<B.end&&!B.skip.has(i)?c.text:''),B.meta));L.source='auto';L.detector=DETECTOR;L.edited=false;await saveLore();buildIndex();checkLevels(true);saveState();toast('Names re-detected',L.entities.length+' entries')});
   if(e.target.id==='resP')openReset(B.id)};
  body.oninput=e=>{const k=e.target.dataset.key;if(k){S[k]=e.target.type==='checkbox'?e.target.checked:e.target.type==='range'?+e.target.value:e.target.value;if(e.target.type==='range')e.target.nextElementSibling.textContent=e.target.value+(e.target.nextElementSibling.textContent.replace(/[\d.\-]+/,''));commit(e.target.type==='checkbox')}
@@ -1828,6 +1828,24 @@ async function resetBook(id,o){
 }
 
 /* export / import */
+/* ---- send to phone: the book and everything about it in one .lorebook file ---- */
+function b64(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function unb64(t){const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer}
+async function saveFile(name,txt,type='application/json'){let dl=null;try{dl=window.claude?.use?await window.claude.use('downloads'):null}catch(e){}
+ if(dl){try{await dl.save({filename:name,data:txt});toast('Saved',esc(name));return}catch(e){}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+async function exportBundle(){const bk=await DB.get('books',B.id);if(!bk)return;track();saveState();
+ const lore={...L,book:{...(L.book||{}),title:B.title,author:B.author,chapters:B.chapters.length}};
+ const d={format:'lorebook-bundle',version:1,book:{id:bk.id,title:bk.title,author:bk.author,publisher:bk.publisher,kind:bk.kind,cover:bk.cover,added:bk.added},epub:bk.data?b64(bk.data):null,lore,state:ST,
+  portraits:Object.fromEntries([...PORT].filter(([k])=>k.startsWith(B.id+'|')).map(([k,v])=>[k.slice(B.id.length+1),v]))};
+ const name=slug(B.title)+'.lorebook';await saveFile(name,JSON.stringify(d),'application/octet-stream');
+ modal(`<h3 style="font:600 22px Literata,serif">Send “${esc(B.title)}” to your phone</h3><p style="margin:0">The file <b>${esc(name)}</b> holds the book, its whole wiki and your progress.</p><ol style="margin:0;padding-left:20px;line-height:1.6"><li>Get it onto your phone: email it to yourself, or put it in Google Drive or OneDrive.</li><li>On the phone, open Lorebook and press <b>Add book</b>.</li><li>Pick the <b>.lorebook</b> file. That's it: the wiki works there without AI.</li></ol><div class="row"><button class="pri" data-x>Done</button></div>`)}
+async function addBundle(file){busy('Reading '+file.name+'…');try{const d=JSON.parse(await file.text());if(d.format!=='lorebook-bundle'||!d.book?.id)throw new Error('This is not a Lorebook file');
+  const had=await DB.get('books',d.book.id);
+  if(!had){if(!d.epub&&d.book.kind!=='sample')throw new Error('The book itself is missing from this file');await DB.put('books',d.book.id,{...d.book,data:d.epub?unb64(d.epub):undefined,added:Date.now()})}
+  await DB.put('lore',d.book.id,d.lore);await DB.put('state',d.book.id,{...d.state,relevel:true});for(const[k,v] of Object.entries(d.portraits||{})){await DB.put('portraits',d.book.id+'|'+k,v);PORT.set(d.book.id+'|'+k,v)}
+  busy(false);if(!$('#reader').hidden)$('#backBtn').click();await renderLib();toast(had?'Wiki updated':'Added with its wiki',`“${esc(d.book.title)}”${had?' · the wiki and progress from the file replaced the ones here':' · ready to read, no AI needed'}`)}
+ catch(e){busy(false);toast('Could not open that file',esc(e.message||e))}}
 function exportJSON(kind){
  const lore={...L,book:{...(L.book||{}),title:B.title,author:B.author,chapters:B.chapters.length,chapterTitles:B.chapters.map(c=>c.title)}};
  const data=kind==='lore'?lore:{format:'lorebook-backup',version:1,lore,state:ST,portraits:Object.fromEntries([...PORT].filter(([k])=>k.startsWith(B.id+'|')).map(([k,v])=>[k.slice(B.id.length+1),v]))};
@@ -1929,7 +1947,7 @@ $('#libSettings').onclick=()=>{panelStack=[];openSettings()};
 $('#aiBtn').onclick=()=>openAI();
 /* dropping an .epub anywhere on the front page still adds it */
 ['dragenter','dragover'].forEach(t=>addEventListener(t,e=>{if($('#library').hidden)return;e.preventDefault()}));
-addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();const f=[...e.dataTransfer.files].find(f=>/\.epub$/i.test(f.name));if(f)addEpub(f)});
+addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();const f=[...e.dataTransfer.files].find(f=>/\.(epub|lorebook)$/i.test(f.name));if(f)addEpub(f)});
 
 /* product tour on the front page: static mockups built from the same parts as the real app (sample-story names) */
 (()=>{const ents=[['Frodo Baggins','character'],['Gandalf','character'],['Rivendell','place'],['The One Ring','term'],['Strider','character'],['Aragorn','character'],['Sam','character'],['Bree','place']];
@@ -2072,7 +2090,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.20.0',APP_DATE='2026-12-15 21:32:16';
+const APP_VERSION='2.21.0',APP_DATE='2026-12-15 21:38:37';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
