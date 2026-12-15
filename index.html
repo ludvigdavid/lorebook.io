@@ -732,7 +732,7 @@ function pageOf(o){if(!paged()||o<=0)return 0;const b=CUR.blocks.find(b=>b.start
 function showPage(p){const ct=$('#content');CUR.page=Math.max(0,Math.min(CUR.pages-1,p));ct.scrollLeft=CUR.page*CUR.W;closePop();track()}
 /* if anything else scrolls the page sideways (find in page, keyboard focus), snap to the nearest whole page */
 let snapT;$('#content').addEventListener('scroll',()=>{if(!paged()||!CUR||!CUR.W)return;const ct=$('#content'),p=Math.round(ct.scrollLeft/CUR.W);if(Math.abs(ct.scrollLeft-p*CUR.W)>1||p!==CUR.page){clearTimeout(snapT);snapT=setTimeout(()=>showPage(p),60)}},{passive:true});
-let relT;function relayoutSoon(){clearTimeout(relT);relT=setTimeout(()=>{if(!CUR||$('#reader').hidden)return;const o=ST.cur.o;layout();if(paged())showPage(pageOf(o));else track()},150)}
+let relT;function relayoutSoon(){clearTimeout(relT);relT=setTimeout(()=>{if(!CUR||$('#reader').hidden)return;const o=ST.cur.o,f=paged()?firstOnPage():null;layout();if(paged()){const q=f!=null?pageAtOff(f):null;showPage(q!=null?q:pageOf(o))}else track()},150)}
 document.fonts?.addEventListener?.('loadingdone',relayoutSoon);
 function locked(c){return c>=B.start&&c<B.end&&(c>ST.F.c+1||(c===ST.F.c+1&&!chDone(ST.F.c)))}
 function goChapter(c,atEnd){if(c<0)return;if(c>=B.chapters.length){track();if(!B.finToast){B.finToast=1;toast('You finished the book','Open the codex to see your collection')}return}
@@ -1657,7 +1657,9 @@ $('#selbar').addEventListener('click',async e=>{const b=e.target.closest('button
  if(b.dataset.act==='look'){getSelection().removeAllRanges();$('#selbar').hidden=true;lookup(i.text.replace(/^[^\p{L}]+|[^\p{L}'’-]+$/gu,''))}});
 function offAtPoint(x,y){let n,i;if(document.caretRangeFromPoint){const r=document.caretRangeFromPoint(x,y);if(!r)return null;n=r.startContainer;i=r.startOffset}else if(document.caretPositionFromPoint){const q=document.caretPositionFromPoint(x,y);if(!q)return null;n=q.offsetNode;i=q.offset}else return null;
  const el=$('#content');if(!el.contains(n)||n.nodeType!==3)return null;let off=0;for(const t of textNodes(el)){if(t===n)return off+i;off+=t.data.length}return null}
-function firstOnPage(){const ct=$('#content'),cr=ct.getBoundingClientRect();for(let y=cr.top+4;y<cr.top+320;y+=6)for(const dx of [2,12,30]){const o=offAtPoint(cr.left+dx,y);if(o!=null)return o}return null}
+function firstOnPage(){if(!CUR||!paged())return null;const ct=$('#content'),cr=ct.getBoundingClientRect(),L0=cr.left-1,R0=cr.right+1;let off=0;const r=document.createRange();
+ for(const t of textNodes(ct)){const n=t.data.length;if(n){r.selectNodeContents(t);const rs=[...r.getClientRects()];if(rs.some(q=>q.width>0&&q.right>L0&&q.left<R0)){
+   for(let i=0;i<n;i++){if(!t.data[i].trim())continue;r.setStart(t,i);r.setEnd(t,i+1);const q=r.getClientRects()[0];if(q&&q.width>0&&q.left>=L0&&q.right<=R0)return off+i}}}off+=n}return null}
 function pageAtOff(o){const ct=$('#content');let off=0;for(const t of textNodes(ct)){if(off+t.data.length>o){const r=document.createRange(),i=Math.max(0,o-off);r.setStart(t,i);r.setEnd(t,Math.min(t.data.length,i+1));const b=r.getClientRects()[0];if(!b)return null;const cr=ct.getBoundingClientRect();return Math.max(0,Math.min(CUR.pages-1,Math.floor((b.left-cr.left+ct.scrollLeft+1)/CUR.W)))}off+=t.data.length}return null}
 function rerenderKeep(){const p=CUR.page,o=ST.cur.o,f=paged()?firstOnPage():null;render(CUR.c,o);if(paged()){const q=f!=null?pageAtOff(f):null;const t=q!=null?q:p;if(CUR.page!==t)showPage(t)}}
 function openHlPop(mk){const h=(ST.hl||[]).find(x=>x.id===mk.dataset.h);if(!h)return;const pop=$('#pop');pop.className='';
@@ -1863,7 +1865,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.11.0',APP_DATE='2026-12-15 19:23:43';
+const APP_VERSION='2.11.1',APP_DATE='2026-12-15 19:33:06';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
