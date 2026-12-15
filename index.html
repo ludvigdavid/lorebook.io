@@ -197,7 +197,7 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
         <button class="up" id="aiBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex:none"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" opacity=".7"/></svg>Connect AI</button>
       </div>
       <div class="aistate" id="aiState" role="status"></div>
-      <input type="file" id="epubIn" accept=".epub,.lorebook,application/epub+zip" hidden>
+      <input type="file" id="epubIn" hidden>
       <input type="file" id="loreIn" accept=".json,application/json" hidden>
     </div>
   </div>
@@ -607,7 +607,8 @@ function busy(t){$('#busy').hidden=!t;if(t)$('#busyTxt').textContent=t}
 async function hashBuf(buf){try{const h=await crypto.subtle.digest('SHA-256',buf);return[...new Uint8Array(h).slice(0,8)].map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){let h=2166136261;const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=7)h=Math.imul(h^u[i],16777619);return(h>>>0).toString(16)+u.length}}
 
 async function addEpub(file){
- if(/\.lorebook$/i.test(file.name)||file.type==='application/json')return addBundle(file);
+ if(/\.lorebook(\.json)?$/i.test(file.name)||file.type==='application/json'||(await file.slice(0,1).text())==='{')return addBundle(file);
+ if(!/\.epub$/i.test(file.name)&&(await file.slice(0,2).text())!=='PK'){toast('Not a book file',`Pick an EPUB or a .lorebook file. “${esc(file.name)}” is neither.`);return}
  try{busy('Reading '+file.name+'…');const buf=await file.arrayBuffer();const id='b'+await hashBuf(buf);
   const had=await DB.get('books',id);let title=had?.title||file.name;
   if(!had){const ep=await parseEpub(buf);let cover='';title=ep.title||title;
@@ -2090,7 +2091,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.21.0',APP_DATE='2026-12-15 21:38:37';
+const APP_VERSION='2.21.1',APP_DATE='2026-12-15 21:43:48';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
