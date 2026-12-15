@@ -292,6 +292,10 @@ mark.uh{color:inherit!important;border-radius:2px;padding:0;cursor:pointer}
 .sptip{position:absolute;z-index:3;pointer-events:none;background:var(--ink);color:var(--bg);font-size:12px;padding:5px 8px;border-radius:8px;max-width:260px;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 .spfil{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.spfil button{font-size:12px;padding:4px 10px;min-height:0;border-radius:99px}.spfil button.on{background:var(--ink);color:var(--bg)}.spdet{margin-top:10px;font-size:13px}.spdet summary{cursor:pointer;color:var(--muted)}
 @media(max-width:480px){.spbar{grid-template-columns:96px 1fr 48px}}
+#pop.working::before{content:'';position:absolute;left:14px;right:14px;top:0;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#d6334a,transparent);background-size:40% 100%;background-repeat:no-repeat;animation:wbsweep 1.6s ease-in-out infinite}@keyframes wbsweep{0%{background-position:-40% 0}100%{background-position:140% 0}}
+.wbwork{display:flex;gap:7px;align-items:center;font-size:12px;color:var(--muted);margin:8px 0 2px}.wbwork .quill svg{width:13px;height:13px;color:#d6334a;animation:wbfloat 2.4s ease-in-out infinite}@keyframes wbfloat{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-2px) rotate(-12deg)}}
+.wbwork .dots b{font-weight:400;animation:wbdot 1.4s infinite;opacity:.2}.wbwork .dots b:nth-child(2){animation-delay:.2s}.wbwork .dots b:nth-child(3){animation-delay:.4s}@keyframes wbdot{30%{opacity:1}60%,100%{opacity:.2}}
+@media(prefers-reduced-motion:reduce){#pop.working::before,.wbwork .quill svg,.wbwork .dots b{animation:none}.wbwork .dots b{opacity:1}#pop.working::before{background:color-mix(in srgb,#d6334a 50%,transparent)}}
 #pop{position:fixed;z-index:40;width:min(360px,94vw);background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 40px rgba(0,0,0,.28);padding:14px;font-family:var(--ui)}
 #pop.sheet{left:0!important;right:0;bottom:0;top:auto!important;width:100%;max-width:640px;margin:0 auto;border-radius:16px 16px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
 #pop.side{top:0!important;right:0;left:auto!important;bottom:0;width:min(380px,94vw);border-radius:0;overflow:auto}
@@ -304,7 +308,7 @@ mark.uh{color:inherit!important;border-radius:2px;padding:0;cursor:pointer}
 .snip{font-family:Literata,serif;font-size:15px;border-left:3px solid var(--line);padding:2px 0 2px 10px;margin:8px 0;color:var(--muted)}
 .snip b{color:var(--ink)}
 .pop-sum{font-size:15px;margin:10px 0 6px}
-.poplead{font-family:Literata,serif;font-style:italic;font-size:15px;margin:10px 0 6px}.popnotes{margin:4px 0 6px;padding-left:18px;font-size:14px;line-height:1.45}.popnotes li{margin:2px 0}.jumpl{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;font-size:12px}.jumpl:hover{color:#d6334a}.snip.jumps{cursor:pointer}.snip.jumps:hover{border-left-color:#d6334a}
+.poplead{font-family:Literata,serif;font-style:italic;font-size:15px;margin:10px 0 6px;text-wrap:balance}.pop-sum,.popnotes li{text-wrap:pretty}.popnotes{margin:4px 0 6px;padding-left:18px;font-size:14px;line-height:1.45}.popnotes li{margin:2px 0}.jumpl{color:inherit;text-decoration:underline dotted;text-underline-offset:3px;font-size:12px}.jumpl:hover{color:#d6334a}.snip.jumps{cursor:pointer}.snip.jumps:hover{border-left-color:#d6334a}
 .nm.flash{animation:nmflash 2.2s ease-out}@keyframes nmflash{0%,40%{background:rgba(214,51,74,.35);box-shadow:0 0 0 4px rgba(214,51,74,.35)}100%{background:transparent;box-shadow:none}}
 .popfacts{display:flex;flex-wrap:wrap;gap:2px 14px;line-height:1.5}.popfacts>span{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}.popfacts .linkb{line-height:inherit}
 .popfacts{font-size:12px;color:var(--muted);margin:6px 0 2px}
@@ -861,6 +865,7 @@ function seenWith(id){const Pk=knowP(),cnt=new Map;
  B.chapters.forEach((ch,c)=>{const arr=IDX.byCh[c]||[];if(!arr.length||B.base[c]>Pk)return;
   for(const m of arr){if(m.e!==id||B.base[c]+m.o>Pk)continue;for(const x of arr)if(x.e!==id&&Math.abs(x.o-m.o)<350&&B.base[c]+x.o<=Pk)cnt.set(x.e,(cnt.get(x.e)||0)+1)}});
  return[...cnt].filter(([x,n])=>n>=2&&IDX.ents.get(x)?.type==='character'&&unlocked(x)).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([x])=>x)}
+const DESCFAIL=new Set;
 const LITTLE={term:'New discovery, keep reading to learn more.'}; // one line for every kind of name
 function openPop(span){
  const id=span.dataset.e,c=CUR.c,o=+span.dataset.o,g=B.base[c]+o;
@@ -872,7 +877,10 @@ function openPop(span){
  const behind=on&&seen&&readable(KC)&&!pageRead(KC,o)&&!AQ.paused&&!(flc&&flc.n>=2);
  if(behind&&!AQ.q.includes(KC))aiQueue([KC],true);
  /* new notes since the description was written: rewrite it in the background */
- if(on&&k.noteKey>=0&&!k.fresh)autoDescribe(id).then(()=>{if(popEl===span&&!$('#pop').hidden&&known(id).fresh)openPop(span)}).catch(()=>{});
+ const desc=on&&k.noteKey>=0&&!k.fresh&&!DESCFAIL.has(id+':'+k.noteKey);
+ if(desc)autoDescribe(id).then(t=>{if(!t)DESCFAIL.add(id+':'+k.noteKey);if(popEl===span&&!$('#pop').hidden)openPop(span)}).catch(()=>{DESCFAIL.add(id+':'+k.noteKey);if(popEl===span&&!$('#pop').hidden)openPop(span)});
+ /* is the Wikibuilder working on this name right now? then show it, without making you wait */
+ const working=on&&(desc||DESCQ.has(id)||(behind&&(AQ.q.includes(KC)||AQ.running)));
  const sw=seenWith(id),firstC=k.first?B.chapters[k.first.c].title:'';
  const jump=k.first?` data-jump="${k.first.c}:${k.first.o}"`:'';
  const facts=[firstC&&`<button class="linkb jumpl"${jump} title="Jump to where they first appeared">First appeared in ${esc(firstC)} ↗</button>`,sw.length&&`Seen with ${sw.map(x=>esc(nm(x))).join(' and ')}`].filter(Boolean);
@@ -881,17 +889,17 @@ function openPop(span){
  let main;
  if(k.summary&&S.popSummary)main=`<div class="pop-sum">${esc(k.summary)}</div>`;
  else if(k.factsC.length&&S.popSummary)main=`<div class="poplead">What you know so far</div><ul class="popnotes">${k.factsC.slice(-3).map(f=>`<li>${esc(f.t)}</li>`).join('')}</ul>`;
- else main=`<div class="poplead">${LITTLE[e.type]||LITTLE.term}</div>${snip}`;
+ else main=`<div class="poplead">${working?'New discovery. Its wiki entry is being written as you read.':LITTLE[e.type]||LITTLE.term}</div>${snip}`;
  const note=!aiReady()?'<div class="aiwait quiet">Turn on the Wikibuilder in Settings to fill in this card as you read.</div>'
   :AQ.paused?`<div class="aiwait quiet">The Wikibuilder is paused${AQ.paused==='limit'?' (daily limit reached)':AQ.paused==='errors'?' after errors':''}. <button class="linkb" data-airesume>Resume</button></div>`
   :flc&&flc.n>=2?'<div class="aiwait quiet">The Wikibuilder couldn’t read this page. <button class="linkb" data-airesume>Try again</button></div>':'';
- pop.innerHTML=`<div class="ph">${S.popPortrait?`<img src="${portrait(id)}" alt="">`:'<span></span>'}<div><h3>${esc(nm(id))}</h3><div class="row" style="gap:6px;margin-top:4px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}<span class="muted" style="font-size:12px">${k.count} mention${k.count===1?'':'s'} so far</span></div></div></div>${main}${factLine}${note}<div class="poprow"><button class="pri" data-open="${esc(id)}">Open card</button><button data-rm="${esc(id)}">Remove</button></div><button class="popx" id="popX" aria-label="Close">×</button>`;
- pop.hidden=false;popEl=span;
+ pop.innerHTML=`<div class="ph">${S.popPortrait?`<img src="${portrait(id)}" alt="">`:'<span></span>'}<div><h3>${esc(nm(id))}</h3><div class="row" style="gap:6px;margin-top:4px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}<span class="muted" style="font-size:12px">${k.count} mention${k.count===1?'':'s'} so far</span></div></div></div>${main}${working?`<div class="wbwork" id="popWork"><span class="quill">${SPARK}</span><span>${k.summary||k.factsC.length?'Updating the wiki':'Writing the wiki'}<i class="dots"><b>.</b><b>.</b><b>.</b></i></span></div>`:''}${factLine}${note}<div class="poprow"><button class="pri" data-open="${esc(id)}">Open card</button><button data-rm="${esc(id)}">Remove</button></div><button class="popx" id="popX" aria-label="Close">×</button>`;
+ pop.hidden=false;popEl=span;pop.classList.toggle('working',!!working);
  if(mode==='pop'){const r=span.getBoundingClientRect(),h=pop.offsetHeight,w=pop.offsetWidth;let top=r.bottom+8;if(top+h>innerHeight-8)top=Math.max(8,r.top-h-8);pop.style.top=top+'px';pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px'}else{pop.style.top='';pop.style.left=''}
  pop.querySelector('[data-open]').focus({preventScroll:true});
  /* when the page has been read, refresh the card in place if it is still open */
  if(behind){const bid=B.id,n0=k.factsC.length;(async()=>{while(B&&B.id===bid&&!pageRead(KC,o)&&(AQ.q.includes(KC)||AQ.running)&&popEl===span&&!$('#pop').hidden)await sleep(700);
-   if(popEl!==span||$('#pop').hidden)return;const k2=known(id,g);if(k2.factsC.length!==n0||k2.summary!==k.summary)openPop(span)})()}
+   if(popEl!==span||$('#pop').hidden)return;openPop(span)})()}
 }
 $('#page').addEventListener('click',e=>{const s=e.target.closest('.nm');if(s&&S.clickable){e.preventDefault();clearTimeout(hovT);openPop(s);POPHOV=false;return}
  const a=e.target.closest('a');if(a&&a.dataset.link){e.preventDefault();const[p,h]=a.dataset.link.split('#');const c=B.chapters.findIndex(x=>x.path===p);if(c>=0){if(locked(c))return confirmSkip(c);render(c);if(h)requestAnimationFrame(()=>{const t=document.getElementById('b-'+h);if(!t)return;if(paged()){showPage(Math.floor((t.getBoundingClientRect().left-$('#content').getBoundingClientRect().left+$('#content').scrollLeft)/CUR.W))}else t.scrollIntoView()})}return}
@@ -1865,7 +1873,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.11.1',APP_DATE='2026-12-15 19:33:06';
+const APP_VERSION='2.12.0',APP_DATE='2026-12-15 19:51:33';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
