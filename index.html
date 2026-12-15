@@ -907,8 +907,13 @@ $('#page').addEventListener('click',e=>{const s=e.target.closest('.nm');if(s&&S.
  if(!$('#pop').hidden){closePop();return}
  const sel=getSelection();if(sel&&!sel.isCollapsed&&sel.toString().trim())return;
  if(e.target!==$('#page')&&e.target!==$('#content'))return; // tapping text never turns the page
+ if(e.detail>1)return; // a double-click turns one page, not two
  const r=$('#page').getBoundingClientRect();if(e.clientX<r.left+r.width/2)prevPage();else nextPage()});
 $('#pop').addEventListener('keydown',e=>{const j=e.target.closest('.snip[data-jump]');if(j&&(e.key==='Enter'||e.key===' ')){e.preventDefault();j.click()}});
+/* double-clicking empty space (margins, between paragraphs) must not select a nearby word */
+const blankTarget=t=>t===$('#page')||t===$('#content')||t===$('#pfoot');
+$('#page').addEventListener('mousedown',e=>{if(e.detail>1&&blankTarget(e.target))e.preventDefault()});
+$('#page').addEventListener('dblclick',e=>{if(blankTarget(e.target)){const s=getSelection();if(s&&!s.isCollapsed)s.removeAllRanges();$('#selbar').hidden=true}});
 let tx=null;$('#page').addEventListener('touchstart',e=>{const t=e.touches[0];tx={x:t.clientX,y:t.clientY}},{passive:true});
 $('#page').addEventListener('touchend',e=>{if(!tx||!paged())return;const t=e.changedTouches[0],dx=t.clientX-tx.x,dy=t.clientY-tx.y;tx=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5){e.preventDefault();dx<0?nextPage():prevPage()}});
 $('#pfoot').addEventListener('click',e=>{if(e.target.closest('#tickBtn')){clearTimeout(tickT);tick=[];tickT=null;$('#pfoot').classList.remove('ticking');updateFoot();panelStack=[];openCodex();return}if(e.target.id==='jbBtn'){const t=JB;JB=null;render(t.c,t.o);if(paged())requestAnimationFrame(()=>{if(CUR.c===t.c&&CUR.page!==t.page)showPage(t.page);updateFoot()});return}if(e.target.id==='retBtn')render(ST.F.c,ST.F.o);if(e.target.id==='pPrev')prevPage();if(e.target.id==='pNext')nextPage()});
@@ -1882,7 +1887,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.14.0',APP_DATE='2026-12-15 20:08:42';
+const APP_VERSION='2.14.1',APP_DATE='2026-12-15 20:09:42';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
