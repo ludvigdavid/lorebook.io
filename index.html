@@ -696,7 +696,7 @@ function addEnt(name,type,off){L.blocked=(L.blocked||[]).filter(b=>b!==name);let
  else{let id=slug(name);while(L.entities.some(x=>x.id===id))id+='-2';e={id,name,type,aliases:[name],snapshots:[],portraits:[]};L.entities.push(e)}
  e.manual=true;L.added=[...new Set([...(L.added||[]),name])];L.edited=true;saveLore();buildIndex();ST.tapped[e.id]=1;checkLevels(true);saveState();rerenderKeep();toast('Added to codex',`<b>${esc(name)}</b> · ${TYPE_LABEL[type]}`)}
 /* the name to show: the entry's main name once the reader has met it, otherwise the first name they met (avoids revealing later names) */
-function nm(id){const e=IDX.ents.get(id);if(!e)return'';const a=IDX.posA.get(id)||[],p=IDX.pos.get(id)||[];if(!a.includes(e.name))return e.name;const P=Fnum();let first='';for(let i=0;i<p.length&&p[i]<=P;i++){if(a[i]===e.name)return e.name;if(!first)first=a[i]}return first||e.name}
+function nm(id){const ln=L&&revealed(id);if(ln&&ln.main!==id)id=ln.main;const e=IDX.ents.get(id);if(!e)return'';const a=IDX.posA.get(id)||[],p=IDX.pos.get(id)||[];if(!a.includes(e.name))return e.name;const P=Fnum();let first='';for(let i=0;i<p.length&&p[i]<=P;i++){if(a[i]===e.name)return e.name;if(!first)first=a[i]}return first||e.name}
 function knowP(){if(S.knowledge==='current'&&CUR)return B.base[CUR.c]+CUR.read;return Fnum()}
 function knowF(){if(S.knowledge==='current'&&CUR)return{c:CUR.c,o:CUR.read};return ST.F}
 function seenCount(id){return Math.max(countTo(id,Fnum()+1),ST.tapped[id]?1:0)}
@@ -789,7 +789,7 @@ function advance(F,silent){
  checkLevels(silent);
  let done=0;for(let c=B.start;c<B.end;c++)if(chDone(c))done++;
  if(done>ST.chDone){ST.xp+=(done-ST.chDone)*25;ST.chDone=done}
- checkAch(silent);updateXP();saveState();
+ checkReveals(silent);checkAch(silent);updateXP();saveState();
  aiAfterAdvance();if(!AQ.running)(async()=>{for(let i=0;i<3&&!AQ.running;i++)if(!await bgDescribe())break})();
 }
 function checkLevels(silent,noXP){
@@ -818,7 +818,7 @@ const ACH=[
  ['streak7','Devoted','Read on 7 days in a row',()=>streak()>=7],
  ['night','Night owl','Read between midnight and 4 a.m.',()=>!!ST.night],
  ['artist','Portraitist','Add a portrait to a card',()=>ST.ports>=1]];
-const cnt=t=>[...IDX.ents.values()].filter(e=>e.type===t&&unlocked(e.id)).length;
+const cnt=t=>[...IDX.ents.values()].filter(e=>e.type===t&&unlocked(e.id)&&!hiddenByLink(e.id)).length;
 const maxLv=()=>Math.max(0,...[...IDX.ents.keys()].map(level));
 function streak(){const d=[...ST.days].sort();let best=0,run=0,prev=null;for(const s of d){const t=new Date(s+'T12:00');run=prev&&(t-prev)/864e5<1.5?run+1:1;best=Math.max(best,run);prev=t}return best}
 function checkAch(silent){for(const [id,name] of ACH.map(a=>[a[0],a[1]])){const a=ACH.find(x=>x[0]===id);if(!ST.ach[id]&&a[3]()){ST.ach[id]=Date.now();ST.xp+=50;if(!silent&&S.game&&S.toastAch)toast('Achievement unlocked',`<b>${esc(name)}</b> · +50 XP`)}}}
@@ -844,17 +844,18 @@ const junkText=t=>/\b(paragraph|passage|in the (first|opening) (line|sentence)|i
 const cleanJunk=t=>{t=String(t||'');if(!junkText(t))return t;const parts=t.replace(/\.$/,'').split(/\s*(?:,|;|\band\b)\s*/).filter(x=>x&&!junkText(x));const r=parts.join(', ');return r.length>=4?r.charAt(0).toUpperCase()+r.slice(1)+'.':''};
 const chLabel=c=>c==null?'':`Ch ${c-B.start+1}`;
 function known(id,extraP){
- const e=IDX.ents.get(id),F=knowF(),Pk=knowP();const ok=g=>g<=Pk||(extraP!=null&&CUR&&g>=B.base[CUR.c]&&g<=extraP);
+ const F=knowF(),Pk=knowP();const ok=g=>g<=Pk||(extraP!=null&&CUR&&g>=B.base[CUR.c]&&g<=extraP);
+ const ln=revealed(id),ids=ln?[ln.a,ln.b]:[id];const e=(ln&&mergedEnt(ln))||IDX.ents.get(id);
  const snaps=(e.snapshots||[]).filter(s=>s.at!=null?s.at<=Pk:(s.afterChapter==null||chDone(s.afterChapter,F))).sort((a,b)=>snapPos(a)-snapPos(b));
  let summary='',facts=[],rels=new Map,appearance='',pp='';
  let ai=false,last=null;const factC=new Map,factW=new Map,hist=[],seenF=[];const sc=s=>{const p=snapPos(s);return p<0?null:chAt(Math.max(0,p-1))};
  for(const s of snaps){const c=sc(s);if(s.summary&&!junkText(s.summary)){summary=s.summary;ai=!!s.ai;last=s;if(s.full&&c!=null&&(!hist.length||hist[hist.length-1].t!==s.summary)){if(hist.length&&hist[hist.length-1].c===c)hist.pop();hist.push({c,t:s.summary})}}if(s.full){if(s.facts)facts=[];if(s.relations)rels=new Map}
   if(s.facts)s.facts.forEach((f,fi)=>{f=cleanJunk(f);if(!f)return;const wt=s.w?.[fi]??(s.key?3:2);const prior=seenF.find(x=>sameFact(x.t,f)),fc=prior?prior.c:c;if(!prior)seenF.push({t:f,c});const dup=facts.find(x=>sameFact(x,f));if(dup){factW.set(normF(dup),Math.max(factW.get(normF(dup))||1,wt));return}facts.push(f);factC.set(normF(f),fc);factW.set(normF(f),wt)});if(s.relations)for(const r of s.relations)rels.set(r.to,r.label);if(s.appearance)appearance=s.appearance;if(s.portraitPrompt)pp=s.portraitPrompt}
- const pos=(IDX.pos.get(id)||[]).filter(ok);
+ const pos=ids.flatMap(x=>IDX.pos.get(x)||[]).filter(ok).sort((a,b)=>a-b);
  const snip=g=>{let c=0;while(c+1<B.chapters.length&&B.base[c+1]<=g)c++;const o=g-B.base[c],t=B.chapters[c].text;const m=IDX.byCh[c].find(x=>x.o===o);const l=m?m.l:0;
   let a=Math.max(0,t.lastIndexOf(' ',Math.max(0,o-90))),b=t.indexOf(' ',Math.min(t.length,o+l+110));if(b<0)b=t.length;
   return{c,o,html:(a>0?'…':'')+esc(t.slice(a,o)).trimStart()+'<b>'+esc(t.slice(o,o+l))+'</b>'+esc(t.slice(o+l,b))+(b<t.length?'…':'')}};
- const aliasesKnown=[...new Set(IDX.byCh.flatMap((arr,c)=>arr.filter(m=>m.e===id&&ok(B.base[c]+m.o)).map(m=>m.a)))];
+ const aliasesKnown=[...new Set(IDX.byCh.flatMap((arr,c)=>arr.filter(m=>ids.includes(m.e)&&ok(B.base[c]+m.o)).map(m=>m.a)))];
  const factsC=facts.map((t,i)=>({t,i,c:factC.get(normF(t))??null,w:factW.get(normF(t))??2}));
  const noteKey=noteKeyFrom(e,Pk);
  const dks=Object.keys(e.descs||{}).map(Number).filter(x=>x<=Pk&&!junkText(e.descs[x])).sort((a,b)=>a-b);let fresh=false,descC=null;
@@ -939,7 +940,7 @@ let tick=[],tickT=null;
 function reading(){return !$('#reader').hidden&&$('#panel').hidden}
 function nextTick(){const n=tick.shift();const f=$('#pfoot');if(!n){tickT=null;f.classList.remove('ticking');if(CUR)updateFoot();return}
  f.classList.add('ticking');$('#pfL').innerHTML=`<button class="tick" id="tickBtn" title="Open the codex">${n.img?`<img src="${n.img}" alt="">`:'<span class="dot"></span>'}<span><b>${n.t}</b>${n.sub?' · '+n.sub:''}</span></button>`;tickT=setTimeout(nextTick,2800)}
-function toast(t,sub,img){if(reading()){tick.push({t,sub,img});if(tick.length>3)tick.splice(2,tick.length-2,{t:'More unlocked',sub:'open the codex'});if(!tickT)nextTick();return}
+function toast(t,sub,img,first){if(reading()){if(first)tick.unshift({t,sub,img});else tick.push({t,sub,img});if(tick.length>3)tick.splice(2,tick.length-2,{t:'More unlocked',sub:'open the codex'});if(!tickT)nextTick();return}
  const d=document.createElement('div');d.className='toast';d.innerHTML=(img?`<img src="${img}" alt="">`:'<span></span>')+`<div><div style="font-weight:600">${t}</div><div class="muted">${sub||''}</div></div>`;if(!img)d.style.gridTemplateColumns='0 1fr';const box=$('#toasts');box.appendChild(d);while(box.children.length>3)box.firstElementChild.remove();setTimeout(()=>d.remove(),4000)}
 
 /* ---------- panels ---------- */
@@ -966,7 +967,7 @@ function openCodex(id){if(id)return openDetail(id);panelStack.push(()=>openCodex
  else if(cTab==='bms'){const L2=bmList();h+=L2.length?`<div class="list">${L2.map((x,i)=>`<div class="ach got" style="grid-template-columns:1fr auto"><div><b>${esc(B.chapters[x.c]?.title||'')}</b><div class="muted" style="font-size:14px">${esc(x.text)}…</div></div><div style="display:grid;gap:6px"><button data-gob="${i}">Go</button><button class="ghost" data-delb="${i}">Remove</button></div></div>`).join('')}</div>`:`<p class="muted" style="text-align:center">Tap the bookmark button in the top bar to bookmark a page.</p>`}
  else if(cTab==='quotes'){h+=ST.quotes.length?`<div class="list">${ST.quotes.map((q,i)=>`<div class="ach got" style="grid-template-columns:1fr auto"><div><div class="snip" style="color:var(--ink)">“${esc(q.text)}”</div><div class="muted" style="font-size:13px">${esc(B.chapters[q.c]?.title||'')}</div></div><div style="display:grid;gap:6px"><button data-goq="${i}">Go</button><button class="ghost" data-delq="${i}">Remove</button></div></div>`).join('')}</div>`:`<p class="muted">Select text while reading and tap “Save quote” to collect lines you like.</p>`}
  else{
-  let list=[...IDX.ents.values()].filter(e=>e.type===cTab);const total=list.length;list=list.filter(e=>unlocked(e.id));
+  let list=[...IDX.ents.values()].filter(e=>e.type===cTab&&!hiddenByLink(e.id));const total=list.length;list=list.filter(e=>unlocked(e.id));
   if(cQ)list=list.filter(e=>nm(e.id).toLowerCase().includes(cQ.toLowerCase()));
   const sorters={seen:(a,b)=>seenCount(b.id)-seenCount(a.id),name:(a,b)=>nm(a.id).localeCompare(nm(b.id)),first:(a,b)=>(IDX.pos.get(a.id)[0]??1e12)-(IDX.pos.get(b.id)[0]??1e12)};list.sort(sorters[cSort]);
   h+=`<div class="row" style="margin-bottom:16px;justify-content:center"><input id="cq" placeholder="Search" value="${esc(cQ)}" style="flex:1;max-width:280px" aria-label="Search cards"><select id="cs" aria-label="Sort">${[['seen','Most seen'],['first','Order met'],['name','Name']].map(([v,l])=>`<option value="${v}" ${cSort===v?'selected':''}>${l}</option>`).join('')}</select><button id="addEnt">Add entry</button></div>`;
@@ -1098,7 +1099,7 @@ function parseJ(t){t=String(t||'').trim().replace(/^```(?:json)?\s*|\s*```$/g,''
 const str=(x,n=600)=>String(x??'').replace(/\s+/g,' ').trim().slice(0,n);
 const AIRATE=[];
 async function aiCall({task,system=AI_SYS,prompt,json=false,max=3000}){
- const ac=new AbortController(),lim=['chapter','profile','window','descs'].includes(task)?900:240,tm=setTimeout(()=>ac.abort(),lim*1000);
+ const ac=new AbortController(),lim=['chapter','profile','window','descs','identity'].includes(task)?900:240,tm=setTimeout(()=>ac.abort(),lim*1000);
  if(!aiReady())throw new AIErr('AI is not connected. Choose an AI engine first.','setup');
  if(capOn()&&usedToday()>=AIS.cap)throw new AIErr(`Today's limit of ${AIS.cap} ${paidAI()?'Claude':'AI'} calls is reached. It resets tomorrow, or raise it in AI settings.`,'limit');
  if(paidAI()&&task!=='test'){const now=Date.now();AIRATE.push(now);while(AIRATE.length&&now-AIRATE[0]>600000)AIRATE.shift();
@@ -1351,7 +1352,7 @@ async function aiRun(){if(AQ.running||!B)return;AQ.running=true;const bid=B.id;l
   try{const r=await readChapter(c);AQ.q=AQ.q.filter(x=>x!==c);if(!$('#library').hidden)renderLib();if(L.ai?.fail?.[c])delete L.ai.fail[c];AQ.fails=0;if(B&&B.id===bid&&!r.skipped){n++;add+=r.added;upd+=r.updated;await saveLore();buildIndex()}}
   catch(e){err=e;L.ai=L.ai||{done:{},sums:[]};L.ai.fail=L.ai.fail||{};const f=L.ai.fail[c]||{n:0};L.ai.fail[c]={n:f.n+1,at:Date.now(),msg:String(e.message).slice(0,160)};saveLore();AQ.fails++;
    if(e.kind==='limit'||e.kind==='setup'||AQ.fails>=3)AQ.paused=AQ.paused||(e.kind==='limit'?'limit':e.kind==='setup'?'setup':'errors');break}}
- if(!err&&AQ.full&&bigMode()&&B&&B.id===bid&&!AQ.stop&&bookAllRead()){AQ.now='Writing descriptions';aiBusy();if(!$('#library').hidden)renderLib();plog('All pages read. Writing the descriptions');try{const nd=await writeAllDescs((d,t)=>{AQ.page=`${d}/${t}`;aiBusy();if(!$('#library').hidden)renderLib()});if(nd)toast('Descriptions written',`${nd} short descriptions, revealed as you read`);plog(`Finished: ${nd} description${nd===1?'':'s'} written. The wiki is ready.`,'ok')}catch(e){err=e}}
+ if(!err&&AQ.full&&bigMode()&&B&&B.id===bid&&!AQ.stop&&bookAllRead())err=await finishWiki();
  AQ.running=false;AQ.stop=false;AQ.now='';AQ.page='';AQ.full=false;
  const manual=AQ.manual;AQ.manual=false;
  if(B&&B.id===bid){if(n){saveState();updateXP();if(add){if(reading()&&$('#pop').hidden&&!(getSelection()?.toString().trim()))rerenderKeep();else B.redraw=true}checkLevels(!reading())}
@@ -1368,6 +1369,28 @@ function aiAfterAdvance(){if(!autoOn()||!B||AQ.paused)return;
  if(now.length)aiQueue(now,true);
  const back=pendingAI().filter(c=>c<F.c&&ok(c));
  if(back.length&&back.length<=3)aiQueue(back);else if(back.length&&!B.aiNag){B.aiNag=1;toast(`${back.length} chapters not in your wiki yet`,'Catch up from the AI menu')}}
+/* ================= identities: two names for one person, joined only once the reader learns it ================= */
+function pageList(){if(B._pl)return B._pl;const out=[];for(let c=B.start;c<B.end;c++){if(!readable(c))continue;chapterChunks(c).forEach((k,i)=>out.push({c,k:i,s:B.base[c]+k.start,e:B.base[c]+k.end}))}return B._pl=out}
+const pageNo=pos=>{const pl=pageList();let lo=0,hi=pl.length-1;while(lo<hi){const m=(lo+hi+1)>>1;if(pl[m].s<=pos)lo=m;else hi=m-1}return lo+1};
+/* the revealed link for this name, if the reader has reached it */
+function revealed(id){for(const l of L.links||[])if((l.a===id||l.b===id)&&l.at<=knowP())return l;return null}
+const hiddenByLink=id=>{const l=revealed(id);return!!l&&l.main!==id};
+async function findIdentities(){
+ const ents=L.entities.filter(e=>!e.hidden&&IDX.ents.has(e.id)&&(IDX.pos.get(e.id)||[]).length).map(e=>{const p=IDX.pos.get(e.id);const notes=(e.snapshots||[]).filter(s=>s.ai&&s.facts?.length&&s.at!=null).sort((a,b)=>a.at-b.at).flatMap(s=>s.facts.map(f=>({f:cleanJunk(f),p:pageNo(s.at)}))).filter(x=>x.f).slice(0,3);return{e,first:p[0],n:p.length,notes}}).sort((a,b)=>b.n-a.n).slice(0,350);
+ if(ents.length<2)return 0;
+ const list=ents.map((x,i)=>`${i+1}. ${x.e.name}${(x.e.aliases||[]).filter(a=>a!==x.e.name).length?` (also written ${x.e.aliases.filter(a=>a!==x.e.name).slice(0,3).join(', ')})`:''} | ${x.e.type} | first on page ${pageNo(x.first)} | ${x.notes.map(n=>`p${n.p}: ${n.f.slice(0,90)}`).join('; ')}`).join('\n');
+ const prompt=`Wiki entries from the whole book "${B.title}" (${pageList().length} pages), with the page each first appears and a few notes:\n${list}\n\nFind entries that are the same person, place or thing under different names: a nickname, title, disguise, alias or true name (for example a stranger later revealed to be someone known). Only certain matches from the book; never join different people who share a family name or a title.\nFor each match give "a" and "b" as entry numbers, "main" as the entry number of the name the wiki should use once the reader knows, and "p" as the page number where the reader learns they are the same (for plain nicknames used openly from the start, the page where both names have been used).\nReturn JSON only: {"same":[{"a":1,"b":2,"main":1,"p":120}]}`;
+ const data=await aiCall({task:'identity',prompt,json:true,max:3000});
+ const pl=pageList();let n=0;L.links=L.links||[];
+ for(const m of Array.isArray(data?.same)?data.same:[]){const A=ents[(+m?.a||0)-1],Bx=ents[(+m?.b||0)-1],M=ents[(+m?.main||0)-1];if(!A||!Bx||A===Bx)continue;
+  const p=Math.max(1,Math.min(pl.length,+m?.p||1));let at=pl[p-1].e;at=Math.max(at,A.first,Bx.first); // never before both names have appeared
+  if(L.links.some(l=>(l.a===A.e.id&&l.b===Bx.e.id)||(l.a===Bx.e.id&&l.b===A.e.id)))continue;
+  L.links.push({a:A.e.id,b:Bx.e.id,main:(M===Bx?Bx:A).e.id,at});n++}
+ L.edited=true;await saveLore();return n}
+/* a revealed pair is one card: the main name, both names' notes */
+function mergedEnt(l){const m=IDX.ents.get(l.main),o=IDX.ents.get(l.main===l.a?l.b:l.a);if(!m||!o)return null;
+ return{...m,snapshots:[...(m.snapshots||[]),...(o.snapshots||[])],descs:{...(o.descs||{}),...(m.descs||{})},aliases:[...new Set([m.name,...(m.aliases||[]),o.name,...(o.aliases||[])])],other:o}}
+function checkReveals(silent){for(const l of L?.links||[]){const k=l.a+'|'+l.b;if(l.at<=knowP()&&!ST.rev?.[k]){ST.rev=ST.rev||{};ST.rev[k]=1;const o=l.main===l.a?l.b:l.a;if(!silent)toast('Revealed!',`${esc(IDX.ents.get(o)?.name||'')} is ${esc(IDX.ents.get(l.main)?.name||'')}. Their cards are now one.`,portrait(l.main),true)}}}
 /* ================= whole book with Claude: big pieces of ~30 pages per call, notes still pinned to their page ================= */
 const WIN=30000;
 const PLOG=[];let PSTEP=null;const PST={calls:0,ms:0};
@@ -1406,11 +1429,16 @@ Rules: only what these pages state or clearly show; at most 60 names and 6 facts
  {const s=(Date.now()-PSTEP.t0)/1000;PST.calls++;PST.ms+=s*1000;const its=Array.isArray(data?.items)?data.items:[],nf=its.reduce((t,x)=>t+(Array.isArray(x?.new)?x.new.length:0),0),nc=Array.isArray(data?.chapters)?data.chapters.length:0;
   plog(`Got ${its.length} name${its.length===1?'':'s'} and ${nf} fact${nf===1?'':'s'}${nc?`, ${nc} chapter summar${nc===1?'y':'ies'}`:''} in ${Math.round(s)} s`,'ok');PSTEP=null}
  /* split the answer back onto its pages; a new name moves forward to the first page that has it (never back) */
+ const first=pages[0],prevText=B.chapters.slice(B.start,first.c).map(ch=>ch.text).join('\n')+B.chapters[first.c].text.slice(0,chapterChunks(first.c)[first.k].start);let moved=0;
  const per=pages.map(()=>new Map),look=new Map;for(const e of L.entities)for(const a of [e.name,...(e.aliases||[])])if(a)look.set(a.toLowerCase(),e);
  for(const x of Array.isArray(data?.items)?data.items:[]){if(!x||typeof x!=='object')continue;const name=str(x.name,60).replace(/['’]s$/,'');if(name.length<2)continue;const isNew=!look.has(name.toLowerCase());
   for(const f of Array.isArray(x.new)?x.new:[]){let i=Math.max(0,Math.min(pages.length-1,(parseInt(String(f?.p||'').replace(/\D/g,''))||1)-1));
    if(isNew){while(i<pages.length&&!pages[i].t.includes(name))i++;if(i>=pages.length)continue}
+   /* spoiler check: a name in the fact that the text only uses on a later page moves the fact to that page */
+   {const ft=typeof f==='string'?f:String(f?.t||'');const toks=[...ft.matchAll(/(?<=\S\s+)\p{Lu}[\p{L}'’-]{2,}/gu)].map(m=>m[0].replace(/['’]s$/,'')).filter(w=>!isEnglish(w));
+    for(const w of toks){if(prevText.includes(w))continue;let j=pages.findIndex(p=>p.t.includes(w));if(j>i){i=j;moved++}}}
    const m=per[i];if(!m.has(name))m.set(name,{name,type:x.type,key:x.key,special:x.special,new:[]});m.get(name).new.push(typeof f==='string'?f:{t:f?.t,w:f?.w})}}
+ if(moved)plog(`Spoiler check: moved ${moved} fact${moved===1?'':'s'} to the later page where the text says it`,'warn');
  let added=0,updated=0;
  pages.forEach((p,i)=>{const r=mergePage(p.c,p.k,{items:[...per[i].values()]});added+=r.added;updated+=r.updated;if(r.added)buildIndex()});
  for(const s of Array.isArray(data?.chapters)?data.chapters:[]){const t=str(s?.title,200).toLowerCase(),sum=str(s?.summary,600);if(!sum)continue;
@@ -1425,6 +1453,9 @@ function descJobs(){const jobs=[];
   const keys=[...new Set([sn[0].at,...sn.filter(s=>s.key).map(s=>s.at)])];
   for(const K of keys){if(e.descs?.[K])continue;const notes=[];sn.filter(s=>s.at<=K).forEach(s=>s.facts.forEach((f,i)=>{const t=cleanJunk(f);if(t&&!notes.some(n=>sameFact(n.t,t)))notes.push({t,w:s.w?.[i]??(s.key?3:2)})}));
    if(notes.length)jobs.push({e,K,notes:notes.sort((a,b)=>b.w-a.w).slice(0,16)})}}
+ for(const l of L.links||[]){const me=mergedEnt(l);if(!me)continue;const main=L.entities.find(x=>x.id===l.main);if(!main||main.descs?.[l.at])continue;const notes=[];
+  me.snapshots.filter(s=>s.ai&&s.facts?.length&&s.at!=null&&s.at<=l.at).sort((a,b)=>a.at-b.at).forEach(s=>s.facts.forEach((f,i)=>{const t=cleanJunk(f);if(t&&!notes.some(n=>sameFact(n.t,t)))notes.push({t,w:s.w?.[i]??(s.key?3:2)})}));
+  notes.unshift({t:`Also known as ${me.other.name}`,w:3});jobs.push({e:main,K:l.at,notes:notes.sort((a,b)=>b.w-a.w).slice(0,16)})}
  return jobs.sort((a,b)=>a.K-b.K)}
 async function writeAllDescs(progress){const jobs=descJobs();let done=0;
  for(let i=0;i<jobs.length;){const batch=[jobs[i]];let j=i+1;while(j<jobs.length&&batch.length<12&&jobs[j].K-jobs[i].K<=10*CHUNK){batch.push(jobs[j]);j++}i=j;
@@ -1436,6 +1467,11 @@ async function writeAllDescs(progress){const jobs=descJobs();let done=0;
   for(const d of Array.isArray(data?.d)?data.d:[]){const b=batch[(+d?.n||0)-1];const t=str(d?.text,400).replace(/^["“]|["”]$/g,'');if(!b||!t||junkText(t))continue;b.e.descs=b.e.descs||{};b.e.descs[b.K]=t;done++}
   L.edited=true;await saveLore()}
  return done}
+/* after every page is read: find hidden identities once, then write every description */
+async function finishWiki(){let err=null;AQ.now='Writing descriptions';aiBusy();if(!$('#library').hidden)renderLib();
+ if(!L.ai?.ident){plog('All pages read. Looking for names that are the same person');try{PSTEP={text:'Claude is checking the whole book for names that are the same person',t0:Date.now()};const ni=await findIdentities();PSTEP=null;L.ai.ident=Date.now();await saveLore();plog(ni?`Found ${ni} hidden identit${ni===1?'y':'ies'}: revealed when you reach them`:'No hidden identities found',ni?'ok':'')}catch(e){PSTEP=null;plog('Identity check failed: '+e.message,'err');if(e.kind==='limit'||e.kind==='setup')return e}}
+ plog('Writing the descriptions');try{const nd=await writeAllDescs((d,t)=>{AQ.page=`${d}/${t}`;aiBusy();if(!$('#library').hidden)renderLib()});if(nd)toast('Descriptions written',`${nd} short descriptions, revealed as you read`);plog(`Finished: ${nd} description${nd===1?'':'s'} written. The wiki is ready.`,'ok')}catch(e){err=e}
+ return err}
 /* ---- what Prepare is doing, live ---- */
 function openPrepLog(){panelStack=[()=>openPrepLog()];panel('Wiki progress',`<div id="plogBody"></div>`);refreshPrepLog()}
 function refreshPrepLog(){const el=$('#plogBody');if(!el||$('#panel').hidden||!B)return;
@@ -1453,7 +1489,7 @@ function refreshPrepLog(){const el=$('#plogBody');if(!el||$('#panel').hidden||!B
 async function prepareBook(id){if(!aiReady())return openAI();
  if(!(B&&B.id===id)){const ok=await openBook(id,true);if(!ok)return}
  const todo=[];for(let c=B.start;c<B.end;c++)if(readable(c)&&!aiDone(c))todo.push(c);
- if(!todo.length){toast('Wiki ready','Every chapter is already prepared');renderLib();return}
+ if(!todo.length){if(bigMode()&&(!L.ai?.ident||descJobs().length)){AQ.full=true;AQ.manual=true;AQ.spent=0;AQ.budget=Math.ceil(L.entities.length*2/12)+10;AIRATE.length=0;B.lastErr='';AQ.running=true;aiBusy();renderLib();const err=await finishWiki();AQ.running=false;AQ.full=false;AQ.now='';AQ.page='';if(err){B.lastErr=err.message;toast('Wikibuilder paused',esc(err.message))}renderLib();return}toast('Wiki ready','Every chapter is already prepared');renderLib();return}
  const n=todo.length,free=AIS.provider==='ollama';
  modal(`<h3 style="font:600 22px Literata,serif">${SPARK} Prepare the wiki for “${esc(B.title)}”</h3>
  <p style="margin:0">${free?`The Wikibuilder reads the book from the first chapter, page by page: ${n} chapter${n>1?'s':''}. On every page it notes what we learn about the names there, building on what came before.`:`Claude reads all ${n} chapter${n>1?'s':''} from the start and notes what we learn about every name, page by page.`}</p>
@@ -1991,7 +2027,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.17.0',APP_DATE='2026-12-15 21:09:35';
+const APP_VERSION='2.18.0',APP_DATE='2026-12-15 21:16:47';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
