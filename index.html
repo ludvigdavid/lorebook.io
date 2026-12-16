@@ -452,6 +452,11 @@ html.inapp,html.inapp body{touch-action:manipulation}
 body[data-skin=light] .tg-app .legend,body[data-skin=sepia] .tg-app .legend{background-image:linear-gradient(100deg,transparent 0%,rgba(255,255,255,.6) 50%,transparent 100%),linear-gradient(100deg,color-mix(in srgb,var(--acc) 80%,#fff) 0%,var(--acc) 55%,color-mix(in srgb,var(--acc) 80%,#000) 100%)}
 @keyframes lgwave{0%{background-position:-60% 0,0 0}55%,100%{background-position:160% 0,0 0}}
 @media(prefers-reduced-motion:reduce){.tg-app .legend{animation:none}}
+/* app reading mode: the top bar floats over the page and slides away while you read; a tap on text or a margin brings it back */
+html.inapp #reader .top{position:absolute;top:0;left:0;right:0;z-index:20;transition:transform .35s ease,opacity .35s ease;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+html.inapp #reader.calm .top{transform:translateY(-110%);opacity:0;pointer-events:none}
+html.inapp #reader #page{margin-top:10px}
+@media(prefers-reduced-motion:reduce){html.inapp #reader .top{transition:opacity .2s}}
 </style>
 <div id="panel" hidden><div class="ptop"><h2 id="pTitle"></h2><button id="pBack" class="ghost" hidden>← Back</button><button id="pClose">Close</button></div><div class="pbody" id="pBody"></div></div>
 <div id="modal" hidden><div class="box" id="mBox"></div></div>
@@ -846,8 +851,8 @@ function goChapter(c,atEnd){if(c<0)return;if(c>=B.chapters.length){track();if(!B
 function confirmSkip(c){modal(`<h3 style="font:600 22px Literata,serif">Skip ahead?</h3><p style="margin:0">Jump to <b>${esc(B.chapters[c].title)}</b>. Everything before it will count as read, so characters, places and lore from the skipped chapters will unlock.</p><p class="muted" style="margin:0;font-size:14px">Handy if you've already read the start elsewhere. It can only be undone by resetting progress.</p>${(()=>{if(!aiReady())return'';let n=0;for(let i=B.start;i<c;i++)if(readable(i)&&!aiDone(i))n++;return n?`<label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="skAI" checked style="width:20px;height:20px;flex:none;margin-top:2px"><span>Let the Wikibuilder read the ${n} skipped chapter${n>1?'s':''} in the background, so your wiki is complete <span class="muted">(${n} AI call${n>1?'s':''})</span></span></label>`:''})()}<div class="row"><button class="pri" id="skY">Skip ahead</button><button data-x>Cancel</button></div>`);
  $('#skY').onclick=()=>{const ai=$('#skAI')?.checked;if($('#skAI')&&!ai)ST.aiFrom=Math.max(ST.aiFrom||0,c);$('#modal').hidden=true;$('#panel').hidden=true;panelStack=[];if(ai)B.aiNag=1;advance({c,o:0});render(c,0);if(ai){aiQueue(pendingAI());toast('Wikibuilder is catching up',`${AQ.q.length} chapter${AQ.q.length===1?'':'s'} in the background`)}}}
 function redrawPending(){if(B?.redraw&&$('#pop').hidden&&CUR&&reading()){B.redraw=false;rerenderKeep()}}
-function nextPage(){redrawPending();if(paged()&&CUR.page<CUR.pages-1)showPage(CUR.page+1);else{track();goChapter(CUR.c+1)}}
-function prevPage(){redrawPending();if(paged()&&CUR.page>0)showPage(CUR.page-1);else if(CUR.c>0)goChapter(CUR.c-1,true)}
+function nextPage(){redrawPending();calmDown();if(paged()&&CUR.page<CUR.pages-1)showPage(CUR.page+1);else{track();goChapter(CUR.c+1)}}
+function prevPage(){redrawPending();calmDown();if(paged()&&CUR.page>0)showPage(CUR.page-1);else if(CUR.c>0)goChapter(CUR.c-1,true)}
 function updateFoot(){const pct=pctRead();$('#prog i').style.width=pct+'%';
  const behind=CUR.c<ST.F.c&&ST.F.c>=B.start;
  if(JB&&JB.c===CUR.c&&(paged()?JB.page===CUR.page:Math.abs(JB.o-(ST.cur?.o||0))<5))JB=null;
@@ -1006,6 +1011,8 @@ function openPop(span){
 $('#page').addEventListener('click',e=>{const s=e.target.closest('.nm');if(s&&S.clickable){e.preventDefault();clearTimeout(hovT);openPop(s);POPHOV=false;return}
  const a=e.target.closest('a');if(a&&a.dataset.link){e.preventDefault();const[p,h]=a.dataset.link.split('#');const c=B.chapters.findIndex(x=>x.path===p);if(c>=0){if(locked(c))return confirmSkip(c);render(c);if(h)requestAnimationFrame(()=>{const t=document.getElementById('b-'+h);if(!t)return;if(paged()){showPage(Math.floor((t.getBoundingClientRect().left-$('#content').getBoundingClientRect().left+$('#content').scrollLeft)/CUR.W))}else t.scrollIntoView()})}return}
  const mk=e.target.closest('mark.uh');if(mk&&!(getSelection()?.toString().trim())){e.preventDefault();openHlPop(mk);return}
+ if(INAPP_READER()&&!a&&!e.target.closest('button')){if(!$('#pop').hidden){closePop();return}
+  const sl=getSelection();if(sl&&!sl.isCollapsed&&sl.toString().trim())return;if(e.detail>1)return;toggleCalm();return}
  if(a||e.target.closest('button')||!paged())return;
  if(!$('#pop').hidden){closePop();return}
  const sel=getSelection();if(sel&&!sel.isCollapsed&&sel.toString().trim())return;
@@ -2380,10 +2387,19 @@ async function notePublicBridge(){if(ONPHONE()||AIS.provider!=='bridge'||!AIS.br
 setTimeout(notePublicBridge,2500);setInterval(notePublicBridge,300000);
 window.__lorebook={DB,syncNow};/* for tests and the admin tools */
 
+
+/* app reading mode: the top bar hides while you read */
+const INAPP_READER=()=>document.documentElement.classList.contains('inapp');
+let calmT=0;
+function calmDown(){if(!INAPP_READER())return;clearTimeout(calmT);$('#reader').classList.add('calm')}
+function toggleCalm(){const r=$('#reader');clearTimeout(calmT);if(r.classList.contains('calm')){r.classList.remove('calm');calmT=setTimeout(calmDown,5000)}else r.classList.add('calm')}
+/* opening a book: show the bar briefly, then get out of the way; scrolling (scroll mode) hides it too */
+new MutationObserver(()=>{const r=$('#reader');if(!r.hidden&&INAPP_READER()){r.classList.remove('calm');clearTimeout(calmT);calmT=setTimeout(calmDown,2500)}}).observe($('#reader'),{attributes:true,attributeFilter:['hidden']});
+$('#page').addEventListener('scroll',()=>{if(!paged())calmDown()},{passive:true});
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
 window.lorebookSaved=ok=>{if(!ok)toast('Could not save','Try again')};
 if(window.ReactNativeWebView)document.documentElement.classList.add('inapp');
-const APP_VERSION='2.29.4',APP_DATE='2026-12-16 22:15:06';
+const APP_VERSION='2.30.0',APP_DATE='2026-12-16 22:31:53';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
