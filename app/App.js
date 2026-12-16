@@ -18,9 +18,11 @@ const START = SITE + '?app=ios';
 // so the notch and home-indicator areas match the page (light, sepia, dark or black).
 const INJECT = `
 (function(){
+  // the page background, not buttons or cards that scroll past the edge: only elements nearly as wide as the screen count
   function bgAt(y){
     var el=document.elementFromPoint(innerWidth/2,y);
-    while(el){var c=getComputedStyle(el).backgroundColor;if(c&&c!=='transparent'&&!/rgba\\(.*,\\s*0\\)$/.test(c))return c;el=el.parentElement}
+    while(el){var r=el.getBoundingClientRect(),c=getComputedStyle(el).backgroundColor;
+      if(r.width>=innerWidth*0.9&&c&&c!=='transparent'&&!/rgba\\(.*,\\s*0\\)$/.test(c))return c;el=el.parentElement}
     return getComputedStyle(document.body).backgroundColor||'rgb(255,255,255)';
   }
   var last='';

@@ -1184,6 +1184,9 @@ const AID={provider:'off',bridgePublic:'',bridgeUrl:'http://127.0.0.1:8787',brid
 let AIS={...AID};try{AIS={...AID,...JSON.parse(localStorage.getItem('lorebook.ai')||'{}')}}catch(e){}
 /* phones can't reach the bridge on the PC; when the bridge runs with --tunnel, the PC syncs its public address and phones use that */
 const ONPHONE=()=>!!window.ReactNativeWebView||/[?&]app=/.test(location.search)||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+const bridgeHelp=()=>!ONPHONE()?'Could not reach the bridge. Is the Lorebook bridge window still open on your computer?'
+ :AIS.bridgePublic?'Could not reach your computer through the phone address. Is the Lorebook bridge window open on your PC? If you restarted it, open Lorebook on the PC once, then press Sync now here.'
+ :'Your phone has no address for the bridge yet. On your PC: start the Lorebook bridge shortcut (it opens a phone tunnel) and open Lorebook there while signed in. Then press Sync now here.';
 const bridgeBase=()=>(ONPHONE()&&AIS.bridgePublic)?AIS.bridgePublic:AIS.bridgeUrl;
 const saveAI=()=>{try{localStorage.setItem('lorebook.ai',JSON.stringify(AIS))}catch(e){}};
 const PROV={off:'Off',bridge:'Claude subscription',ollama:'Ollama',anthropic:'Claude API key'};
@@ -1215,7 +1218,7 @@ async function aiCall({task,system=AI_SYS,prompt,json=false,max=3000}){
  const net=m=>e=>{throw new AIErr(ac.signal.aborted?`The AI didn't answer within ${lim/60} minutes. It may be overloaded; try again.`:m,'net')};
  try{
   if(AIS.provider==='bridge'){
-   const r=await fetch(bridgeBase().replace(/\/$/,'')+'/llm',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','X-Lorebook-Code':AIS.bridgeCode.trim()},body:JSON.stringify({task,system,prompt,json,max_tokens:max})}).catch(net('Could not reach the bridge. Is “python lore.py serve” still running on your computer?'));
+   const r=await fetch(bridgeBase().replace(/\/$/,'')+'/llm',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','X-Lorebook-Code':AIS.bridgeCode.trim()},body:JSON.stringify({task,system,prompt,json,max_tokens:max})}).catch(net(bridgeHelp()));
    sent=true;const j=await r.json().catch(()=>({}));
    if(j.backend){AIS.bridgeInfo={backend:j.backend,model:j.model,calls_today:j.calls_today,daily:j.daily,calls_run:j.calls_run,max_calls:j.max_calls};saveAI()}
    if(!r.ok||!j.ok)throw new AIErr(j.message||('Bridge error '+r.status),j.error==='limit'?'limit':j.error==='code'?'setup':'model');
@@ -2357,7 +2360,7 @@ window.__lorebook={DB,syncNow};/* for tests and the admin tools */
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
 window.lorebookSaved=ok=>{if(!ok)toast('Could not save','Try again')};
 if(window.ReactNativeWebView)document.documentElement.classList.add('inapp');
-const APP_VERSION='2.29.1',APP_DATE='2026-12-16 22:03:41';
+const APP_VERSION='2.29.2',APP_DATE='2026-12-16 22:07:23';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
