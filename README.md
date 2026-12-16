@@ -16,7 +16,7 @@ python lore.py serve
 3. In Lorebook: **Connect AI → Claude subscription**, paste the pairing code the bridge printed, press **Test connection**.
 4. Read. The Wikibuilder reads along a couple of pages ahead of you (one small call per page) and keeps the wiki ready: notes per name, chapter summaries and names the rules missed. With Claude, that's many small calls per book, so mind your limits. Use **Ask** in the top bar, **Ask AI** on selected text, **Update with AI** on a card and **Write a recap** in Story so far.
 
-Keep the bridge window open while you read. Chrome may ask to let the site reach devices on your local network: allow it. Safari may refuse to talk to a local helper at all; use Chrome, Edge or Firefox.
+Keep the bridge window open while you read. To use it from your phone too, install cloudflared (`winget install --id Cloudflare.cloudflared`) and start the bridge with `python lore.py serve --tunnel`: it gets a temporary https address, and once Lorebook is open on the computer (signed in), the address syncs to your phone. Chrome may ask to let the site reach devices on your local network: allow it. Safari may refuse to talk to a local helper at all; use Chrome, Edge or Firefox.
 
 ### Staying inside your plan's limits
 

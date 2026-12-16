@@ -790,6 +790,7 @@ def serve(argv):
     ap.add_argument('--max-calls', type=int, default=None, help='stop answering after this many calls in this session (default: 60 for claude)')
     ap.add_argument('--max-chars', type=int, default=120000, help='refuse prompts longer than this')
     ap.add_argument('--new-code', action='store_true', help='make a new pairing code')
+    ap.add_argument('--tunnel', action='store_true', help='also open a Cloudflare quick tunnel, so your phone can reach the bridge (needs cloudflared)')
     args = ap.parse_args(argv)
     if not args.backend: args.backend = 'claude'
     setup_ai(args)
@@ -807,10 +808,39 @@ def serve(argv):
         if not (shutil.which('claude') or shutil.which('claude.cmd')):
             sys.exit('Claude Code was not found. Install it (https://code.claude.com), run "claude" once and log in with your Claude account.')
 
+    tunnel = {}
+    def start_tunnel():
+        # a free Cloudflare quick tunnel gives the bridge a temporary https address that phones can reach
+        import shutil, subprocess
+        exe = shutil.which('cloudflared') or shutil.which('cloudflared.exe')
+        if not exe:
+            for c in (r'C:\Program Files (x86)\cloudflared\cloudflared.exe', r'C:\Program Files\cloudflared\cloudflared.exe'):
+                if os.path.exists(c): exe = c; break
+        if not exe:
+            print('  Tunnel: cloudflared is not installed. On Windows run:  winget install --id Cloudflare.cloudflared')
+            return
+        try:
+            proc = subprocess.Popen([exe, 'tunnel', '--no-autoupdate', '--url', f'http://localhost:{args.port}'],
+                                    stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace')
+        except Exception as ex:
+            print(f'  Tunnel: could not start cloudflared ({ex})'); return
+        tunnel['proc'] = proc
+        def watch():
+            for line in proc.stdout:
+                m = re.search(r'https://[a-z0-9-]+\.trycloudflare\.com', line)
+                if m and not tunnel.get('url'):
+                    tunnel['url'] = m.group(0)
+                    print(f'''
+  Phone address: {tunnel['url']}
+  Open Lorebook on this computer once and it is synced to your phone automatically.
+''')
+        threading.Thread(target=watch, daemon=True).start()
+
     def status():
         u = usage_today()
         return {'ok': True, 'app': 'lorebook-bridge', 'version': 2, 'backend': args.backend, 'model': args.model,
-                'calls_run': args.budget.used, 'max_calls': args.max_calls, 'calls_today': u['calls'], 'daily': args.daily}
+                'calls_run': args.budget.used, 'max_calls': args.max_calls, 'calls_today': u['calls'], 'daily': args.daily,
+                'public': tunnel.get('url', '')}
 
     class H(BaseHTTPRequestHandler):
         def log_message(self, *a): pass
@@ -874,8 +904,13 @@ Lorebook AI bridge is running.
 
 In Lorebook: AI -> Claude subscription (bridge) -> paste the code. Keep this window open while you read.
 Press Ctrl+C to stop.''')
+    if args.tunnel: start_tunnel()
     try: srv.serve_forever()
     except KeyboardInterrupt: print('\nBridge stopped.')
+    finally:
+        if tunnel.get('proc'):
+            try: tunnel['proc'].terminate()
+            except Exception: pass
 
 if __name__ == '__main__':
     if len(sys.argv) > 1 and sys.argv[1] == 'serve': serve(sys.argv[2:])

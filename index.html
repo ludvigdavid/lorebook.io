@@ -1180,8 +1180,11 @@ function openRecap(){const F=ST.F,sums=L.chapterSummaries||{},anySum=Object.keys
    Providers: the local bridge (lore.py serve -> Claude Code -> your Claude subscription), Ollama, or a Claude API key.
    Every call is counted against a daily limit kept in this browser; the bridge keeps its own limits too. */
 const SPARK='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="flex:none"><path d="M12 2l1.9 6.1L20 10l-6.1 1.9L12 18l-1.9-6.1L4 10l6.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z" opacity=".7"/></svg>';
-const AID={provider:'off',bridgeUrl:'http://127.0.0.1:8787',bridgeCode:'',bridgeInfo:null,ollamaUrl:'http://127.0.0.1:11434',ollamaModel:'qwen2.5:7b',apiKey:'',apiModel:'claude-haiku-5-5',cap:60,auto:true,onTap:true,maxChars:48000,capOllama:false,paidAuto:false,paidTap:false};
+const AID={provider:'off',bridgePublic:'',bridgeUrl:'http://127.0.0.1:8787',bridgeCode:'',bridgeInfo:null,ollamaUrl:'http://127.0.0.1:11434',ollamaModel:'qwen2.5:7b',apiKey:'',apiModel:'claude-haiku-5-5',cap:60,auto:true,onTap:true,maxChars:48000,capOllama:false,paidAuto:false,paidTap:false};
 let AIS={...AID};try{AIS={...AID,...JSON.parse(localStorage.getItem('lorebook.ai')||'{}')}}catch(e){}
+/* phones can't reach the bridge on the PC; when the bridge runs with --tunnel, the PC syncs its public address and phones use that */
+const ONPHONE=()=>!!window.ReactNativeWebView||/[?&]app=/.test(location.search)||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+const bridgeBase=()=>(ONPHONE()&&AIS.bridgePublic)?AIS.bridgePublic:AIS.bridgeUrl;
 const saveAI=()=>{try{localStorage.setItem('lorebook.ai',JSON.stringify(AIS))}catch(e){}};
 const PROV={off:'Off',bridge:'Claude subscription',ollama:'Ollama',anthropic:'Claude API key'};
 const AI_SYS="You are Lorebook, a spoiler-free reading companion. You only know what is in the text you are given. Never use outside knowledge of this book, its sequels, adaptations or author, even if you recognise it, and never hint at anything that has not happened yet in the given text. Reply with JSON only when asked for JSON.";
@@ -1212,7 +1215,7 @@ async function aiCall({task,system=AI_SYS,prompt,json=false,max=3000}){
  const net=m=>e=>{throw new AIErr(ac.signal.aborted?`The AI didn't answer within ${lim/60} minutes. It may be overloaded; try again.`:m,'net')};
  try{
   if(AIS.provider==='bridge'){
-   const r=await fetch(AIS.bridgeUrl.replace(/\/$/,'')+'/llm',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','X-Lorebook-Code':AIS.bridgeCode.trim()},body:JSON.stringify({task,system,prompt,json,max_tokens:max})}).catch(net('Could not reach the bridge. Is “python lore.py serve” still running on your computer?'));
+   const r=await fetch(bridgeBase().replace(/\/$/,'')+'/llm',{method:'POST',signal:ac.signal,headers:{'Content-Type':'application/json','X-Lorebook-Code':AIS.bridgeCode.trim()},body:JSON.stringify({task,system,prompt,json,max_tokens:max})}).catch(net('Could not reach the bridge. Is “python lore.py serve” still running on your computer?'));
    sent=true;const j=await r.json().catch(()=>({}));
    if(j.backend){AIS.bridgeInfo={backend:j.backend,model:j.model,calls_today:j.calls_today,daily:j.daily,calls_run:j.calls_run,max_calls:j.max_calls};saveAI()}
    if(!r.ok||!j.ok)throw new AIErr(j.message||('Bridge error '+r.status),j.error==='limit'?'limit':j.error==='code'?'setup':'model');
@@ -1726,7 +1729,7 @@ async function aiRecap(){const s=sumsUpTo(ST.F.c+(chDone(ST.F.c)?1:0),20000);if(
 
 /* ---- setup panel ---- */
 async function aiTest(){const o=$('#aiTestOut');o.className='muted';o.textContent='Testing…';
- try{if(AIS.provider==='bridge'){const r=await fetch(AIS.bridgeUrl.replace(/\/$/,'')+'/health',{headers:{'X-Lorebook-Code':AIS.bridgeCode.trim()}}).catch(()=>{throw new AIErr('Could not reach the bridge at '+AIS.bridgeUrl+'. Start it with “python lore.py serve” and keep the window open.')});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new AIErr(j.message||'Bridge error '+r.status);AIS.bridgeInfo=j;saveAI();o.className='okmsg';o.textContent=`Connected: ${j.backend==='claude'?'Claude subscription':j.backend} · model ${j.model} · ${j.calls_today}/${j.daily||'∞'} bridge calls today`}
+ try{if(AIS.provider==='bridge'){const r=await fetch(bridgeBase().replace(/\/$/,'')+'/health',{headers:{'X-Lorebook-Code':AIS.bridgeCode.trim()}}).catch(()=>{throw new AIErr('Could not reach the bridge at '+AIS.bridgeUrl+'. Start it with “python lore.py serve” and keep the window open.')});const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw new AIErr(j.message||'Bridge error '+r.status);AIS.bridgeInfo=j;saveAI();o.className='okmsg';o.textContent=`Connected: ${j.backend==='claude'?'Claude subscription':j.backend} · model ${j.model} · ${j.calls_today}/${j.daily||'∞'} bridge calls today`}
   else if(AIS.provider==='ollama'){const r=await fetch(AIS.ollamaUrl.replace(/\/$/,'')+'/api/tags').catch(()=>{throw new AIErr('Could not reach Ollama. Start it with OLLAMA_ORIGINS="*" set so this page may talk to it.')});const j=await r.json();const ms=(j.models||[]).map(m=>m.name);o.className=ms.includes(AIS.ollamaModel)?'okmsg':'';o.textContent=ms.includes(AIS.ollamaModel)?`Connected · ${AIS.ollamaModel} is installed`:`Connected, but “${AIS.ollamaModel}” isn't installed. Installed: ${ms.join(', ')||'none'}`}
   else{const t=await aiCall({task:'test',prompt:'Reply with the single word OK.',max:5});o.className='okmsg';o.textContent='Connected · the API answered: '+t.slice(0,20)}
   renderLibAI()}
@@ -2335,12 +2338,16 @@ function openAccount(){const ago=t=>{if(!t)return'never';const s=(Date.now()-t)/
  if(q.has('code')||q.has('error_description')){await finishLogin(location.href).catch(e=>toast('Sign-in failed',esc(e.message||e)));q.delete('code');q.delete('error');q.delete('error_description');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''))}
  else if(localStorage.getItem('lorebook.auth'))sbInit().catch(()=>{})})();
 addEventListener('visibilitychange',()=>{if(document.hidden&&SBU)syncNow(true)});
+async function notePublicBridge(){if(ONPHONE()||AIS.provider!=='bridge'||!AIS.bridgeCode)return;
+ try{const r=await fetch(AIS.bridgeUrl.replace(/\/$/,'')+'/health',{headers:{'X-Lorebook-Code':AIS.bridgeCode.trim()}});if(!r.ok)return;const j=await r.json();
+  if(j.public&&j.public!==AIS.bridgePublic){AIS.bridgePublic=j.public;saveAI();if(SBU)syncNow(true)}}catch(e){}}
+setTimeout(notePublicBridge,2500);setInterval(notePublicBridge,300000);
 window.__lorebook={DB,syncNow};/* for tests and the admin tools */
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
 window.lorebookSaved=ok=>{if(!ok)toast('Could not save','Try again')};
 if(window.ReactNativeWebView)document.documentElement.classList.add('inapp');
-const APP_VERSION='2.28.8',APP_DATE='2026-12-16 21:53:25';
+const APP_VERSION='2.29.0',APP_DATE='2026-12-16 21:56:14';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
