@@ -447,6 +447,11 @@ html.inapp .herotx .row{justify-content:center;flex-wrap:wrap}
 html.inapp .lib-head .herotx .tag{order:2;font-size:21px;margin:-8px 0 20px;text-align:center}
 .tg-app{display:none}html.inapp .tg-web{display:none}html.inapp .tg-app{display:inline}
 html.inapp,html.inapp body{touch-action:manipulation}
+/* "as you read": a soft, translucent wave of light passes through the letters */
+.tg-app .legend{background-image:linear-gradient(100deg,transparent 0%,rgba(255,255,255,.55) 50%,transparent 100%),linear-gradient(100deg,#ff8a7a 0%,#f0475e 55%,#c42a48 100%);background-size:45% 100%,100% 100%;background-repeat:no-repeat;background-position:-60% 0,0 0;animation:lgwave 4.5s ease-in-out infinite}
+body[data-skin=light] .tg-app .legend,body[data-skin=sepia] .tg-app .legend{background-image:linear-gradient(100deg,transparent 0%,rgba(255,255,255,.6) 50%,transparent 100%),linear-gradient(100deg,#e8573f 0%,#d6334a 55%,#a51f3d 100%)}
+@keyframes lgwave{0%{background-position:-60% 0,0 0}55%,100%{background-position:160% 0,0 0}}
+@media(prefers-reduced-motion:reduce){.tg-app .legend{animation:none}}
 </style>
 <div id="panel" hidden><div class="ptop"><h2 id="pTitle"></h2><button id="pBack" class="ghost" hidden>← Back</button><button id="pClose">Close</button></div><div class="pbody" id="pBody"></div></div>
 <div id="modal" hidden><div class="box" id="mBox"></div></div>
@@ -2335,7 +2340,7 @@ window.__lorebook={DB,syncNow};/* for tests and the admin tools */
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
 window.lorebookSaved=ok=>{if(!ok)toast('Could not save','Try again')};
 if(window.ReactNativeWebView)document.documentElement.classList.add('inapp');
-const APP_VERSION='2.28.7',APP_DATE='2026-12-16 21:51:55';
+const APP_VERSION='2.28.8',APP_DATE='2026-12-16 21:53:25';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
