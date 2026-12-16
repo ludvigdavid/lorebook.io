@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>if(/[?&]app=/.test(location.search)||window.ReactNativeWebView)document.documentElement.classList.add('inapp')</script>
 <title>Lorebook — fantasy reading, powered by AI</title>
 <meta name="claude:search" content="Lorebook: AI-powered, spoiler-free fantasy reading. An ebook reader (EPUB, MOBI, AZW3) with an AI Wikibuilder that shows only what you have read: it builds a spoiler-free wiki of the book with pages that grow chapter by chapter, answers questions about the book, recaps the story and finds names, places and lore terms. Tap a name in the text to see what you know about them so far; characters unlock as collectible cards that level up, with XP and achievements. Reading settings cover fonts, text size, themes including dark mode, highlighting and popup style. Similar to Kindle X-Ray combined with a trading-card collection.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -61,7 +62,7 @@ h1,h2,h3{line-height:1.1;margin:0}
 .scbar{display:flex;gap:10px;align-items:center;padding:10px 16px;border-bottom:1px solid #2c2d35;font:600 12.5px var(--ui);color:#e7e5ec;white-space:nowrap;overflow:hidden}.scbar .scch{color:#9a98a6;font-weight:500;overflow:hidden;text-overflow:ellipsis}
 .scpage{padding:18px clamp(18px,7%,64px);font:18px/1.75 Literata,Georgia,serif;text-align:justify;hyphens:auto}.scpage p{margin:0 0 14px}
 .snm{font-weight:700;border-radius:4px;transition:background .25s,box-shadow .25s}.snm.t-character{color:#ef4d64}.snm.t-place{color:#3d93e8}.snm.t-group{color:#b55ad0}.snm.t-term{color:#46b863}
-.snm[data-s=strider],.snm[data-s=riders],.snm[data-s=ring],.snm[data-s=butterbur]{white-space:nowrap}
+.snm[data-s=ahab],.snm[data-s=whale],.snm[data-s=gold],.snm[data-s=starbuck]{white-space:nowrap}
 .snm.on{background:rgba(214,51,74,.22);box-shadow:0 0 0 3px rgba(214,51,74,.22)}
 .sccur{position:absolute;left:0;top:0;z-index:3;opacity:0;transition:transform 1s cubic-bezier(.45,.05,.25,1),opacity .3s;pointer-events:none}.sccur.vis{opacity:1}.sccur svg{display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.5))}
 .sccur i{position:absolute;left:-10px;top:-10px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;opacity:0}.sccur.tap i{animation:sctap .5s ease-out}@keyframes sctap{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(1.6)}}
@@ -432,6 +433,13 @@ body:not(.rarity) .tcard .rar{display:none}
 #modal .box{background:var(--bg);border-radius:16px;padding:18px;width:min(520px,100%);max-height:90vh;overflow:auto;display:grid;gap:12px}
 #modal label{display:grid;gap:4px;font-size:14px}
 #busy{position:fixed;inset:0;z-index:80;background:color-mix(in srgb,var(--bg) 85%,transparent);display:grid;place-items:center;font:600 18px Literata,serif;text-align:center;padding:20px}
+/* inside the iPhone app the front page is just your library: no tour, no sales copy */
+html.inapp .lib-head .showcase,html.inapp #tour,html.inapp .herotx .tag,html.inapp .herotx .lead,html.inapp .herotx .chips,html.inapp #fan{display:none!important}
+html.inapp .lib-head,html.inapp .lib-head:has(.showcase){display:flex!important;flex-direction:column;align-items:center;padding-bottom:24px}
+html.inapp .lib-head h1.herotitle{order:1;margin-top:34px;margin-bottom:18px}html.inapp .herotx .row{order:6;width:100%;max-width:520px}html.inapp .herotx .row button{flex:1 1 auto}html.inapp .herotx .aistate{order:7}
+html.inapp .herotx{display:contents!important}
+html.inapp .herotx .row{justify-content:center;flex-wrap:wrap}
+.book .acts button:not(.bin){flex:1 1 auto}
 </style>
 <div id="panel" hidden><div class="ptop"><h2 id="pTitle"></h2><button id="pBack" class="ghost" hidden>← Back</button><button id="pClose">Close</button></div><div class="pbody" id="pBody"></div></div>
 <div id="modal" hidden><div class="box" id="mBox"></div></div>
@@ -1821,7 +1829,7 @@ function openAdmin(){if(!isAdmin())return openSettings();panelStack=[()=>openSet
  $('#pBody').onclick=async e=>{const b=e.target.closest('[data-adm]');if(!b)return;const t=ADMIN_TOOLS.find(x=>x.id===b.dataset.adm),out=$('#admo-'+t.id);b.disabled=true;try{const r=await t.run(out);if(r!=null)out.innerHTML=r}catch(err){out.textContent='Failed: '+err.message}b.disabled=false}}
 function openSettings(){setTimeout(applyS,0);
  const sw=['#d6334a','#e8590c','#e8a317','#2f9e44','#0c8599','#1c7ed6','#5f3dc4','#c2255c','#495057'];
- panel('Settings',`<div class="setwrap"><div class="pv"><small>Preview — updates as you change settings. The first “Frodo” is a first appearance, the second a later mention.</small><div class="frame" id="pvFrame"><div class="content" id="pv"><h3>The road east</h3><p><span class="nm first" data-t="character">Frodo</span> watched the road wind east from <span class="nm first" data-t="place">Bag End</span>, past the last hedges of the <span class="nm first" data-t="place">Shire</span>, with <span class="nm first" data-t="term">the Ring</span> heavy in his pocket. Somewhere behind him a lamp was still burning, and the evening smelled of rain.</p><p>By morning <span class="nm first" data-t="character">Gandalf</span> would be gone again on some errand of his own, and <span class="nm" data-t="character">Frodo</span> would be left wondering how far the <span class="nm" data-t="place">Shire</span> really reached.</p></div></div></div>
+ panel('Settings',`<div class="setwrap"><div class="pv"><small>Preview: updates as you change settings. “Captain Peleg” is a first appearance, the “Peleg” after it a later mention.</small><div class="frame" id="pvFrame"><div class="content" id="pv"><h3>The Ship</h3><p>“<span class="nm first" data-t="character">Captain Peleg</span>,” said I, “I have a friend with me who wants to ship too; shall I bring him down to-morrow?”</p><p>“To be sure,” said <span class="nm" data-t="character">Peleg</span>. “Fetch him along, and we’ll look at him.”</p><p>And, after signing the papers, off I went; nothing doubting but that I had done a good morning’s work, and that the <span class="nm first" data-t="place">Pequod</span> was the identical ship that <span class="nm first" data-t="term">Yojo</span> had provided to carry <span class="nm first" data-t="character">Queequeg</span> and me round the Cape.</p></div></div></div>
  <div class="set">
  <button class="up" id="setAI" style="margin-top:4px">${SPARK}AI engine${aiReady()?' · '+esc(aiLabel()):': not connected'}</button>
  <h3>Text</h3>
@@ -2029,7 +2037,7 @@ $('#aiBtn').onclick=()=>openAI();
 addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();const f=[...e.dataTransfer.files].find(f=>/\.(epub|mobi|azw3?|prc|lorebook)$/i.test(f.name));if(f)addEpub(f)});
 
 /* product tour on the front page: static mockups built from the same parts as the real app (sample-story names) */
-(()=>{const ents=[['Frodo Baggins','character'],['Gandalf','character'],['Rivendell','place'],['The One Ring','term'],['Strider','character'],['Aragorn','character'],['Sam','character'],['Bree','place']];
+(()=>{const ents=[['Captain Ahab','character'],['Queequeg','character'],['Starbuck','character'],['Ishmael','character'],['Captain Peleg','character'],['Nantucket','place'],['the Pequod','place'],['The Gold Ounce','term']];
  IDX={ents:new Map(ents.map(([n,t])=>[n,{name:n,type:t}]))};const P=n=>placeholder(n);
  const card=(n,t,r,lv)=>`<div class="tcard" data-r="${r}"><img src="${P(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`;
  const N=(t,txt,f)=>`<span class="nm${f?' first':''}" data-t="${t}">${txt}</span>`;
@@ -2041,7 +2049,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  ['Ask the book anything','Who was that again? What does that word mean? What just happened? Ask in plain words and get an answer built only from the chapters you\'ve read.',['Characters, places, words and plot','Select any passage and tap Ask AI','Says so when the book hasn\'t told you yet'],
   `<div class="mk"><div class="ask" style="padding:18px"><div class="shield" style="margin:0 0 12px">${SHIELD}<span>Answers use only the 3 chapters you've reached.</span></div><div class="msgs demo" id="askDemo" style="max-height:none"></div><div class="askrow mock"><div class="fakein" id="askFake"><span class="hint">Ask anything about what you've read…</span></div><span class="fakebtn" id="askFakeBtn">Ask</span></div></div></div>`],
  ['A wiki that grows with you','Every character, place and piece of lore gets its own wiki page, and it only knows what you know. Meet someone new and their page is a few lines. Keep reading and the Wikibuilder fills it in: who they are, what they\'ve done, how they look, who they\'re connected to.',['Starts small, grows page by page','Names in every page link to their own cards','Hidden identities merge only when the book reveals them'],
-  `<div class="mk"><div class="bar2"><i></i><i></i><i></i><span style="margin-left:6px">The Inn at Bree · 3 / 12</span></div><div class="pg"><p>That evening ${N('character','Sam')} kept close to the fire. The common room of the inn at ${N('place','Bree',1)} was louder than any tavern in the ${N('place','Shire')}, and every face in it seemed to turn their way.</p><p>In the corner sat a tall man in a weathered cloak, his hood drawn low. The innkeeper called him ${N('character','Strider',1)}.</p><p>${N('character','Frodo')} felt ${N('term','the Ring')} in his pocket and wished that ${N('character','Gandalf')} were there.</p></div>
+  `<div class="mk"><div class="bar2"><i></i><i></i><i></i><span style="margin-left:6px">The Ship · 3 / 12</span></div><div class="pg"><p>And, after signing the papers, off I went; nothing doubting but that I had done a good morning’s work, and that the ${N('place','Pequod',1)} was the identical ship that ${N('term','Yojo')} had provided to carry ${N('character','Queequeg')} and me round the Cape.</p><p>Turning back I accosted ${N('character','Captain Peleg')}, inquiring where ${N('character','Captain Ahab',1)} was to be found.</p><p>“He’s a grand, ungodly, god-like man, ${N('character','Captain Ahab')}; doesn’t speak much; but, when he does speak, then you may well listen.”</p></div>
   <div class="mpop grow" id="growPop" aria-live="polite"></div></div>`],
  ['Never lose the thread','Back after a week? Get a short "previously" written from everything you\'ve read, plus a summary of every chapter and who you met in it.',['AI recap of the story so far','Summaries for every finished chapter','Your highlights in context'],
   `<div class="mk rcmk" style="padding:20px 22px;text-align:left"><div id="rcmkLive"><div class="recap" style="margin:0"><div class="row" style="justify-content:space-between;align-items:center"><b style="display:flex;gap:6px;align-items:center">${SPARK} Previously…</b><span class="fakebtn sm" id="rcBtn">Write a recap</span></div><div class="rctxt" id="rcTxt"></div></div><div id="rcCh"></div></div></div>`],
@@ -2061,12 +2069,12 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
 
  /* the growing page: same card at three points in the book */
  const GROW=[
-  {n:'Ch 9',nm:'Strider',lv:1,m:3,s:'A tall, weathered stranger sitting alone in a corner of the inn at Bree. The innkeeper calls him Strider.',f:['Wears a travel-stained cloak, hood drawn low'],k:4},
-  {n:'Ch 10',nm:'Aragorn',aka:'Strider',rev:1,lv:2,m:27,s:'A Ranger of the wild, known in Bree as Strider. A letter from Gandalf reveals his true name, Aragorn, and vouches for him as a friend.',f:['Offers to guide the hobbits','Warns them about the Black Riders','His real name is Aragorn'],k:2},
-  {n:'Ch 11',nm:'Aragorn',aka:'Strider',lv:3,m:64,s:'The hobbits\' guide through the wild: a Ranger who knows the old roads, the old songs and the old dangers, and who stands between them and the Riders.',f:['Guides the hobbits toward Rivendell','Knows the lore of the old kingdoms','Has a gift for healing','Trusted by Gandalf'],k:1}];
- let gi=0,gT=null;const IMG={Strider:P('Strider'),Aragorn:P('Aragorn')};
+  {n:'Ch 16',nm:'Captain Ahab',lv:1,m:4,s:'The captain of the Pequod, still unseen. Captain Peleg says he keeps to his cabin, and calls him a grand, ungodly, god-like man.',f:['Doesn\'t speak much, but is worth listening to'],k:4},
+  {n:'Ch 28',nm:'Captain Ahab',lv:2,m:31,s:'The Pequod\'s captain, who stayed hidden for days after the ship sailed. At last he stands on deck, on a leg made of whale ivory.',f:['Walks on an ivory leg made from a whale\'s jaw','Braces it in a hole bored in the deck','Rarely speaks to the crew'],k:2},
+  {n:'Ch 36',nm:'Captain Ahab',rev:'the white whale Ahab hunts is Moby Dick',lv:3,m:64,s:'The Pequod\'s captain, an old whaleman on an ivory leg. He has sworn the whole crew to hunt the white whale that took his leg.',f:['Nailed a gold ounce to the mainmast as a reward','Lost his leg to Moby Dick','Starbuck calls his vengeance madness','The crew swear to join the hunt'],k:1}];
+ let gi=0,gT=null;const IMG={'Captain Ahab':P('Captain Ahab')};
  function growHTML(gi){const g=GROW[gi];return`<div class="gsteps" role="tablist" aria-label="How far you've read">${GROW.map((x,i)=>`<button role="tab" aria-selected="${i===gi}" class="${i===gi?'on':''}" data-gi="${i}">${x.n}</button>`).join('')}<span>how far you've read</span></div>
-  ${g.rev?`<div class="reveal">${SPARK}<span><b>New name learned</b> · the stranger called Strider is Aragorn</span></div>`:''}
+  ${g.rev?`<div class="reveal">${SPARK}<span><b>Revealed</b> · ${g.rev}</span></div>`:''}
   <div class="ph"><img src="${IMG[g.nm]}" alt=""><div><h3>${g.nm} <span class="aitag">AI</span></h3><div class="row" style="gap:6px;margin-top:3px"><span class="chip t-character">Character</span>${pips(g.lv)}</div>${g.aka?`<div class="muted" style="font-size:12px;margin-top:2px">Also called ${g.aka}</div>`:''}</div></div>
   <div class="pop-sum" style="font-size:14px">${g.s}</div><ul class="gfacts">${g.f.map(x=>`<li>${x}</li>`).join('')}</ul>
   <div class="muted" style="font-size:12px">Updated after chapter ${g.n.slice(3)} · ${g.m} mentions so far</div>`}
@@ -2076,8 +2084,8 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#growPop').onclick=e=>{const b=e.target.closest('[data-gi]');if(b){gi=+b.dataset.gi;drawGrow();cycle()}};
 
  /* the chat demo: type, send, think, answer, loop */
- const CHAT=[['Who is Strider again?','A weathered Ranger who sat alone in the corner of the inn at Bree. The innkeeper said he is one of the wandering folk, and he seemed to know far more about the hobbits than he should.'],
-  ['Is he a friend?','The book hasn\'t told you that yet. So far Frodo doesn\'t know whether to trust him.']];
+ const CHAT=[['Who is Queequeg again?','A tattooed harpooneer from an island in the South Seas. Ishmael had to share a bed with him at the Spouter-Inn in New Bedford, and after a frightening first night the two became close friends.'],
+  ['Will Ahab find the whale?','The book hasn\'t told you that yet. So far Ahab has only nailed a gold coin to the mast and sworn the crew to the hunt.']];
  let chatRun=0,chatVis=false;
  const showAll=()=>{$('#askDemo').innerHTML=CHAT.map(([q,a])=>ASKM(q,a)).join('')};
  async function playChat(){const run=++chatRun,box=$('#askDemo'),fin=$('#askFake'),btn=$('#askFakeBtn');
@@ -2098,9 +2106,9 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  else{new IntersectionObserver(es=>{chatVis=es.some(e=>e.isIntersecting)},{threshold:.3}).observe($('#askDemo'));playChat()}
 
  /* the recap demo: press, think, write, then chapter summaries */
- const RECAP='Frodo has left the Shire with Sam, Merry and Pippin, carrying the Ring Bilbo left him. Black Riders are hunting them. Gandalf never came back as promised, and at the inn in Bree a stranger called Strider seems to know exactly who they are.';
- const RCH=[['The Inn at Bree','The hobbits reach Bree and take rooms at the inn, where Frodo\'s song goes wrong in front of the whole common room.',[['Strider','character'],['Bree','place']]],
-  ['The Old Forest Road','Leaving the road, the hobbits cut through the Old Forest, where the trees seem to close in around them.',[['the Old Forest','place']]]];
+ const RECAP='Ishmael has signed on to the Pequod, a Nantucket whaler, together with his friend Queequeg. For days after sailing, Captain Ahab stayed hidden in his cabin. Now he has nailed a gold coin to the mainmast and sworn the crew to hunt the white whale that took his leg: Moby Dick.';
+ const RCH=[['The Quarter-Deck','Ahab calls the whole crew aft, nails a gold coin to the mainmast and promises it to whoever first sights the white whale.',[['Moby Dick','character'],['Tashtego','character']]],
+  ['The Ship','Ishmael picks the Pequod and signs on with its owners, Captain Peleg and Captain Bildad. The captain himself stays out of sight.',[['the Pequod','place'],['Captain Peleg','character']]]];
  const rcIdle='<p class="muted" style="font:14px var(--ui)">A short AI recap of everything you\'ve read so far.</p>';
  const rcChHTML=([t,s,n])=>`<div class="rcch pop"><h3>${t}</h3><p>${s}</p><div class="rcnew"><span class="muted">New in this chapter:</span> ${n.map(([x,ty])=>`<span style="color:var(--c-${ty})">${x}</span>`).join(' · ')}</div></div>`;
  let rcRun=0,rcVis=false;
@@ -2129,19 +2137,19 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  /* ---- the showcase at the top: a page of a book, a name is tapped, its wiki card opens ---- */
  {const SC=$('#showcase');if(SC){
   const N=(id,t,txt)=>`<span class="snm t-${t}" data-s="${id}">${txt}</span>`;
-  SC.innerHTML=`<div class="scframe"><div class="scbar"><span>The Fellowship of the Ring</span><span class="scch">CHAPTER 10 · STRIDER</span></div>
+  SC.innerHTML=`<div class="scframe"><div class="scbar"><span>Moby-Dick</span><span class="scch">CHAPTER 36 · THE QUARTER-DECK</span></div>
    <div class="scpage" id="scPage" lang="en">
-    <p>Rain hammered the windows of ${N('pony','place','The Prancing Pony')}. In the darkest corner, ${N('strider','character','Strider')} leaned forward, his face lost in the shadow of his hood. ‘You have been careless,’ he said quietly. ‘The ${N('riders','group','Black Riders')} rode through ${N('bree','place','Bree')} tonight, and they are asking for a hobbit named Baggins.’ ${N('frodo','character','Frodo')} felt ${N('ring','term','the Ring')} grow heavy in his pocket.</p>
-    <p>${N('sam','character','Sam')} was on his feet at once. ‘And who are you to tell us that?’ But ${N('strider','character','Strider')} was watching the door, where ${N('butterbur','character','Barliman Butterbur')} came bustling in with a crumpled letter. ‘From ${N('gandalf','character','Gandalf')},’ the landlord whispered. ‘I clean forgot it, I did.’</p>
-    <p>${N('frodo','character','Frodo')} broke the seal with shaking fingers. The note was short and hurried: the ${N('riders','group','Riders')} are abroad, it said, and you may trust a man called ${N('strider','character','Strider')}. Somewhere beyond the gate of ${N('bree','place','Bree')}, a horse snorted in the dark, and the hobbits held their breath.</p>
+    <p>“All ye ${N('crew','group','mast-headers')} have before now heard me give orders about a ${N('whale','character','white whale')}. Look ye! d’ye see this ${N('gold','term','Spanish ounce of gold')}?” holding up a broad bright coin to the sun, “it is a sixteen dollar piece, men. D’ye see it? Mr. ${N('starbuck','character','Starbuck')}, hand me yon top-maul.”</p>
+    <p>While the mate was getting the hammer, ${N('ahab','character','Ahab')}, without speaking, was slowly rubbing the ${N('gold','term','gold piece')} against the skirts of his jacket, as if to heighten its lustre, and without using any words was meanwhile lowly humming to himself, producing a sound so strangely muffled and inarticulate that it seemed the mechanical humming of the wheels of his vitality in him.</p>
+    <p>Receiving the top-maul from ${N('starbuck','character','Starbuck')}, he advanced towards the main-mast with the hammer uplifted in one hand, exhibiting the gold with the other, and with a high raised voice exclaiming: “Whosoever of ye raises me a white-headed whale with a wrinkled brow and a crooked jaw; whosoever of ye raises me that white-headed whale, with three holes punctured in his starboard fluke, look ye, whosoever of ye raises me that same ${N('whale','character','white whale')}, he shall have this gold ounce, my boys!”</p>
    </div>
    <div class="sccur" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.5L10 19z" fill="#fff" stroke="#16171c" stroke-width="1.5" stroke-linejoin="round"/></svg><i></i></div>
    <div class="scpop" id="scPop" aria-live="off"></div></div>`;
   const CARDS={
-   strider:{n:'Strider',t:'character',lv:4,m:23,d:'Strider is a grim Ranger who watches the hobbits at [The Prancing Pony] and warns [Frodo] of danger.',b:['Warns that the [Black Riders] are hunting for a Baggins','[Sam] does not trust him'],more:6,f:'Chapter 9'},
-   riders:{n:'Black Riders',t:'group',lv:3,m:31,d:'The Black Riders are hooded horsemen hunting for a hobbit named Baggins.',b:['Rode through [Bree] tonight','[Strider] warns [Frodo] about them'],more:5,f:'Chapter 3'},
-   ring:{n:'The One Ring',t:'term',lv:5,m:58,d:'The One Ring is the magic ring [Frodo] carries, left to him by Bilbo.',b:['[Gandalf] warned him to keep it secret and safe'],more:9,f:'Chapter 1'},
-   butterbur:{n:'Barliman Butterbur',t:'character',lv:2,m:12,d:'Barliman Butterbur is the busy, forgetful landlord of [The Prancing Pony] in [Bree].',b:['Forgot to send on a letter from [Gandalf]'],more:2,f:'Chapter 9'}};
+   ahab:{n:'Captain Ahab',t:'character',lv:5,m:96,d:'Captain Ahab is the captain of the [Pequod], an old whaleman who walks on a leg of whale ivory.',b:['Stayed shut in his cabin for days after the ship sailed','Has called the whole crew to the quarter-deck'],more:7,f:'Chapter 16'},
+   whale:{n:'The White Whale',t:'character',lv:2,m:5,d:'The White Whale is a whale that [Ahab] has ordered his lookouts to watch for.',b:['Has a wrinkled brow and a crooked jaw','Three holes are punctured in his starboard fluke'],more:1,f:'Chapter 36'},
+   gold:{n:'The Gold Ounce',t:'term',lv:1,m:4,d:'The Gold Ounce is a Spanish coin worth sixteen dollars that [Ahab] holds up for the crew.',b:['Promised to whoever first sights the [White Whale]'],more:1,f:'Chapter 36'},
+   starbuck:{n:'Starbuck',t:'character',lv:3,m:38,d:'Starbuck is the chief mate of the [Pequod], a steady Quaker from [Nantucket].',b:['Fetches the top-maul for [Ahab]'],more:5,f:'Chapter 26'}};
   const TL={character:'Character',place:'Place',group:'Group',term:'Lore'};
   const ln=t=>esc(t).replace(/\[(.+?)\]/g,'<u>$1</u>');
   const card=c=>`<div class="scph"><span class="scav t-${c.t}">${c.n.split(/\s+/).filter(w=>/^\p{Lu}/u.test(w)).slice(0,2).map(w=>w[0]).join('')}</span><div><b>${esc(c.n)}</b><div class="scmeta"><span class="scchip t-${c.t}">${TL[c.t]}</span><span class="scpips">${[1,2,3,4,5].map(i=>`<i class="${i<=c.lv?'on':''}"></i>`).join('')}</span><span>${c.m} mentions so far</span></div></div><span class="scx">×</span></div>
@@ -2164,14 +2172,14 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
    for(const id of Object.keys(CARDS)){const H=cardH[id]||300;let best=Infinity;for(const el of SC.querySelectorAll(`[data-s="${id}"]`)){const r=el.getBoundingClientRect(),y=r.top-R.top+r.height/2;best=Math.min(best,y-H-18>=8?0:Math.ceil(y+18+H+12))}if(best<Infinity)need=Math.max(need,best)}
    fr.style.height=need+'px'}
   fitAll();document.fonts?.ready?.then(fitAll);addEventListener('resize',fitAll);
-  const order=['strider','riders','ring','butterbur'];
+  const order=['ahab','whale','gold','starbuck'];
   loopDemo(SC,async wait=>{for(const id of order){const p=place(id);cur.style.transform=`translate(${p.x}px,${p.y}px)`;cur.classList.add('vis');await wait(1100);cur.classList.remove('tap');void cur.offsetWidth;cur.classList.add('tap');await wait(220);show(id);await wait(3600);hide();await wait(500)}},
-   ()=>{show('strider',true);const p=place('strider');cur.style.transform=`translate(${p.x}px,${p.y}px)`;cur.classList.add('vis')});
+   ()=>{show('ahab',true);const p=place('ahab');cur.style.transform=`translate(${p.x}px,${p.y}px)`;cur.classList.add('vis')});
   addEventListener('resize',()=>{if(pop.classList.contains('in')){const id=SC.querySelector('.snm.on')?.dataset.s;if(id)show(id)}});
  }}
 
  /* the spoiler shield: finish a chapter, the Wikibuilder reads it, the next one unlocks */
- const TOCROWS=['Leaving the Shire','The Old Forest Road','The Inn at Bree','Weathertop','The Ford'];
+ const TOCROWS=['Loomings','The Spouter-Inn','The Ship','The Quarter-Deck','The Chart'];
  const ROK='<span class="okc">✓ In your wiki</span>',RLK=`<span class="lkc">${LK} Hidden until you get there</span>`,RRD=`<span class="rdc">${SPARK} Unlocking…</span>`;
  const tocRow=(t,cls,right,pct)=>`<a class="${cls}"><span>${t}</span><span class="tr">${right}</span>${pct!=null?`<i class="tbar" style="width:${pct}%"></i>`:''}</a>`;
  function drawToc(st){const el=$('#tocDemo'),rows=TOCROWS.map((t,i)=>{const s=st[i];return tocRow(t,s.cls||'',s.r,s.p)});
@@ -2189,18 +2197,18 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
   await wait(2200)},
   ()=>drawToc([{r:ROK},{r:ROK},{cls:'cur',r:'64%',p:64},{cls:'unread',r:RLK},{cls:'unread',r:RLK}]));
 
- /* cards: the collection fills up one card at a time, then Frodo levels up */
- const CI={f:P('Frodo Baggins'),g:P('Gandalf'),s:P('Strider')};
+ /* cards: the collection fills up one card at a time, then Ahab levels up */
+ const CI={a:P('Captain Ahab'),q:P('Queequeg'),s:P('Starbuck')};
  const card2=(n,img,t,r,lv,x='')=>`<div class="tcard ${x}" data-r="${r}"><img src="${img}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`;
- const DECK=[['Frodo Baggins',CI.f,'legendary'],['Gandalf',CI.g,'epic'],['Strider',CI.s,'rare']];
- function drawCards(n,flv,lvTag,toast,fresh){$('#cardDemo').innerHTML=`<div class="cdhead"><span><b>${n}</b> character${n===1?'':'s'} met</span>${lvTag?'<span class="lvtag">Frodo reached level 4</span>':''}</div><div class="cards">${DECK.map(([nm,img,r],i)=>i<n?card2(nm,img,'character',r,i===0?flv:i===1?3:1,(i===fresh?'deal ':'')+(i===0&&lvTag?'shine':'')):'<div class="tcard slot"></div>').join('')}</div><div class="mtoast ${toast?'in':''}"><img src="${CI.s}" alt=""><div><b>New character unlocked</b><div class="muted">Strider</div></div></div>`}
+ const DECK=[['Captain Ahab',CI.a,'legendary'],['Queequeg',CI.q,'epic'],['Starbuck',CI.s,'rare']];
+ function drawCards(n,flv,lvTag,toast,fresh){$('#cardDemo').innerHTML=`<div class="cdhead"><span><b>${n}</b> character${n===1?'':'s'} met</span>${lvTag?'<span class="lvtag">Ahab reached level 4</span>':''}</div><div class="cards">${DECK.map(([nm,img,r],i)=>i<n?card2(nm,img,'character',r,i===0?flv:i===1?3:1,(i===fresh?'deal ':'')+(i===0&&lvTag?'shine':'')):'<div class="tcard slot"></div>').join('')}</div><div class="mtoast ${toast?'in':''}"><img src="${CI.s}" alt=""><div><b>New character unlocked</b><div class="muted">Starbuck</div></div></div>`}
  loopDemo($('#cardDemo'),async wait=>{drawCards(0,3,0,0,-1);await wait(900);for(let i=1;i<=3;i++){drawCards(i,3,0,i===3,i-1);await wait(1100)}
   await wait(600);drawCards(3,4,1,1,-1);await wait(3600)},()=>drawCards(3,4,0,1,-1));
 
  /* read your way: themes cycle, highlights are drawn in */
  const THEMES=[['Light','#fff','#1b1b1f'],['Sepia','#f4ecd8','#3b2f22'],['Dark','#16171c','#e7e5ec'],['Black','#000','#d9d7df']];
- const HLS=[['Bag End','yellow'],['second breakfast','green'],['the Old Forest','blue'],['Ranger','pink']];
- $('#themeDemo').innerHTML=`<div class="themes">${THEMES.map(([n,bg,ink],i)=>`<div data-th="${i}" style="background:${bg};color:${ink}">Aa<small>${n}</small></div>`).join('')}</div><div class="tprev" id="tprev"><p>Breakfast at ${'<span class="hlx" data-h="0">Bag End</span>'} ran long, as it always did, and there was talk of <span class="hlx" data-h="1">second breakfast</span> before the road. Beyond the hedge lay <span class="hlx" data-h="2">the Old Forest</span>, and somewhere ahead waited a <span class="hlx" data-h="3">Ranger</span>.</p></div>`;
+ const HLS=[['Call me Ishmael','yellow'],['little or no money','green'],['the watery part of the world','blue'],['driving off the spleen','pink']];
+ $('#themeDemo').innerHTML=`<div class="themes">${THEMES.map(([n,bg,ink],i)=>`<div data-th="${i}" style="background:${bg};color:${ink}">Aa<small>${n}</small></div>`).join('')}</div><div class="tprev" id="tprev"><p><span class="hlx" data-h="0">Call me Ishmael</span>. Some years ago, never mind how long precisely, having <span class="hlx" data-h="1">little or no money</span> in my purse, and nothing particular to interest me on shore, I thought I would sail about a little and see <span class="hlx" data-h="2">the watery part of the world</span>. It is a way I have of <span class="hlx" data-h="3">driving off the spleen</span> and regulating the circulation.</p></div>`;
  function setTheme(i,n){const[,bg,ink]=THEMES[i];const pv=$('#tprev');pv.style.background=bg;pv.style.color=ink;$('#themeDemo').querySelectorAll('[data-th]').forEach(d=>d.classList.toggle('on',+d.dataset.th===i));$('#themeDemo').querySelectorAll('.hlx').forEach(s=>{const k=+s.dataset.h;s.classList.toggle('on',k<n);s.style.setProperty('--hc',`var(--h-${HLS[k][1]})`)})}
  loopDemo($('#themeDemo'),async wait=>{for(let i=0;i<4;i++){setTheme(i,i);await wait(600);setTheme(i,i+1);await wait(1500)}await wait(1200)},()=>setTheme(2,4));
 
@@ -2209,7 +2217,7 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#tour').onclick=e=>{const g=e.target.closest('[data-go]');if(!g)return;if(g.dataset.go==='sample')openSample();else $('#epubIn').click()};
  IDX=null})();
 /* decorative card fan on the library header */
-(()=>{const demo=[['Frodo','character','legendary',5],['The Shire','place','epic',3],['The One Ring','term','rare',2]];IDX={ents:new Map(demo.map(([n,t])=>[n,{name:n,type:t}]))};
+(()=>{const demo=[['Captain Ahab','character','legendary',5],['Nantucket','place','epic',3],['The Gold Ounce','term','rare',2]];IDX={ents:new Map(demo.map(([n,t])=>[n,{name:n,type:t}]))};
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* ---------- account & sync: Google sign-in (Supabase), books, wikis, progress and AI settings follow your login ---------- */
@@ -2314,7 +2322,7 @@ window.__lorebook={DB,syncNow};/* for tests and the admin tools */
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
 window.lorebookSaved=ok=>{if(!ok)toast('Could not save','Try again')};
 if(window.ReactNativeWebView)document.documentElement.classList.add('inapp');
-const APP_VERSION='2.27.0',APP_DATE='2026-12-16 20:25:44';
+const APP_VERSION='2.28.0',APP_DATE='2026-12-16 20:35:28';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
