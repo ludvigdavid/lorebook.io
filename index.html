@@ -1905,6 +1905,8 @@ function b64(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+
 function unb64(t){const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer}
 async function saveFile(name,txt,type='application/json'){let dl=null;try{dl=window.claude?.use?await window.claude.use('downloads'):null}catch(e){}
  if(dl){try{await dl.save({filename:name,data:txt});toast('Saved',esc(name));return}catch(e){}}
+ /* inside the iPhone app: hand the file to the app, which opens the share sheet (Save to Files, AirDrop…) */
+ if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(JSON.stringify({type:'save',name,data:txt}));return}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
 async function exportBundle(){const bk=await DB.get('books',B.id);if(!bk)return;track();saveState();
  const lore={...L,book:{...(L.book||{}),title:B.title,author:B.author,chapters:B.chapters.length}};
@@ -2206,7 +2208,9 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
-const APP_VERSION='2.26.1',APP_DATE='2026-12-15 23:41:22';
+window.lorebookSaved=ok=>{if(!ok)toast('Could not save','Try again')};
+if(window.ReactNativeWebView)document.documentElement.classList.add('inapp');
+const APP_VERSION='2.26.2',APP_DATE='2026-12-16 19:36:11';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
