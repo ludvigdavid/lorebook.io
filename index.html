@@ -480,6 +480,13 @@ html.inapp #reader .content{padding-top:12px}
 @media(max-width:360px){#reader .top #xpChip{display:none}}
 .top button{flex-shrink:0}
 .ph.noport{grid-template-columns:minmax(0,1fr)}
+/* library cards: no text selection on hold; lift while reordering; archived section */
+#library .book{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.book.lift{transform:scale(1.03);box-shadow:0 18px 44px rgba(0,0,0,.35);z-index:5;transition:transform .15s,box-shadow .15s;cursor:grabbing}
+.books.sorting{touch-action:none}
+.archd{margin:22px auto 0;max-width:760px}.archd summary{cursor:pointer;text-align:center;color:var(--muted);font:600 14px var(--ui);padding:8px;list-style:none}.archd summary::-webkit-details-marker{display:none}
+.archd summary::after{content:' ▾'}.archd[open] summary::after{content:' ▴'}.archd .books{margin-top:10px}.archd .book{opacity:.85}
+.book h3{padding-right:104px}
 </style>
 <div id="panel" hidden><div class="ptop"><h2 id="pTitle"></h2><button id="pBack" class="ghost" hidden>← Back</button><button id="pClose">Close</button></div><div class="pbody" id="pBody"></div></div>
 <div id="modal" hidden><div class="box" id="mBox"></div></div>
@@ -2083,19 +2090,51 @@ function prepHTML(id,lo){const busyHere=B&&B.id===id&&(AQ.running||AQ.q.length)&
 function prepBtn(id,lo){const busyHere=B&&B.id===id&&(AQ.running||AQ.q.length)&&!AQ.stop,done=Object.keys(lo?.ai?.done||{}).length,total=lo?.ai?.total||0;if(busyHere||(total&&done>=total))return'';
  return`<button class="up prepbtn" data-prep-b="${esc(id)}" title="Let the AI prepare this book's wiki">${SPARK}${done?`Prepare · ${done}/${total||'?'}`:'Prepare wiki'}</button>`}
 async function renderLib(){
- const books=(await DB.all('books')).sort((a,b)=>b.added-a.added);
- const rows=await Promise.all(books.map(async b=>{const st=await DB.get('state',b.id),lo=await DB.get('lore',b.id);return{b,st,lo}}));
- $('#libEmpty').hidden=books.length>0;renderLibAI();
- $('#books').innerHTML=rows.map(({b,st,lo})=>{const met=st?Object.keys(st.lvl||{}).length:0,pct=st&&lo?.book?.chapters?Math.round((st.chDone||0)/lo.book.chapters*100):0;
-  return`<div class="book"><div class="tools"><button class="bin" data-reset-b="${esc(b.id)}" aria-label="Reset book" title="Reset…"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button><button class="bin" data-del-b="${esc(b.id)}" aria-label="Remove book" title="Remove book"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div><div class="cov" style="${b.cover?`background-image:url('${b.cover}')`:''}">${b.cover?'':esc(b.title)}</div><div><h3>${esc(b.title)}</h3><div class="muted" style="font-size:14px">${esc(b.author||'')}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="muted" style="font-size:13px">${pct}% of sections · ${met} cards unlocked</div>${prepHTML(b.id,lo)}
-  <div class="acts"><button class="pri" data-open-b="${esc(b.id)}">${st?'Continue':'Start reading'}</button>${prepBtn(b.id,lo)}</div></div></div>`}).join('');
+ const all=await DB.all('books'),ord=S.bookOrder||[],pos=new Map(ord.map((id,i)=>[id,i])),arch=new Set(S.archived||[]);
+ /* your order first (drag to change it); books you haven't placed yet go on top, newest first */
+ all.sort((a,b)=>{const pa=pos.has(a.id),pb=pos.has(b.id);if(pa&&pb)return pos.get(a.id)-pos.get(b.id);if(pa!==pb)return pa?1:-1;return b.added-a.added});
+ const rows=await Promise.all(all.map(async b=>{const st=await DB.get('state',b.id),lo=await DB.get('lore',b.id);return{b,st,lo}}));
+ const main=rows.filter(r=>!arch.has(r.b.id)),archived=rows.filter(r=>arch.has(r.b.id));
+ $('#libEmpty').hidden=all.length>0;renderLibAI();
+ const ARCH='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></svg>';
+ const card=({b,st,lo},isArch)=>{const met=st?Object.keys(st.lvl||{}).length:0,pct=st&&lo?.book?.chapters?Math.round((st.chDone||0)/lo.book.chapters*100):0;
+  return`<div class="book" data-bid="${esc(b.id)}"><div class="tools"><button class="bin" data-arch-b="${esc(b.id)}" aria-label="${isArch?'Unarchive':'Archive'} book" title="${isArch?'Unarchive':'Archive'}">${ARCH}</button><button class="bin" data-reset-b="${esc(b.id)}" aria-label="Reset book" title="Reset…"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button><button class="bin" data-del-b="${esc(b.id)}" aria-label="Remove book" title="Remove book"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div><div class="cov" style="${b.cover?`background-image:url('${b.cover}')`:''}">${b.cover?'':esc(b.title)}</div><div><h3>${esc(b.title)}</h3><div class="muted" style="font-size:14px">${esc(b.author||'')}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="muted" style="font-size:13px">${pct}% of sections · ${met} cards unlocked</div>${prepHTML(b.id,lo)}
+  <div class="acts"><button class="pri" data-open-b="${esc(b.id)}">${st?'Continue':'Start reading'}</button>${prepBtn(b.id,lo)}</div></div></div>`};
+ $('#books').innerHTML=main.map(r=>card(r,false)).join('');
+ let aw=$('#archWrap');if(!aw){aw=document.createElement('div');aw.id='archWrap';$('#books').after(aw);aw.onclick=e=>$('#books').onclick(e)}
+ const open=aw.querySelector('details')?.open;
+ aw.innerHTML=archived.length?`<details class="archd"${open?' open':''}><summary>Archived · ${archived.length}</summary><div class="books">${archived.map(r=>card(r,true)).join('')}</div></details>`:'';
 }
+/* archive: off the shelf, not deleted; the Archived section at the bottom brings it back */
+async function toggleArchive(id){const a=new Set(S.archived||[]),was=a.has(id);was?a.delete(id):a.add(id);S.archived=[...a];saveS();await renderLib();
+ if(!was){const b=await DB.get('books',id);undoBar(`Archived “${esc(b?.title||'book')}”`,()=>toggleArchive(id))}}
 $('#books').onclick=e=>{const o=e.target.closest('[data-open-b]');if(o)openBook(o.dataset.openB);
  const r=e.target.closest('[data-reset-b]');if(r)openReset(r.dataset.resetB);
  const pr=e.target.closest('[data-prep-b]');if(pr)prepareBook(pr.dataset.prepB);
  if(e.target.closest('[data-prep-stop]')){AQ.stop=true;AQ.q=[];renderLib()}
  if(e.target.closest('[data-prep-log]')){openPrepLog()}
  const d=e.target.closest('[data-del-b]');if(d)confirmBox('Remove this book and its progress from this browser?',async()=>{const id=d.dataset.delB;if(B&&B.id===id){AQ.stop=true;AQ.q=[];AQ.gen++;B=null}for(const s of['books','lore','state'])await DB.del(s,id);for(const k of(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|')))await DB.del('portraits',k);renderLib()})};
+{const orig=$('#books').onclick;$('#books').onclick=e=>{if(LIBDRAG.just)return;const ar=e.target.closest('[data-arch-b]');if(ar){toggleArchive(ar.dataset.archB);return}orig(e)}}
+/* hold a book to lift it, drag up or down to reorder */
+const LIBDRAG={just:false};
+{const list=$('#books');let pt=null,drag=null,lpT=0;
+ const end=()=>{clearTimeout(lpT);if(drag){drag.card.classList.remove('lift');list.classList.remove('sorting');
+   const shown=[...list.querySelectorAll('.book')].map(c=>c.dataset.bid),rest=(S.bookOrder||[]).filter(id=>!shown.includes(id));S.bookOrder=[...shown,...rest];saveS();
+   LIBDRAG.just=true;setTimeout(()=>LIBDRAG.just=false,350)}pt=drag=null};
+ list.addEventListener('pointerdown',e=>{const card=e.target.closest('.book');if(!card||e.target.closest('button')||e.button>0)return;
+  pt={x:e.clientX,y:e.clientY,card,id:e.pointerId};clearTimeout(lpT);
+  lpT=setTimeout(()=>{if(!pt)return;drag=pt;card.classList.add('lift');list.classList.add('sorting');try{card.setPointerCapture(pt.id)}catch(_){}if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}},450)});
+ list.addEventListener('pointermove',e=>{if(!pt)return;
+  if(!drag){if(Math.hypot(e.clientX-pt.x,e.clientY-pt.y)>8){clearTimeout(lpT);pt=null}return}
+  e.preventDefault();const cards=[...list.querySelectorAll('.book')].filter(c=>c!==drag.card),multi=list.clientWidth>=2*drag.card.offsetWidth;
+  for(const c of cards){const r=c.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)continue;
+   const before=multi&&Math.abs(e.clientY-(r.top+r.height/2))<r.height/2?e.clientX<r.left+r.width/2:e.clientY<r.top+r.height/2;
+   list.insertBefore(drag.card,before?c:c.nextSibling);break}
+  if(e.clientY<80)scrollBy(0,-14);else if(e.clientY>innerHeight-80)scrollBy(0,14)});
+ list.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
+ addEventListener('pointerup',end);addEventListener('pointercancel',end);
+ addEventListener('pointermove',e=>{if(drag&&!list.contains(e.target))list.dispatchEvent(new PointerEvent('pointermove',e))});
+ list.addEventListener('contextmenu',e=>{if(e.target.closest('.book'))e.preventDefault()})}
 $('#addBtn').onclick=()=>$('#epubIn').click();
 $('#epubIn').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)addEpub(f)};
 $('#sampleBtn').onclick=openSample;
@@ -2450,7 +2489,7 @@ function removedList(){const rm=(L?.entities||[]).filter(e=>e.hidden);if(!rm.len
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
 window.lorebookSaved=ok=>{if(!ok)toast('Could not save','Try again')};
 if(window.ReactNativeWebView)document.documentElement.classList.add('inapp');
-const APP_VERSION='2.31.1',APP_DATE='2026-12-16 23:04:35';
+const APP_VERSION='2.32.0',APP_DATE='2026-12-16 23:17:31';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
