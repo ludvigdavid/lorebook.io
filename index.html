@@ -288,7 +288,7 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
 #page.custom{background:var(--rbg)}
 .content *{font-family:inherit!important;color:inherit!important;background:transparent!important;max-width:100%}
 .content p{margin:0 0 var(--rp,.9em)}
-.content.just p{text-align:justify}.content.hyph{hyphens:auto;-webkit-hyphens:auto}
+.content.just p,.content.just :is(div,li,blockquote,dd):not([align=center]):not([align=right]){text-align:justify;text-justify:inter-word}.content.just :is(p,div)[align=center]{text-align:center}.content.hyph{hyphens:auto;-webkit-hyphens:auto}
 .content h1,.content h2,.content h3{line-height:1.2;margin:1em 0 .6em}
 .content img,.content svg{height:auto;display:block;margin:1em auto;max-height:80vh}
 .content a{color:var(--acc)!important}
@@ -2383,7 +2383,7 @@ window.__lorebook={DB,syncNow};/* for tests and the admin tools */
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
 window.lorebookSaved=ok=>{if(!ok)toast('Could not save','Try again')};
 if(window.ReactNativeWebView)document.documentElement.classList.add('inapp');
-const APP_VERSION='2.29.3',APP_DATE='2026-12-16 22:12:49';
+const APP_VERSION='2.29.4',APP_DATE='2026-12-16 22:15:06';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
