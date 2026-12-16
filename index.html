@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){var q=new URLSearchParams(location.search),to=q.get('appauth');if(to&&/^(exp|exps|lorebook):\/\//.test(to)&&(q.has('code')||q.has('error'))){var r=new URLSearchParams();['code','error','error_description'].forEach(function(k){if(q.has(k))r.set(k,q.get(k))});location.replace(to+(to.indexOf('?')<0?'?':'&')+r.toString())}})()</script>
 
-<script>(function(){var h=document.documentElement,app=/[?&]app=/.test(location.search)||!!window.ReactNativeWebView,phone=/iPhone|iPod|Android.+Mobile/i.test(navigator.userAgent);var hb=false;try{hb=localStorage.getItem('lorebook.hasBooks')==='1'}catch(e){}if(app||phone)h.classList.add('applike');if(app||phone)h.classList.add('libmode')})();if(/[?&]app=/.test(location.search)||window.ReactNativeWebView){document.documentElement.classList.add('inapp');document.querySelector('meta[name=viewport]').setAttribute('content','width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no')}</script>
+<script>(function(){var h=document.documentElement,app=/[?&]app=/.test(location.search)||!!window.ReactNativeWebView,phone=/iPhone|iPod|Android.+Mobile/i.test(navigator.userAgent)||(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600);var hb=false;try{hb=localStorage.getItem('lorebook.hasBooks')==='1'}catch(e){}if(app||phone)h.classList.add('applike');if(app||phone)h.classList.add('libmode')})();if(/[?&]app=/.test(location.search)||window.ReactNativeWebView){document.documentElement.classList.add('inapp');document.querySelector('meta[name=viewport]').setAttribute('content','width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no')}</script>
 <title>Lorebook — fantasy reading, powered by AI</title>
 <meta name="claude:search" content="Lorebook: AI-powered, spoiler-free fantasy reading. An ebook reader (EPUB, MOBI, AZW3) with an AI Wikibuilder that shows only what you have read: it builds a spoiler-free wiki of the book with pages that grow chapter by chapter, answers questions about the book, recaps the story and finds names, places and lore terms. Tap a name in the text to see what you know about them so far; characters unlock as collectible cards that level up, with XP and achievements. Reading settings cover fonts, text size, themes including dark mode, highlighting and popup style. Similar to Kindle X-Ray combined with a trading-card collection.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1242,7 +1242,7 @@ const SPARK='<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"
 const AID={provider:'off',bridgePublic:'',bridgeUrl:'http://127.0.0.1:8787',bridgeCode:'',bridgeInfo:null,ollamaUrl:'http://127.0.0.1:11434',ollamaModel:'qwen2.5:7b',apiKey:'',apiModel:'claude-haiku-5-5',cap:60,auto:true,onTap:true,maxChars:48000,capOllama:false,paidAuto:false,paidTap:false};
 let AIS={...AID};try{AIS={...AID,...JSON.parse(localStorage.getItem('lorebook.ai')||'{}')}}catch(e){}
 /* phones can't reach the bridge on the PC; when the bridge runs with --tunnel, the PC syncs its public address and phones use that */
-const ONPHONE=()=>!!window.ReactNativeWebView||/[?&]app=/.test(location.search)||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+const ONPHONE=()=>!!window.ReactNativeWebView||/[?&]app=/.test(location.search)||/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)||document.documentElement.classList.contains('applike');
 const bridgeHelp=()=>!ONPHONE()?'Could not reach the bridge. Is the Lorebook bridge window still open on your computer?'
  :AIS.bridgePublic?'Could not reach your computer through the phone address. Is the Lorebook bridge window open on your PC? If you restarted it, open Lorebook on the PC once, then press Sync now here.'
  :'Your phone has no address for the bridge yet. On your PC: start the Lorebook bridge shortcut (it opens a phone tunnel) and open Lorebook there while signed in. Then press Sync now here.';
@@ -2491,7 +2491,7 @@ function removedList(){const rm=(L?.entities||[]).filter(e=>e.hidden);if(!rm.len
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
 window.lorebookSaved=ok=>{if(!ok)toast('Could not save','Try again')};
 if(window.ReactNativeWebView)document.documentElement.classList.add('inapp');
-const APP_VERSION='2.33.1',APP_DATE='2026-12-16 23:42:45';
+const APP_VERSION='2.33.2',APP_DATE='2026-12-16 23:44:39';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
