@@ -463,6 +463,9 @@ html.inapp #prog{pointer-events:none}html.inapp #pPrev,html.inapp #pNext{display
 /* calm reading in the app: the progress line, chapter name and percentage fade out with the top bar (the page number stays) */
 html.inapp #reader #prog,html.inapp #reader #pfR,html.inapp #reader #pfL{transition:opacity .35s ease}
 html.inapp #reader.calm #prog,html.inapp #reader.calm #pfR,html.inapp #reader.calm #pfL:not(:has(button)){opacity:0}
+/* the bottom bar keeps one height, so the page is measured right; the app's text starts below the floating top bar */
+#pfoot{box-sizing:border-box;min-height:calc(50px + env(safe-area-inset-bottom))}
+html.inapp #reader .content{padding-top:12px}
 </style>
 <div id="panel" hidden><div class="ptop"><h2 id="pTitle"></h2><button id="pBack" class="ghost" hidden>← Back</button><button id="pClose">Close</button></div><div class="pbody" id="pBody"></div></div>
 <div id="modal" hidden><div class="box" id="mBox"></div></div>
@@ -2416,10 +2419,14 @@ function toggleCalm(){const r=$('#reader');clearTimeout(calmT);if(r.classList.co
 /* opening a book: show the bar briefly, then get out of the way; scrolling (scroll mode) hides it too */
 new MutationObserver(()=>{const r=$('#reader');if(!r.hidden&&INAPP_READER()){r.classList.remove('calm');clearTimeout(calmT);calmT=setTimeout(calmDown,2500)}}).observe($('#reader'),{attributes:true,attributeFilter:['hidden']});
 $('#page').addEventListener('scroll',()=>{if(!paged())calmDown()},{passive:true});
+
+/* if the page area changes size after a chapter was laid out (bottom bar, rotation), lay it out again */
+{let lastH=0;new ResizeObserver(()=>{const h=$('#page').clientHeight;if(!CUR||$('#reader').hidden||!paged()){lastH=h;return}
+ if(lastH&&Math.abs(h-lastH)>1)relayoutSoon();lastH=h}).observe($('#page'))}
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
 window.lorebookSaved=ok=>{if(!ok)toast('Could not save','Try again')};
 if(window.ReactNativeWebView)document.documentElement.classList.add('inapp');
-const APP_VERSION='2.30.4',APP_DATE='2026-12-16 22:49:16';
+const APP_VERSION='2.30.5',APP_DATE='2026-12-16 22:52:12';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
