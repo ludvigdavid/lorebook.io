@@ -23,8 +23,10 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-sharing"
+      "expo-sharing",
+      "expo-web-browser"
     ],
-    "backgroundColor": "#ffffff"
+    "backgroundColor": "#ffffff",
+    "scheme": "lorebook"
   }
 }

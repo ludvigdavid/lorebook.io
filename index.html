@@ -28,6 +28,11 @@ h1,h2,h3{line-height:1.1;margin:0}
 .muted{color:var(--muted)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#acctBtn.libcog{right:66px;overflow:hidden}.acct-btn.in{padding:0}.acct-btn img{width:100%;height:100%;object-fit:cover;display:block}.acct-btn span{font:600 16px var(--ui);color:var(--ink)}
+.acct p{margin:0 0 14px;line-height:1.5}.acwho{display:flex;gap:12px;align-items:center;margin-bottom:14px}.acwho img,.acav{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}.acav{display:grid;place-items:center;background:var(--card);font:600 18px var(--ui)}
+.acstat{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--muted);margin:0 0 14px}.acstat.bad{color:var(--acc)}.acstat .spin{width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:spin .8s linear infinite}
+.acbtns{display:flex;gap:10px;flex-wrap:wrap}.acbtns button{flex:1 1 140px}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:12px 16px;border-radius:12px;border:1px solid var(--line);background:#fff;color:#1f1f1f;font:600 16px var(--ui);margin:4px 0 14px}
 </style>
 </head>
 <body>
@@ -2207,10 +2212,109 @@ addEventListener('drop',e=>{if($('#library').hidden)return;e.preventDefault();co
 (()=>{const demo=[['Frodo','character','legendary',5],['The Shire','place','epic',3],['The One Ring','term','rare',2]];IDX={ents:new Map(demo.map(([n,t])=>[n,{name:n,type:t}]))};
  $('#fan').innerHTML=demo.map(([n,t,r,lv],i)=>`<div class="tcard" data-r="${r}" style="transform:translateX(-50%) rotate(${(i-1)*12}deg) translateX(${(i-1)*38}px)"><img src="${placeholder(n)}" alt=""><b>${n}</b><small><span>${TYPE_LABEL[t]}</span>${pips(lv)}</small><span class="rar">${r}</span></div>`).join('');IDX=null})();
 
+/* ---------- account & sync: Google sign-in (Supabase), books, wikis, progress and AI settings follow your login ---------- */
+const SB_URL='https://ewpphazmmvgoazbuzzho.supabase.co',SB_KEY='sb_publishable_lWFKbW4At1jGYFqGjjnZlw_u6yk2G3r',SB_BUCKET='lorebook',SB_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/+esm';
+const INAPP=!!window.ReactNativeWebView;
+const LOGIN_OK=INAPP||/(^|\.)github\.io$/.test(location.hostname)||location.hostname==='lorebook.io'||location.hostname==='localhost';
+let SB=null,SBU=null,SYNCING=false,PULLING=false,QUIET=false,PT=0,syncMsg='';
+const SYNC=(()=>{try{return JSON.parse(localStorage.getItem('lorebook.sync')||'{}')}catch(e){return{}}})();SYNC.mt=SYNC.mt||{};SYNC.gone=SYNC.gone||{};
+let svT=0;const saveSync=()=>{clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('lorebook.sync',JSON.stringify(SYNC))}catch(e){}},300)};
+const syncable=id=>id&&!String(id).startsWith('sample-');
+function touchBook(id){if(PULLING||!syncable(id))return;SYNC.mt[id]=Date.now();delete SYNC.gone[id];saveSync();schedulePush()}
+/* every save of a book, its wiki, progress or portraits marks that book as changed */
+{const put=DB.put,del=DB.del;
+ DB.put=(s,k,v)=>{touchBook(s==='portraits'?String(k).split('|')[0]:k);return put(s,k,v)};
+ DB.del=(s,k)=>{if(!PULLING&&s==='books'&&syncable(k)){SYNC.gone[k]=Date.now();delete SYNC.mt[k];saveSync();schedulePush()}else if(s!=='books'){const id=s==='portraits'?String(k).split('|')[0]:k;if(!SYNC.gone[id])touchBook(id)}return del(s,k)}}
+/* settings and the AI engine (key included) sync too */
+{const o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(this===window.localStorage&&!QUIET&&(k==='lorebook.settings'||k==='lorebook.ai')){SYNC.st=Date.now();saveSync();schedulePush()}return o.call(this,k,v)}}
+function schedulePush(){if(!SBU)return;clearTimeout(PT);PT=setTimeout(()=>syncNow(true),Date.now()-(SYNC.last||0)>180000?2000:15000)}
+
+async function sbInit(){if(SB)return SB;const {createClient}=await import(SB_LIB);
+ SB=createClient(SB_URL,SB_KEY,{auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'lorebook.auth'}});
+ SB.auth.onAuthStateChange((ev,s)=>{const was=SBU?.id;SBU=s?.user||null;renderAcct();if(SBU&&SBU.id!==was)setTimeout(()=>syncNow(),300)});
+ const {data}=await SB.auth.getSession();SBU=data.session?.user||null;renderAcct();return SB}
+/* the website comes back from Google with ?code=…; trade it for a session, then tidy the address */
+async function finishLogin(url){const u=new URL(url,location.href),code=u.searchParams.get('code'),err=u.searchParams.get('error_description')||new URLSearchParams(u.hash.slice(1)).get('error_description');
+ if(err){toast('Sign-in failed',esc(err));return}
+ if(!code)return;await sbInit();const {error}=await SB.auth.exchangeCodeForSession(code);if(error)toast('Sign-in failed',esc(error.message));else toast('Signed in','Your library will sync to your account')}
+async function signIn(){if(!LOGIN_OK){toast('Sign in on the Lorebook site','ludvigdavid.github.io/lorebook.io');return}
+ try{await sbInit()}catch(e){toast('Could not load sign-in','Check your connection');return}
+ if(INAPP){window.ReactNativeWebView.postMessage(JSON.stringify({type:'login'}));return}
+ const back=location.origin+location.pathname+(location.search.includes('app=')?location.search.replace(/[?&]code=[^&]*/,''):'');
+ await SB.auth.signInWithOAuth({provider:'google',options:{redirectTo:back}})}
+/* in the iPhone app: the app answers with its return address, opens Google in Safari, and hands back the result */
+window.lorebookLoginStart=async redirect=>{await sbInit();const {data,error}=await SB.auth.signInWithOAuth({provider:'google',options:{redirectTo:redirect,skipBrowserRedirect:true}});
+ if(error){toast('Sign-in failed',esc(error.message));return}window.ReactNativeWebView.postMessage(JSON.stringify({type:'openAuth',url:data.url,redirect}))};
+window.lorebookLoginDone=url=>{if(url)finishLogin(url)};
+async function signOut(){if(!SB)return;await SB.auth.signOut();SBU=null;renderAcct();$('#panel').hidden=true;toast('Signed out','Your books stay on this device')}
+
+/* storage helpers: everything lives under <your user id>/ in a private bucket */
+async function sbGet(path,asJSON=true){const {data,error}=await SB.storage.from(SB_BUCKET).download(path);if(error){if(/not.?found|404|Object not found/i.test(error.message||'')||error.statusCode==='404'||error.status===404||error.originalError?.status===400)return null;throw error}return asJSON?JSON.parse(await data.text()):await data.arrayBuffer()}
+async function sbPut(path,body,type){const blob=body instanceof Blob?body:new Blob([typeof body==='string'?body:JSON.stringify(body)],{type:type||'application/json'});
+ const {error}=await SB.storage.from(SB_BUCKET).upload(path,blob,{upsert:true,contentType:blob.type||'application/octet-stream'});if(error)throw error}
+
+async function syncNow(quiet){if(!SBU||SYNCING)return;SYNCING=true;syncMsg='Syncing…';renderAcct();let pulled=0,pushed=0;
+ try{const uid=SBU.id,bk=SB.storage.from(SB_BUCKET);
+  const man=(await sbGet(`${uid}/manifest.json`))||{v:1,books:{},gone:{},settings:0};man.books=man.books||{};man.gone=man.gone||{};let changed=false;
+  /* books you removed here are removed from your account */
+  for(const[id,t] of Object.entries(SYNC.gone)){if(!man.gone[id]||man.gone[id]<t){man.gone[id]=t;delete man.books[id];changed=true;await bk.remove([`${uid}/books/${id}.json`,`${uid}/books/${id}.bin`])}}
+  const local=new Map((await DB.all('books')).filter(b=>syncable(b.id)).map(b=>[b.id,b]));
+  /* books removed on another device */
+  for(const[id,t] of Object.entries(man.gone)){if(local.has(id)&&(SYNC.mt[id]||0)<t&&!(B&&B.id===id)){PULLING=true;try{for(const s of['books','lore','state'])await DB.del(s,id);for(const k of(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|')))await DB.del('portraits',k)}finally{PULLING=false}local.delete(id);delete SYNC.mt[id];pulled++}}
+  /* push what changed here */
+  for(const b of local.values()){const lt=SYNC.mt[b.id]||b.added||1,r=man.books[b.id];if(r&&r.t>=lt)continue;
+   if(b.data&&!r?.hasData)await sbPut(`${uid}/books/${b.id}.bin`,new Blob([b.data],{type:'application/octet-stream'}));
+   const {data,...meta}=b,ports={};for(const k of(await DB.keys('portraits')).filter(k=>String(k).startsWith(b.id+'|')))ports[String(k).slice(b.id.length+1)]=await DB.get('portraits',k);
+   await sbPut(`${uid}/books/${b.id}.json`,{book:meta,lore:await DB.get('lore',b.id),state:await DB.get('state',b.id),portraits:ports});
+   man.books[b.id]={t:lt,title:b.title||'',author:b.author||'',hasData:!!(b.data||r?.hasData),size:b.data?.byteLength||r?.size||0};delete man.gone[b.id];SYNC.mt[b.id]=lt;changed=true;pushed++}
+  /* pull what changed elsewhere (not the book you have open right now) */
+  for(const[id,r] of Object.entries(man.books)){if(SYNC.gone[id]||(B&&B.id===id))continue;const have=local.get(id),lt=have?(SYNC.mt[id]||have.added||0):0;if(have&&lt>=r.t)continue;
+   syncMsg=`Downloading “${r.title||'a book'}”…`;renderAcct();
+   const j=await sbGet(`${uid}/books/${id}.json`);if(!j)continue;let data=have?.data;if(!data&&r.hasData)data=await sbGet(`${uid}/books/${id}.bin`,false);
+   PULLING=true;try{await DB.put('books',id,{...j.book,...(data?{data}:{})});if(j.lore)await DB.put('lore',id,j.lore);if(j.state)await DB.put('state',id,j.state);for(const[k,v] of Object.entries(j.portraits||{}))await DB.put('portraits',id+'|'+k,v)}finally{PULLING=false}
+   SYNC.mt[id]=r.t;pulled++}
+  /* settings and AI engine: newest wins */
+  let reload=false;const st=SYNC.st||0;
+  if(st>(man.settings||0)){await sbPut(`${uid}/settings.json`,{settings:localStorage.getItem('lorebook.settings'),ai:localStorage.getItem('lorebook.ai')});man.settings=st;changed=true}
+  else if((man.settings||0)>st){const j=await sbGet(`${uid}/settings.json`);if(j){QUIET=true;try{if(j.settings)localStorage.setItem('lorebook.settings',j.settings);if(j.ai)localStorage.setItem('lorebook.ai',j.ai)}finally{QUIET=false}SYNC.st=man.settings;reload=$('#reader').hidden&&!AQ?.running}}
+  if(changed){man.at=Date.now();await sbPut(`${uid}/manifest.json`,man)}
+  SYNC.last=Date.now();saveSync();try{localStorage.setItem('lorebook.sync',JSON.stringify(SYNC))}catch(e){}
+  syncMsg='';if(pulled&&!$('#library').hidden)renderLib();
+  if(!quiet&&(pulled||pushed))toast('Synced',`${pulled?pulled+' from your account':''}${pulled&&pushed?' · ':''}${pushed?pushed+' saved to your account':''}`);
+  if(reload){toast('Settings synced','Reloading…');setTimeout(()=>location.reload(),900)}}
+ catch(e){syncMsg='Sync failed: '+(e.message||e);if(!quiet)toast('Sync failed',esc(e.message||String(e)))}
+ finally{SYNCING=false;renderAcct()}}
+
+/* the account button on the front page and its panel */
+const ACCT_ICON='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>';
+const GLOGO='<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+function acctBtnHTML(){const p=SBU?.user_metadata?.avatar_url,n=SBU?.user_metadata?.full_name||SBU?.email||'';
+ return SBU?(p?`<img src="${esc(p)}" alt="" referrerpolicy="no-referrer">`:`<span>${esc((n[0]||'?').toUpperCase())}</span>`):ACCT_ICON}
+function renderAcct(){const b=$('#acctBtn');if(b){b.innerHTML=acctBtnHTML();b.classList.toggle('in',!!SBU);b.title=SBU?'Your account':'Sign in';b.setAttribute('aria-label',b.title)}
+ if(!$('#panel').hidden&&$('#acctPanel'))openAccount()}
+function openAccount(){const ago=t=>{if(!t)return'never';const s=(Date.now()-t)/1000;return s<60?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':new Date(t).toLocaleDateString()};
+ const n=SBU?.user_metadata?.full_name||'',em=SBU?.email||'';
+ panel('Account',`<div id="acctPanel" class="acct">${SBU?`
+  <div class="acwho">${SBU.user_metadata?.avatar_url?`<img src="${esc(SBU.user_metadata.avatar_url)}" alt="" referrerpolicy="no-referrer">`:`<span class="acav">${esc((n||em||'?')[0].toUpperCase())}</span>`}<div><b>${esc(n||em)}</b>${n?`<div class="muted">${esc(em)}</div>`:''}</div></div>
+  <p class="muted">Your books, wikis, reading progress, highlights and AI settings are saved to your account and appear wherever you sign in.</p>
+  <div class="acstat${/failed/.test(syncMsg)?' bad':''}">${SYNCING?`<span class="spin"></span>${esc(syncMsg||'Syncing…')}`:esc(syncMsg||'Last synced '+ago(SYNC.last))}</div>
+  <div class="acbtns"><button class="pri" id="acSync"${SYNCING?' disabled':''}>Sync now</button><button id="acOut">Sign out</button></div>`:`
+  <p>Sign in to keep your library with you. Your books, wikis, reading progress and AI settings are saved to your account and follow you to every device, including the iPhone app.</p>
+  ${LOGIN_OK?`<button class="gbtn" id="acIn">${GLOGO}<span>Continue with Google</span></button>`:`<p class="muted">Sign-in works on the Lorebook site: <a href="https://ludvigdavid.github.io/lorebook.io/" target="_blank" rel="noopener">ludvigdavid.github.io/lorebook.io</a></p>`}
+  <p class="muted" style="font-size:13px">Without an account, everything stays only in this browser.</p>`}</div>`);
+ $('#acIn')&&($('#acIn').onclick=signIn);$('#acSync')&&($('#acSync').onclick=()=>syncNow());$('#acOut')&&($('#acOut').onclick=signOut)}
+{const cog=$('#libSettings');if(cog){const b=document.createElement('button');b.id='acctBtn';b.className='libcog acct-btn';b.innerHTML=ACCT_ICON;b.title='Sign in';b.setAttribute('aria-label','Sign in');cog.before(b);b.onclick=()=>{panelStack=[];openAccount()}}}
+/* start: finish a sign-in that just came back, or restore a saved one */
+(async()=>{const q=new URLSearchParams(location.search);
+ if(q.has('code')||q.has('error_description')){await finishLogin(location.href).catch(e=>toast('Sign-in failed',esc(e.message||e)));q.delete('code');q.delete('error');q.delete('error_description');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:''))}
+ else if(localStorage.getItem('lorebook.auth'))sbInit().catch(()=>{})})();
+addEventListener('visibilitychange',()=>{if(document.hidden&&SBU)syncNow(true)});
+window.__lorebook={DB,syncNow};/* for tests and the admin tools */
+
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
 window.lorebookSaved=ok=>{if(!ok)toast('Could not save','Try again')};
 if(window.ReactNativeWebView)document.documentElement.classList.add('inapp');
-const APP_VERSION='2.26.2',APP_DATE='2026-12-16 19:36:11';
+const APP_VERSION='2.27.0',APP_DATE='2026-12-16 20:25:44';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';

@@ -7,6 +7,8 @@ import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
+import * as WebBrowser from 'expo-web-browser';
+import * as Linking2 from 'expo-linking';
 
 // The app loads the hosted site, so every website update reaches the app at once.
 const SITE = 'https://ludvigdavid.github.io/lorebook.io/';
@@ -48,6 +50,16 @@ function Lorebook() {
   function onMessage(e) {
     let m; try { m = JSON.parse(e.nativeEvent.data); } catch (err) { return; }
     if (m.type === 'colors') setColors({ top: m.top, bottom: m.bottom });
+    // Google sign-in: Google won't allow it inside a web view, so it opens in Safari and the result comes back here.
+    if (m.type === 'login') {
+      const redirect = Linking2.createURL('auth');
+      web.current?.injectJavaScript(`window.lorebookLoginStart(${JSON.stringify(redirect)});true;`);
+    }
+    if (m.type === 'openAuth') {
+      WebBrowser.openAuthSessionAsync(m.url, m.redirect).then((r) => {
+        if (r.type === 'success') web.current?.injectJavaScript(`window.lorebookLoginDone(${JSON.stringify(r.url)});true;`);
+      });
+    }
     if (m.type === 'save') save(m.name, m.data).then(
       () => web.current?.injectJavaScript(`window.lorebookSaved&&window.lorebookSaved(true);true;`),
       () => web.current?.injectJavaScript(`window.lorebookSaved&&window.lorebookSaved(false);true;`));

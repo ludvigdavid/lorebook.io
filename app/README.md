@@ -8,6 +8,7 @@ What the app adds on top of the website:
 - full screen, no Safari bars; the notch and bottom areas take the page's colours
 - saving files (Send to phone, backups, wiki exports) opens the iPhone share sheet: Save to Files, AirDrop, Mail
 - links to other sites (Wiktionary, Wikipedia) open in Safari
+- Google sign-in: opens in Safari (Google blocks sign-in inside apps' web views) and comes back signed in
 
 ## Try it on your phone with Expo Go
 
