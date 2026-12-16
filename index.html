@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(){var q=new URLSearchParams(location.search),to=q.get('appauth');if(to&&/^(exp|exps|lorebook):\/\//.test(to)&&(q.has('code')||q.has('error'))){var r=new URLSearchParams();['code','error','error_description'].forEach(function(k){if(q.has(k))r.set(k,q.get(k))});location.replace(to+(to.indexOf('?')<0?'?':'&')+r.toString())}})()</script>
 
-<script>if(/[?&]app=/.test(location.search)||window.ReactNativeWebView){document.documentElement.classList.add('inapp');document.querySelector('meta[name=viewport]').setAttribute('content','width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no')}</script>
+<script>(function(){var h=document.documentElement,app=/[?&]app=/.test(location.search)||!!window.ReactNativeWebView,phone=/iPhone|iPod|Android.+Mobile/i.test(navigator.userAgent);var hb=false;try{hb=localStorage.getItem('lorebook.hasBooks')==='1'}catch(e){}if(app||phone)h.classList.add('applike');if(app||(phone&&hb))h.classList.add('libmode')})();if(/[?&]app=/.test(location.search)||window.ReactNativeWebView){document.documentElement.classList.add('inapp');document.querySelector('meta[name=viewport]').setAttribute('content','width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no')}</script>
 <title>Lorebook — fantasy reading, powered by AI</title>
 <meta name="claude:search" content="Lorebook: AI-powered, spoiler-free fantasy reading. An ebook reader (EPUB, MOBI, AZW3) with an AI Wikibuilder that shows only what you have read: it builds a spoiler-free wiki of the book with pages that grow chapter by chapter, answers questions about the book, recaps the story and finds names, places and lore terms. Tap a name in the text to see what you know about them so far; characters unlock as collectible cards that level up, with XP and achievements. Reading settings cover fonts, text size, themes including dark mode, highlighting and popup style. Similar to Kindle X-Ray combined with a trading-card collection.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -437,16 +437,16 @@ body:not(.rarity) .tcard .rar{display:none}
 #modal label{display:grid;gap:4px;font-size:14px}
 #busy{position:fixed;inset:0;z-index:80;background:color-mix(in srgb,var(--bg) 85%,transparent);display:grid;place-items:center;font:600 18px Literata,serif;text-align:center;padding:20px}
 /* inside the iPhone app the front page is just your library: no tour, no sales copy */
-html.inapp .lib-head .showcase,html.inapp #tour,html.inapp .herotx .tag .zs,html.inapp .herotx .lead,html.inapp .herotx .chips,html.inapp #fan{display:none!important}
-html.inapp .lib-head,html.inapp .lib-head:has(.showcase){display:flex!important;flex-direction:column;align-items:center;padding-bottom:24px}
-html.inapp .lib-head h1.herotitle{order:1;margin-top:34px;margin-bottom:18px}html.inapp .herotx .row{order:6;width:100%;max-width:520px}html.inapp .herotx .row button{flex:1 1 auto}html.inapp .herotx .aistate{order:7}
-html.inapp .herotx{display:contents!important}
-html.inapp .herotx .row{justify-content:center;flex-wrap:wrap}
+html.libmode .lib-head .showcase,html.libmode #tour,html.libmode .herotx .tag .zs,html.libmode .herotx .lead,html.libmode .herotx .chips,html.libmode #fan{display:none!important}
+html.libmode .lib-head,html.libmode .lib-head:has(.showcase){display:flex!important;flex-direction:column;align-items:center;padding-bottom:24px}
+html.libmode .lib-head h1.herotitle{order:1;margin-top:34px;margin-bottom:18px}html.libmode .herotx .row{order:6;width:100%;max-width:520px}html.libmode .herotx .row button{flex:1 1 auto}html.libmode .herotx .aistate{order:7}
+html.libmode .herotx{display:contents!important}
+html.libmode .herotx .row{justify-content:center;flex-wrap:wrap}
 .book .acts button:not(.bin){flex:1 1 auto}
 /* phones and the app: just LOREBOOK */
-@media(max-width:640px){.herotitle .lgio{display:none}}html.inapp .herotitle .lgio{display:none}
-html.inapp .lib-head .herotx .tag{order:2;font-size:21px;margin:-8px 0 20px;text-align:center}
-.tg-app{display:none}html.inapp .tg-web{display:none}html.inapp .tg-app{display:inline}
+@media(max-width:640px){.herotitle .lgio{display:none}}html.libmode .herotitle .lgio{display:none}
+html.libmode .lib-head .herotx .tag{order:2;font-size:21px;margin:-8px 0 20px;text-align:center}
+.tg-app{display:none}html.libmode .tg-web{display:none}html.libmode .tg-app{display:inline}
 html.inapp,html.inapp body{touch-action:manipulation}
 /* "as you read": a soft, translucent wave of light passes through the letters */
 .tg-app .legend{background-image:linear-gradient(100deg,transparent 0%,rgba(255,255,255,.55) 50%,transparent 100%),linear-gradient(100deg,color-mix(in srgb,var(--acc) 62%,#fff) 0%,color-mix(in srgb,var(--acc) 88%,#fff) 55%,color-mix(in srgb,var(--acc) 80%,#000) 100%);background-size:45% 100%,100% 100%;background-repeat:no-repeat;background-position:-60% 0,0 0;animation:lgwave 4.5s ease-in-out infinite}
@@ -454,19 +454,19 @@ body[data-skin=light] .tg-app .legend,body[data-skin=sepia] .tg-app .legend{back
 @keyframes lgwave{0%{background-position:-60% 0,0 0}55%,100%{background-position:160% 0,0 0}}
 @media(prefers-reduced-motion:reduce){.tg-app .legend{animation:none}}
 /* app reading mode: the top bar floats over the page and slides away while you read; a tap on text or a margin brings it back */
-html.inapp #reader .top{position:absolute;top:0;left:0;right:0;z-index:20;transition:transform .35s ease,opacity .35s ease;box-shadow:0 6px 20px rgba(0,0,0,.12)}
-html.inapp #reader.calm .top{transform:translateY(-110%);opacity:0;pointer-events:none}
-html.inapp #reader #page{margin-top:56px}
-@media(prefers-reduced-motion:reduce){html.inapp #reader .top{transition:opacity .2s}}
-#page.paged{touch-action:pan-y pinch-zoom}html.inapp #page.paged{touch-action:pan-y}
+html.applike #reader .top{position:absolute;top:0;left:0;right:0;z-index:20;transition:transform .35s ease,opacity .35s ease;box-shadow:0 6px 20px rgba(0,0,0,.12)}
+html.applike #reader.calm .top{transform:translateY(-110%);opacity:0;pointer-events:none}
+html.applike #reader #page{margin-top:56px}
+@media(prefers-reduced-motion:reduce){html.applike #reader .top{transition:opacity .2s}}
+#page.paged{touch-action:pan-y pinch-zoom}html.applike #page.paged{touch-action:pan-y}
 /* the thin progress line must not count as the page colour behind the status bar; page buttons are not needed in the app (tap or swipe) */
-html.inapp #prog{pointer-events:none}html.inapp #pPrev,html.inapp #pNext{display:none}
+html.applike #prog{pointer-events:none}html.applike #pPrev,html.applike #pNext{display:none}
 /* calm reading in the app: the progress line, chapter name and percentage fade out with the top bar (the page number stays) */
-html.inapp #reader #prog,html.inapp #reader #pfR,html.inapp #reader #pfL{transition:opacity .35s ease}
-html.inapp #reader.calm #prog,html.inapp #reader.calm #pfR,html.inapp #reader.calm #pfL:not(:has(button)){opacity:0}
+html.applike #reader #prog,html.applike #reader #pfR,html.applike #reader #pfL{transition:opacity .35s ease}
+html.applike #reader.calm #prog,html.applike #reader.calm #pfR,html.applike #reader.calm #pfL:not(:has(button)){opacity:0}
 /* the bottom bar keeps one height, so the page is measured right; the app's text starts below the floating top bar */
 #pfoot{box-sizing:border-box;min-height:calc(50px + env(safe-area-inset-bottom))}
-html.inapp #reader .content{padding-top:12px}
+html.applike #reader .content{padding-top:12px}
 /* settings without the preview: one centred column */
 .setwrap{display:block}.setwrap .set{max-width:760px;margin:0 auto}
 .rmlist{display:grid;gap:6px;margin-bottom:12px}.rmrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px}.rmrow button{flex:none}
@@ -2096,6 +2096,8 @@ async function renderLib(){
  const rows=await Promise.all(all.map(async b=>{const st=await DB.get('state',b.id),lo=await DB.get('lore',b.id);return{b,st,lo}}));
  const main=rows.filter(r=>!arch.has(r.b.id)),archived=rows.filter(r=>arch.has(r.b.id));
  $('#libEmpty').hidden=all.length>0;renderLibAI();
+ try{localStorage.setItem('lorebook.hasBooks',all.length?'1':'0')}catch(e){}
+ {const h=document.documentElement;if(h.classList.contains('applike')&&!h.classList.contains('inapp'))h.classList.toggle('libmode',all.length>0)}
  const ARCH='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="4" rx="1"/><path d="M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8M10 12h4"/></svg>';
  const card=({b,st,lo},isArch)=>{const met=st?Object.keys(st.lvl||{}).length:0,pct=st&&lo?.book?.chapters?Math.round((st.chDone||0)/lo.book.chapters*100):0;
   return`<div class="book" data-bid="${esc(b.id)}"><div class="tools"><button class="bin" data-arch-b="${esc(b.id)}" aria-label="${isArch?'Unarchive':'Archive'} book" title="${isArch?'Unarchive':'Archive'}">${ARCH}</button><button class="bin" data-reset-b="${esc(b.id)}" aria-label="Reset book" title="Reset…"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button><button class="bin" data-del-b="${esc(b.id)}" aria-label="Remove book" title="Remove book"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></div><div class="cov" style="${b.cover?`background-image:url('${b.cover}')`:''}">${b.cover?'':esc(b.title)}</div><div><h3>${esc(b.title)}</h3><div class="muted" style="font-size:14px">${esc(b.author||'')}</div><div class="bar"><i style="width:${pct}%"></i></div><div class="muted" style="font-size:13px">${pct}% of sections · ${met} cards unlocked</div>${prepHTML(b.id,lo)}
@@ -2472,7 +2474,7 @@ window.__lorebook={DB,syncNow};/* for tests and the admin tools */
 
 
 /* app reading mode: the top bar hides while you read */
-const INAPP_READER=()=>document.documentElement.classList.contains('inapp');
+const INAPP_READER=()=>document.documentElement.classList.contains('applike');
 let calmT=0;
 function calmDown(){if(!INAPP_READER())return;clearTimeout(calmT);$('#reader').classList.add('calm')}
 function toggleCalm(){const r=$('#reader');clearTimeout(calmT);if(r.classList.contains('calm')){r.classList.remove('calm');calmT=setTimeout(calmDown,5000)}else r.classList.add('calm')}
@@ -2489,7 +2491,7 @@ function removedList(){const rm=(L?.entities||[]).filter(e=>e.hidden);if(!rm.len
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
 window.lorebookSaved=ok=>{if(!ok)toast('Could not save','Try again')};
 if(window.ReactNativeWebView)document.documentElement.classList.add('inapp');
-const APP_VERSION='2.32.0',APP_DATE='2026-12-16 23:17:31';
+const APP_VERSION='2.33.0',APP_DATE='2026-12-16 23:37:04';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
