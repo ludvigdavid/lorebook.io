@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>(function(){var q=new URLSearchParams(location.search),to=q.get('appauth');if(to&&/^(exp|exps|lorebook):\/\//.test(to)&&(q.has('code')||q.has('error'))){var r=new URLSearchParams();['code','error','error_description'].forEach(function(k){if(q.has(k))r.set(k,q.get(k))});location.replace(to+(to.indexOf('?')<0?'?':'&')+r.toString())}})()</script>
+
 <script>if(/[?&]app=/.test(location.search)||window.ReactNativeWebView){document.documentElement.classList.add('inapp');document.querySelector('meta[name=viewport]').setAttribute('content','width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no')}</script>
 <title>Lorebook — fantasy reading, powered by AI</title>
 <meta name="claude:search" content="Lorebook: AI-powered, spoiler-free fantasy reading. An ebook reader (EPUB, MOBI, AZW3) with an AI Wikibuilder that shows only what you have read: it builds a spoiler-free wiki of the book with pages that grow chapter by chapter, answers questions about the book, recaps the story and finds names, places and lore terms. Tap a name in the text to see what you know about them so far; characters unlock as collectible cards that level up, with XP and achievements. Reading settings cover fonts, text size, themes including dark mode, highlighting and popup style. Similar to Kindle X-Ray combined with a trading-card collection.">
@@ -2258,7 +2260,8 @@ async function signIn(){if(!LOGIN_OK){toast('Sign in on the Lorebook site','ludv
  const back=location.origin+location.pathname+(location.search.includes('app=')?location.search.replace(/[?&]code=[^&]*/,''):'');
  await SB.auth.signInWithOAuth({provider:'google',options:{redirectTo:back}})}
 /* in the iPhone app: the app answers with its return address, opens Google in Safari, and hands back the result */
-window.lorebookLoginStart=async redirect=>{window.__loginAsked=0;await sbInit();const {data,error}=await SB.auth.signInWithOAuth({provider:'google',options:{redirectTo:redirect,skipBrowserRedirect:true}});
+window.lorebookLoginStart=async redirect=>{window.__loginAsked=0;await sbInit();const via='https://ludvigdavid.github.io/lorebook.io/?appauth='+encodeURIComponent(redirect);
+ const {data,error}=await SB.auth.signInWithOAuth({provider:'google',options:{redirectTo:via,skipBrowserRedirect:true}});
  if(error){toast('Sign-in failed',esc(error.message));return}RNW()?.postMessage(JSON.stringify({type:'openAuth',url:data.url,redirect}))};
 window.lorebookLoginDone=url=>{if(url)finishLogin(url)};
 async function signOut(){if(!SB)return;await SB.auth.signOut();SBU=null;renderAcct();$('#panel').hidden=true;toast('Signed out','Your books stay on this device')}
@@ -2329,7 +2332,7 @@ window.__lorebook={DB,syncNow};/* for tests and the admin tools */
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
 window.lorebookSaved=ok=>{if(!ok)toast('Could not save','Try again')};
 if(window.ReactNativeWebView)document.documentElement.classList.add('inapp');
-const APP_VERSION='2.28.4',APP_DATE='2026-12-16 21:37:38';
+const APP_VERSION='2.28.5',APP_DATE='2026-12-16 21:45:51';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
