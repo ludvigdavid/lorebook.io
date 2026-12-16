@@ -479,6 +479,7 @@ html.inapp #reader .content{padding-top:12px}
 #undoBar{width:max-content}#undoBar span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:360px){#reader .top #xpChip{display:none}}
 .top button{flex-shrink:0}
+.ph.noport{grid-template-columns:minmax(0,1fr)}
 </style>
 <div id="panel" hidden><div class="ptop"><h2 id="pTitle"></h2><button id="pBack" class="ghost" hidden>← Back</button><button id="pClose">Close</button></div><div class="pbody" id="pBody"></div></div>
 <div id="modal" hidden><div class="box" id="mBox"></div></div>
@@ -1038,7 +1039,7 @@ function openPop(span){
  const note=!aiReady()?(bookAllRead()?'':'<div class="aiwait quiet">Turn on the Wikibuilder in Settings to fill in this card as you read.</div>')
   :AQ.paused?`<div class="aiwait quiet">The Wikibuilder is paused${AQ.paused==='limit'?' (daily limit reached)':AQ.paused==='errors'?' after errors':AQ.paused==='burst'?' (too many calls at once)':AQ.paused==='budget'?' (Prepare budget used)':''}. <button class="linkb" data-airesume>Resume</button></div>`
   :flc&&flc.n>=2?'<div class="aiwait quiet">The Wikibuilder couldn’t read this page. <button class="linkb" data-airesume>Try again</button></div>':'';
- pop.innerHTML=`<div class="ph">${S.popPortrait?`<img src="${portrait(id)}" alt="">`:'<span></span>'}<div><h3>${esc(nm(id))}</h3><div class="row" style="gap:6px;margin-top:4px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}<span class="muted" style="font-size:12px">${k.count} mention${k.count===1?'':'s'} so far</span></div></div></div>${main}${working?`<div class="wbwork" id="popWork"><span class="quill">${SPARK}</span><span>${k.summary||k.factsC.length?'Updating the wiki':'Writing the wiki'}<i class="dots"><b>.</b><b>.</b><b>.</b></i></span></div>`:''}${factLine}${note}<div class="poprow"><button class="pri" data-open="${esc(id)}">Open card</button><button data-rm="${esc(id)}">Remove</button></div><button class="popx" id="popX" aria-label="Close">×</button>`;
+ pop.innerHTML=`<div class="ph${S.popPortrait?'':' noport'}">${S.popPortrait?`<img src="${portrait(id)}" alt="">`:''}<div><h3>${esc(nm(id))}</h3><div class="row" style="gap:6px;margin-top:4px"><span class="chip t-${e.type}">${TYPE_LABEL[e.type]}</span>${S.game?pips(lv):''}<span class="muted" style="font-size:12px">${k.count} mention${k.count===1?'':'s'} so far</span></div></div></div>${main}${working?`<div class="wbwork" id="popWork"><span class="quill">${SPARK}</span><span>${k.summary||k.factsC.length?'Updating the wiki':'Writing the wiki'}<i class="dots"><b>.</b><b>.</b><b>.</b></i></span></div>`:''}${factLine}${note}<div class="poprow"><button class="pri" data-open="${esc(id)}">Open card</button><button data-rm="${esc(id)}">Remove</button></div><button class="popx" id="popX" aria-label="Close">×</button>`;
  pop.hidden=false;popEl=span;pop.classList.toggle('working',!!working);
  if(mode==='pop'){const r=span.getBoundingClientRect(),h=pop.offsetHeight,w=pop.offsetWidth;let top=r.bottom+8;if(top+h>innerHeight-8)top=Math.max(8,r.top-h-8);pop.style.top=top+'px';pop.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2))+'px'}else{pop.style.top='';pop.style.left=''}
  pop.querySelector('[data-open]').focus({preventScroll:true});
@@ -2449,7 +2450,7 @@ function removedList(){const rm=(L?.entities||[]).filter(e=>e.hidden);if(!rm.len
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
 window.lorebookSaved=ok=>{if(!ok)toast('Could not save','Try again')};
 if(window.ReactNativeWebView)document.documentElement.classList.add('inapp');
-const APP_VERSION='2.31.0',APP_DATE='2026-12-16 22:58:53';
+const APP_VERSION='2.31.1',APP_DATE='2026-12-16 23:04:35';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
