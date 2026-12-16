@@ -234,7 +234,7 @@ body[data-skin=light] .legend,body[data-skin=sepia] .legend{background-image:lin
     <div class="fan" id="fan" aria-hidden="true"></div>
     <h1 class="herotitle" aria-label="Lorebook.io"><span class="lgd l" aria-hidden="true">◆</span><span class="lgw" aria-hidden="true">LOREBOOK<span class="lgio">.IO</span></span><span class="lgd r" aria-hidden="true">◆</span></h1>
     <div class="herotx">
-      <p class="tag">Fantasy reading, <span class="legend">powered by AI</span>.<br>Zero spoilers.</p>
+      <p class="tag">Fantasy reading, <span class="legend">powered by AI</span><span class="zs">.<br>Zero spoilers.</span></p>
       <p class="lead">Your book's own wiki, written as you read. Tap any character, place or object to see what has been discovered so far. Ask Lorebook to explain, analyse or speculate, and after a break, catch up with a recap and dive straight back into the story.</p>
       <ul class="chips" aria-label="Features"><li>AI Wikibuilder</li><li>Ask the book</li><li>Chapter recaps</li><li>Hidden identities revealed</li><li>Cards, XP &amp; levels</li></ul>
       <div class="row">
@@ -434,7 +434,7 @@ body:not(.rarity) .tcard .rar{display:none}
 #modal label{display:grid;gap:4px;font-size:14px}
 #busy{position:fixed;inset:0;z-index:80;background:color-mix(in srgb,var(--bg) 85%,transparent);display:grid;place-items:center;font:600 18px Literata,serif;text-align:center;padding:20px}
 /* inside the iPhone app the front page is just your library: no tour, no sales copy */
-html.inapp .lib-head .showcase,html.inapp #tour,html.inapp .herotx .tag,html.inapp .herotx .lead,html.inapp .herotx .chips,html.inapp #fan{display:none!important}
+html.inapp .lib-head .showcase,html.inapp #tour,html.inapp .herotx .tag .zs,html.inapp .herotx .lead,html.inapp .herotx .chips,html.inapp #fan{display:none!important}
 html.inapp .lib-head,html.inapp .lib-head:has(.showcase){display:flex!important;flex-direction:column;align-items:center;padding-bottom:24px}
 html.inapp .lib-head h1.herotitle{order:1;margin-top:34px;margin-bottom:18px}html.inapp .herotx .row{order:6;width:100%;max-width:520px}html.inapp .herotx .row button{flex:1 1 auto}html.inapp .herotx .aistate{order:7}
 html.inapp .herotx{display:contents!important}
@@ -442,6 +442,7 @@ html.inapp .herotx .row{justify-content:center;flex-wrap:wrap}
 .book .acts button:not(.bin){flex:1 1 auto}
 /* phones and the app: just LOREBOOK */
 @media(max-width:640px){.herotitle .lgio{display:none}}html.inapp .herotitle .lgio{display:none}
+html.inapp .lib-head .herotx .tag{order:2;font-size:21px;margin:-8px 0 20px;text-align:center}
 </style>
 <div id="panel" hidden><div class="ptop"><h2 id="pTitle"></h2><button id="pBack" class="ghost" hidden>← Back</button><button id="pClose">Close</button></div><div class="pbody" id="pBody"></div></div>
 <div id="modal" hidden><div class="box" id="mBox"></div></div>
@@ -2324,7 +2325,7 @@ window.__lorebook={DB,syncNow};/* for tests and the admin tools */
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
 window.lorebookSaved=ok=>{if(!ok)toast('Could not save','Try again')};
 if(window.ReactNativeWebView)document.documentElement.classList.add('inapp');
-const APP_VERSION='2.28.1',APP_DATE='2026-12-16 21:03:15';
+const APP_VERSION='2.28.2',APP_DATE='2026-12-16 21:05:05';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
