@@ -455,7 +455,7 @@ body[data-skin=light] .tg-app .legend,body[data-skin=sepia] .tg-app .legend{back
 /* app reading mode: the top bar floats over the page and slides away while you read; a tap on text or a margin brings it back */
 html.inapp #reader .top{position:absolute;top:0;left:0;right:0;z-index:20;transition:transform .35s ease,opacity .35s ease;box-shadow:0 6px 20px rgba(0,0,0,.12)}
 html.inapp #reader.calm .top{transform:translateY(-110%);opacity:0;pointer-events:none}
-html.inapp #reader #page{margin-top:10px}
+html.inapp #reader #page{margin-top:56px}
 @media(prefers-reduced-motion:reduce){html.inapp #reader .top{transition:opacity .2s}}
 #page.paged{touch-action:pan-y pinch-zoom}html.inapp #page.paged{touch-action:pan-y}
 /* the thin progress line must not count as the page colour behind the status bar; page buttons are not needed in the app (tap or swipe) */
@@ -856,11 +856,20 @@ function confirmSkip(c){modal(`<h3 style="font:600 22px Literata,serif">Skip ahe
 function redrawPending(){if(B?.redraw&&$('#pop').hidden&&CUR&&reading()){B.redraw=false;rerenderKeep()}}
 function nextPage(){redrawPending();calmDown();if(paged()&&CUR.page<CUR.pages-1)showPage(CUR.page+1);else{track();goChapter(CUR.c+1)}}
 function prevPage(){redrawPending();calmDown();if(paged()&&CUR.page>0)showPage(CUR.page-1);else if(CUR.c>0)goChapter(CUR.c-1,true)}
+/* page numbers for the whole book: chapters already laid out at the current text settings count exactly,
+   the rest are estimated from characters per page, so the total settles as you read */
+const PGC={};
+function readerPages(){if(!paged()||!B||!CUR)return null;const p=$('#page');
+ const k=[S.font,S.size,S.lh,S.para,S.width,S.margin,S.layout,p.clientWidth,p.clientHeight].join('|');const m=PGC[k]=PGC[k]||{};m[CUR.c]=CUR.pages;
+ let ch=0,pg=0;for(const[c,n] of Object.entries(m)){ch+=(B.chapters[c].text||'').length;pg+=n}
+ const cpp=Math.max(200,ch/Math.max(1,pg));let at=0,total=0;
+ B.chapters.forEach((x,i)=>{const n=m[i]??Math.max(1,Math.ceil((x.text||'').length/cpp));if(i<CUR.c)at+=n;total+=n});
+ return{at:at+CUR.page+1,total}}
 function updateFoot(){const pct=pctRead();$('#prog i').style.width=pct+'%';
  const behind=CUR.c<ST.F.c&&ST.F.c>=B.start;
  if(JB&&JB.c===CUR.c&&(paged()?JB.page===CUR.page:Math.abs(JB.o-(ST.cur?.o||0))<5))JB=null;
  if(!tickT)$('#pfL').innerHTML=JB?'<button id="jbBtn" title="Back to where you were">← Back<span class="jbx"> to where you were</span></button>':behind?'<button id="retBtn">Back to your place →</button>':esc(B.chapters[CUR.c].title);
- $('#pfC').innerHTML=paged()?`<button id="pPrev" aria-label="Previous page">‹</button><span>${CUR.page+1} / ${CUR.pages}</span><button id="pNext" aria-label="Next page">›</button>`:'';bmState();$('#pfR').innerHTML=`<span id="wbS"></span>${pct}% read`;aiBusy()}
+ $('#pfC').innerHTML=paged()?`<button id="pPrev" aria-label="Previous page">‹</button><span>${(bp=>bp?`${bp.at} / ${bp.total}`:`${CUR.page+1} / ${CUR.pages}`)(readerPages())}</span><button id="pNext" aria-label="Next page">›</button>`:'';bmState();$('#pfR').innerHTML=`<span id="wbS"></span>${pct}% read`;aiBusy()}
 function markRange(el,s,e,make){let off=0;for(const t of textNodes(el)){const a=off,b=off+t.data.length;off=b;if(b<=s||!t.data.length)continue;if(a>=e)break;const from=Math.max(s,a)-a,to=Math.min(e,b)-a;if(to<=from||!t.data.slice(from,to).trim())continue;let n=t;if(from>0)n=n.splitText(from);if(to-from<n.data.length)n.splitText(to-from);const m=make();n.replaceWith(m);m.appendChild(n)}}
 function paintHL(el,c){for(const h of (ST.hl||[]).filter(h=>h.c===c))markRange(el,h.s,h.e,()=>{const m=document.createElement('mark');m.className='uh c-'+h.color;m.dataset.h=h.id;return m})}
 function wrapNames(el,c){
@@ -2407,7 +2416,7 @@ $('#page').addEventListener('scroll',()=>{if(!paged())calmDown()},{passive:true}
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
 window.lorebookSaved=ok=>{if(!ok)toast('Could not save','Try again')};
 if(window.ReactNativeWebView)document.documentElement.classList.add('inapp');
-const APP_VERSION='2.30.2',APP_DATE='2026-12-16 22:39:26';
+const APP_VERSION='2.30.3',APP_DATE='2026-12-16 22:48:18';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
