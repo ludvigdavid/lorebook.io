@@ -2246,11 +2246,18 @@ let SB=null,SBU=null,SYNCING=false,PULLING=false,QUIET=false,PT=0,syncMsg='';
 const SYNC=(()=>{try{return JSON.parse(localStorage.getItem('lorebook.sync')||'{}')}catch(e){return{}}})();SYNC.mt=SYNC.mt||{};SYNC.gone=SYNC.gone||{};
 let svT=0;const saveSync=()=>{clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem('lorebook.sync',JSON.stringify(SYNC))}catch(e){}},300)};
 const syncable=id=>id&&!String(id).startsWith('sample-');
-function touchBook(id){if(PULLING||!syncable(id))return;SYNC.mt[id]=Date.now();delete SYNC.gone[id];saveSync();schedulePush()}
+/* a book syncs as four parts, each newest-wins on its own: the file and its details, the wiki, your reading progress, the portraits */
+const PARTS=['book','lore','state','port'],PART_OF={books:'book',lore:'lore',state:'state',portraits:'port'};
+SYNC.pt=SYNC.pt||{};
+function touchBook(id,part){if(PULLING||!syncable(id))return;const t=Date.now();SYNC.mt[id]=t;
+ if(part){const base=SYNC.pt[id]||Object.fromEntries(PARTS.map(k=>[k,0]));base[part]=t;SYNC.pt[id]=base}
+ delete SYNC.gone[id];saveSync();schedulePush()}
+function localParts(id,have){const p=SYNC.pt[id],old=SYNC.mt[id]||have?.added||0;return Object.fromEntries(PARTS.map(k=>[k,Math.max(p?.[k]||0,p?0:old)]))}
+function remoteParts(r){return Object.fromEntries(PARTS.map(k=>[k,r?.p?.[k]||r?.t||0]))}
 /* every save of a book, its wiki, progress or portraits marks that book as changed */
 {const put=DB.put,del=DB.del;
- DB.put=(s,k,v)=>{touchBook(s==='portraits'?String(k).split('|')[0]:k);return put(s,k,v)};
- DB.del=(s,k)=>{if(!PULLING&&s==='books'&&syncable(k)){SYNC.gone[k]=Date.now();delete SYNC.mt[k];saveSync();schedulePush()}else if(s!=='books'){const id=s==='portraits'?String(k).split('|')[0]:k;if(!SYNC.gone[id])touchBook(id)}return del(s,k)}}
+ DB.put=(s,k,v)=>{touchBook(s==='portraits'?String(k).split('|')[0]:k,PART_OF[s]);return put(s,k,v)};
+ DB.del=(s,k)=>{if(!PULLING&&s==='books'&&syncable(k)){SYNC.gone[k]=Date.now();delete SYNC.mt[k];saveSync();schedulePush()}else if(s!=='books'){const id=s==='portraits'?String(k).split('|')[0]:k;if(!SYNC.gone[id])touchBook(id,PART_OF[s])}return del(s,k)}}
 /* settings and the AI engine (key included) sync too */
 {const o=Storage.prototype.setItem;Storage.prototype.setItem=function(k,v){if(this===window.localStorage&&!QUIET&&(k==='lorebook.settings'||k==='lorebook.ai')&&this.getItem(k)!==String(v)){SYNC.st=Date.now();saveSync();schedulePush()}return o.call(this,k,v)}}
 function schedulePush(){if(!SBU)return;clearTimeout(PT);PT=setTimeout(()=>syncNow(true),Date.now()-(SYNC.last||0)>180000?2000:15000)}
@@ -2290,18 +2297,34 @@ async function syncNow(quiet){if(!SBU||SYNCING)return;SYNCING=true;syncMsg='Sync
   const local=new Map((await DB.all('books')).filter(b=>syncable(b.id)).map(b=>[b.id,b]));
   /* books removed on another device */
   for(const[id,t] of Object.entries(man.gone)){if(local.has(id)&&(SYNC.mt[id]||0)<t&&!(B&&B.id===id)){PULLING=true;try{for(const s of['books','lore','state'])await DB.del(s,id);for(const k of(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|')))await DB.del('portraits',k)}finally{PULLING=false}local.delete(id);delete SYNC.mt[id];pulled++}}
-  /* push what changed here */
-  for(const b of local.values()){const lt=SYNC.mt[b.id]||b.added||1,r=man.books[b.id];if(r&&r.t>=lt)continue;
-   if(b.data&&!r?.hasData)await sbPut(`${uid}/books/${b.id}.bin`,new Blob([b.data],{type:'application/octet-stream'}));
-   const {data,...meta}=b,ports={};for(const k of(await DB.keys('portraits')).filter(k=>String(k).startsWith(b.id+'|')))ports[String(k).slice(b.id.length+1)]=await DB.get('portraits',k);
-   await sbPut(`${uid}/books/${b.id}.json`,{book:meta,lore:await DB.get('lore',b.id),state:await DB.get('state',b.id),portraits:ports});
-   man.books[b.id]={t:lt,title:b.title||'',author:b.author||'',hasData:!!(b.data||r?.hasData),size:b.data?.byteLength||r?.size||0};delete man.gone[b.id];SYNC.mt[b.id]=lt;changed=true;pushed++}
-  /* pull what changed elsewhere (not the book you have open right now) */
-  for(const[id,r] of Object.entries(man.books)){if(SYNC.gone[id]||(B&&B.id===id))continue;const have=local.get(id),lt=have?(SYNC.mt[id]||have.added||0):0;if(have&&lt>=r.t)continue;
-   syncMsg=`Downloading “${r.title||'a book'}”…`;renderAcct();
-   const j=await sbGet(`${uid}/books/${id}.json`);if(!j)continue;let data=have?.data;if(!data&&r.hasData)data=await sbGet(`${uid}/books/${id}.bin`,false);
-   PULLING=true;try{await DB.put('books',id,{...j.book,...(data?{data}:{})});if(j.lore)await DB.put('lore',id,j.lore);if(j.state)await DB.put('state',id,j.state);for(const[k,v] of Object.entries(j.portraits||{}))await DB.put('portraits',id+'|'+k,v)}finally{PULLING=false}
-   SYNC.mt[id]=r.t;pulled++}
+  /* each book: for every part, the device that changed it last wins. The book you have open is never overwritten. */
+  const ids=new Set([...local.keys(),...Object.keys(man.books)]);
+  const portsOf=async id=>{const o={};for(const k of(await DB.keys('portraits')).filter(k=>String(k).startsWith(id+'|')))o[String(k).slice(id.length+1)]=await DB.get('portraits',k);return o};
+  for(const id of ids){if(SYNC.gone[id]||!syncable(id))continue;const have=local.get(id),r=man.books[id];
+   const lp=have?localParts(id,have):Object.fromEntries(PARTS.map(k=>[k,0])),rp=remoteParts(r);
+   const open=B&&B.id===id;
+   /* first sync after the switch to parts: only old whole-book times exist, so the bigger wiki and portrait set win (they only grow) */
+   if(have&&r&&!SYNC.pt[id]&&!r.p){const jj=await sbGet(`${uid}/books/${id}.json`);if(jj){
+     const size=x=>x?JSON.stringify(x).length:0,ll=await DB.get('lore',id),lpo=await portsOf(id);
+     lp.lore=size(ll)>=size(jj.lore)?rp.lore+1:0;lp.port=size(lpo)>=size(jj.portraits)?rp.port+1:0;lp.book=rp.book;}}
+   const pullP=r?PARTS.filter(k=>rp[k]>lp[k]&&!open):[],pushP=have?PARTS.filter(k=>!r||lp[k]>rp[k]):[];
+   if(!pullP.length&&!pushP.length)continue;
+   let j=null;if(r&&(pullP.length||pushP.length<PARTS.length)){if(pullP.length){syncMsg=`Downloading “${r.title||have?.title||'a book'}”…`;renderAcct()}j=await sbGet(`${uid}/books/${id}.json`)}
+   let data=have?.data;
+   if(pullP.length&&j){if(!data&&r.hasData)data=await sbGet(`${uid}/books/${id}.bin`,false);
+    PULLING=true;try{
+     if(pullP.includes('book')||!have)await DB.put('books',id,{...(have||{}),...j.book,...(data?{data}:{})});
+     if(pullP.includes('lore')&&j.lore)await DB.put('lore',id,j.lore);
+     if(pullP.includes('state')&&j.state)await DB.put('state',id,j.state);
+     if(pullP.includes('port'))for(const[k,v] of Object.entries(j.portraits||{}))await DB.put('portraits',id+'|'+k,v)}finally{PULLING=false}
+    for(const k of pullP)lp[k]=rp[k];pulled++}
+   if(pushP.length){const b=have||await DB.get('books',id);if(!b)continue;
+    if(b.data&&!r?.hasData)await sbPut(`${uid}/books/${id}.bin`,new Blob([b.data],{type:'application/octet-stream'}));
+    const {data:_d,...meta}=b,use=k=>pushP.includes(k)||!j;
+    await sbPut(`${uid}/books/${id}.json`,{book:use('book')?meta:j.book,lore:use('lore')?await DB.get('lore',id):j.lore,state:use('state')?await DB.get('state',id):j.state,portraits:use('port')?await portsOf(id):j.portraits});
+    const np=Object.fromEntries(PARTS.map(k=>[k,Math.max(lp[k],rp[k])]));
+    man.books[id]={t:Math.max(...Object.values(np)),p:np,title:b.title||'',author:b.author||'',hasData:!!(b.data||r?.hasData),size:b.data?.byteLength||r?.size||0};delete man.gone[id];changed=true;pushed++}
+   SYNC.pt[id]=lp;SYNC.mt[id]=Math.max(...Object.values(lp),SYNC.mt[id]||0)}
   /* settings and AI engine: newest wins */
   /* settings and AI engine: merged field by field. A filled-in value (pairing code, key, engine) is never wiped by an empty one
      from another device; when both have a value, the most recently changed device wins. The bridge address stays per device. */
@@ -2360,7 +2383,7 @@ window.__lorebook={DB,syncNow};/* for tests and the admin tools */
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
 window.lorebookSaved=ok=>{if(!ok)toast('Could not save','Try again')};
 if(window.ReactNativeWebView)document.documentElement.classList.add('inapp');
-const APP_VERSION='2.29.2',APP_DATE='2026-12-16 22:07:23';
+const APP_VERSION='2.29.3',APP_DATE='2026-12-16 22:12:49';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
