@@ -460,6 +460,9 @@ html.inapp #reader #page{margin-top:56px}
 #page.paged{touch-action:pan-y pinch-zoom}html.inapp #page.paged{touch-action:pan-y}
 /* the thin progress line must not count as the page colour behind the status bar; page buttons are not needed in the app (tap or swipe) */
 html.inapp #prog{pointer-events:none}html.inapp #pPrev,html.inapp #pNext{display:none}
+/* calm reading in the app: the progress line, chapter name and percentage fade out with the top bar (the page number stays) */
+html.inapp #reader #prog,html.inapp #reader #pfR,html.inapp #reader #pfL{transition:opacity .35s ease}
+html.inapp #reader.calm #prog,html.inapp #reader.calm #pfR,html.inapp #reader.calm #pfL:not(:has(button)){opacity:0}
 </style>
 <div id="panel" hidden><div class="ptop"><h2 id="pTitle"></h2><button id="pBack" class="ghost" hidden>← Back</button><button id="pClose">Close</button></div><div class="pbody" id="pBody"></div></div>
 <div id="modal" hidden><div class="box" id="mBox"></div></div>
@@ -2416,7 +2419,7 @@ $('#page').addEventListener('scroll',()=>{if(!paged())calmDown()},{passive:true}
 /* version check: compares this build with version.json next to the page (works where the page is hosted, e.g. GitHub Pages) */
 window.lorebookSaved=ok=>{if(!ok)toast('Could not save','Try again')};
 if(window.ReactNativeWebView)document.documentElement.classList.add('inapp');
-const APP_VERSION='2.30.3',APP_DATE='2026-12-16 22:48:18';
+const APP_VERSION='2.30.4',APP_DATE='2026-12-16 22:49:16';
 $('#verTxt').textContent=`Version ${APP_VERSION} · ${APP_DATE}`;
 const newer=(a,b)=>{const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)!==(y[i]||0))return(x[i]||0)>(y[i]||0)}return false};
 async function checkVersion(manual){const m=$('#verMsg');if(manual)m.textContent='Checking…';
